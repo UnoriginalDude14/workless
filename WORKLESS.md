@@ -177,6 +177,10 @@ POST   /api/teams/members                - Inviter
 Les webhooks Discord/Slack sont des URL de salon : aucune clé API, aucun OAuth. Le bot
 Telegram est celui de l'utilisateur (BotFather).
 
+Retry par step (hors triggers) : `retry_on_fail` (bool), `max_tries` (1-5, défaut 3),
+`wait_between_tries` (ms, 0-5000, défaut 1000), `backoff` (`fixed` ou `exponential`).
+Le nombre de tentatives réellement effectuées est stocké dans `execution_step_results.attempt_number`.
+
 Déclencheurs cron : `schedule:check` tourne chaque minute via `routes/console.php`. Il faut
 donc `php artisan schedule:work` en dev, ou l'entrée cron `* * * * * php artisan schedule:run`
 en production — sans ça, aucune planification ne se déclenche.

@@ -262,38 +262,88 @@ class DispatcherJob implements ShouldQueue
             ]
         );
 
-        try {
-            $output = $runnerService->run($step->step_type, $inputData, $step->config ?? []);
+        [$retryEnabled, $maxTries, $waitMs, $exponential] = $this->retryPolicy($step);
+        $attempt = 0;
+        $output = ['success' => false, 'error' => 'Step did not run.'];
 
-            $status = ($output['success'] ?? false) ? 'completed' : 'failed';
+        while (true) {
+            $attempt++;
 
-            $stepResult->update([
-                'status' => $status,
-                'output_data' => $output,
-                'completed_at' => now(),
-            ]);
+            try {
+                $output = $runnerService->run($step->step_type, $inputData, $step->config ?? []);
+            } catch (\Throwable $e) {
+                $output = ['success' => false, 'error' => $e->getMessage()];
+            }
+
+            $success = (bool) ($output['success'] ?? false);
+
+            if ($success || ! $retryEnabled || $attempt >= $maxTries) {
+                break;
+            }
+
+            $delay = $exponential
+                ? min(30000, $waitMs * (2 ** ($attempt - 1)))
+                : $waitMs;
 
             $this->log(
-                $status === 'completed' ? 'info' : 'warn',
-                "Step {$step->label} {$status}.",
+                'warn',
+                "Step {$step->label} failed (attempt {$attempt}/{$maxTries}); retrying in {$delay} ms.",
                 ['step_id' => $step->id, 'output' => $output]
             );
 
-            return $output;
-        } catch (\Exception $e) {
-            $stepResult->update([
-                'status' => 'failed',
-                'output_data' => ['error' => $e->getMessage()],
-                'completed_at' => now(),
-                'error_message' => $e->getMessage(),
-            ]);
-
-            $this->log('error', "Step {$step->label} failed with exception: " . $e->getMessage(), [
-                'step_id' => $step->id,
-            ]);
-
-            return ['success' => false, 'error' => $e->getMessage()];
+            if ($delay > 0) {
+                usleep($delay * 1000);
+            }
         }
+
+        $status = ($output['success'] ?? false) ? 'completed' : 'failed';
+
+        $stepResult->update([
+            'status' => $status,
+            'output_data' => $output,
+            'completed_at' => now(),
+            'attempt_number' => $attempt,
+            'error_message' => $status === 'failed' ? ($output['error'] ?? null) : null,
+        ]);
+
+        $this->log(
+            $status === 'completed' ? 'info' : 'warn',
+            "Step {$step->label} {$status} after {$attempt} attempt(s).",
+            ['step_id' => $step->id, 'output' => $output]
+        );
+
+        return $output;
+    }
+
+    /**
+     * Per-step retry policy, clamped to sane bounds (n8n's shape: 2-5 tries,
+     * 0-5000 ms between attempts, fixed or exponential).
+     *
+     * @return array{0: bool, 1: int, 2: int, 3: bool}
+     */
+    private function retryPolicy(Step $step): array
+    {
+        $config = $step->config ?? [];
+
+        $enabled = filter_var(
+            $config['retry_on_fail'] ?? $config['retryOnFail'] ?? false,
+            FILTER_VALIDATE_BOOLEAN,
+            FILTER_NULL_ON_FAILURE
+        ) ?? false;
+
+        $maxTries = isset($config['max_tries']) || isset($config['maxTries'])
+            ? (int) ($config['max_tries'] ?? $config['maxTries'])
+            : 3;
+        $maxTries = max(1, min(5, $maxTries));
+
+        $waitMs = isset($config['wait_between_tries']) || isset($config['waitBetweenTries'])
+            ? (int) ($config['wait_between_tries'] ?? $config['waitBetweenTries'])
+            : 1000;
+        $waitMs = max(0, min(5000, $waitMs));
+
+        $exponential = ($config['backoff'] ?? 'fixed') === 'exponential';
+
+        return [$enabled, $maxTries, $waitMs, $exponential];
     }
 
     private function evaluateCondition(array $condition, array $stepOutput): bool

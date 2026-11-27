@@ -432,6 +432,49 @@ export default function StepConfigPanel({
           </div>
         )}
 
+        {!["trigger", "webhook", "schedule"].includes(stepType) && (
+          <div className="border-t border-zinc-800 pt-4 space-y-3">
+            <h4 className="text-xs font-semibold text-zinc-400 uppercase tracking-wider">
+              Retry on failure
+            </h4>
+            <label className="flex items-center gap-2 text-xs text-zinc-400">
+              <input
+                type="checkbox"
+                className="accent-violet-500"
+                checked={config.retry_on_fail === true || config.retry_on_fail === "true"}
+                onChange={(e) => updateConfig("retry_on_fail", e.target.checked)}
+              />
+              Retry this step when it fails
+            </label>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-medium text-zinc-400 mb-1.5">Max tries (1-5)</label>
+                <Input
+                  type="number"
+                  min={1}
+                  max={5}
+                  className="bg-zinc-800 border-zinc-700 text-zinc-100"
+                  placeholder="3"
+                  value={(config.max_tries as string) || ""}
+                  onChange={(e) => updateConfig("max_tries", e.target.value)}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-zinc-400 mb-1.5">Wait (ms)</label>
+                <Input
+                  type="number"
+                  min={0}
+                  max={5000}
+                  className="bg-zinc-800 border-zinc-700 text-zinc-100"
+                  placeholder="1000"
+                  value={(config.wait_between_tries as string) || ""}
+                  onChange={(e) => updateConfig("wait_between_tries", e.target.value)}
+                />
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Webhook Info */}
         {stepType === "webhook" && (
               <div className="border-t border-zinc-800 pt-4 mt-2 space-y-3">
