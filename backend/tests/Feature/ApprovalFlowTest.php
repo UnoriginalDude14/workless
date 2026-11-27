@@ -1,0 +1,162 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Jobs\DispatcherJob;
+use App\Models\ApprovalRequest;
+use App\Models\Execution;
+use App\Models\Step;
+use App\Models\Team;
+use App\Models\TeamMember;
+use App\Models\User;
+use App\Models\Workflow;
+use App\Models\WorkflowVersion;
+use App\Models\Workspace;
+use App\Services\StepRunner\StepRunnerService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Bus;
+use Laravel\Sanctum\Sanctum;
+use Tests\TestCase;
+
+class ApprovalFlowTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $user;
+
+    private Workspace $workspace;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Bus::fake();
+
+        $this->user = User::factory()->create();
+        $this->workspace = Workspace::factory()->create();
+        $team = Team::factory()->create(['workspace_id' => $this->workspace->id]);
+        TeamMember::factory()->create([
+            'team_id' => $team->id,
+            'user_id' => $this->user->id,
+            'role' => 'admin',
+        ]);
+    }
+
+    private function pausedExecution(): Execution
+    {
+        $workflow = Workflow::factory()->create(['workspace_id' => $this->workspace->id]);
+        $version = WorkflowVersion::factory()->create(['workflow_id' => $workflow->id]);
+        Step::factory()->create([
+            'workflow_id' => $workflow->id,
+            'step_type' => 'approval',
+            'label' => 'Ship the invoice',
+            'config' => ['message' => 'Ship invoice #42?'],
+        ]);
+
+        $execution = Execution::factory()->create([
+            'workflow_id' => $workflow->id,
+            'workflow_version_id' => $version->id,
+            'triggered_by' => 'manual',
+            'status' => 'pending',
+            'input_data' => ['invoice_id' => 42],
+        ]);
+
+        (new DispatcherJob($execution))->handle(new StepRunnerService());
+
+        return $execution->refresh();
+    }
+
+    public function test_an_approval_step_pauses_the_execution(): void
+    {
+        $execution = $this->pausedExecution();
+
+        $this->assertSame('paused', $execution->status);
+
+        $approval = ApprovalRequest::where('execution_id', $execution->id)->firstOrFail();
+        $this->assertSame('pending', $approval->status);
+        $this->assertSame('Ship invoice #42?', $approval->message);
+        $this->assertSame(42, $approval->input_snapshot['invoice_id']);
+    }
+
+    public function test_approving_resumes_the_execution_and_redispatches_it(): void
+    {
+        $execution = $this->pausedExecution();
+        $approval = ApprovalRequest::where('execution_id', $execution->id)->firstOrFail();
+
+        Sanctum::actingAs($this->user);
+
+        $response = $this->postJson("/api/approvals/{$approval->id}/respond", [
+            'decision' => 'approved',
+            'note' => 'Looks good',
+        ]);
+
+        $response->assertOk();
+
+        $execution->refresh();
+        $this->assertSame('running', $execution->status);
+        $this->assertNotNull($execution->resumed_at);
+
+        $approval->refresh();
+        $this->assertSame('approved', $approval->status);
+        $this->assertSame($this->user->id, $approval->approved_by);
+        $this->assertSame('Looks good', $approval->response_note);
+
+        Bus::assertDispatched(DispatcherJob::class, fn (DispatcherJob $job) => $job->executionId === $execution->id);
+    }
+
+    public function test_rejecting_fails_the_execution_without_redispatching(): void
+    {
+        $execution = $this->pausedExecution();
+        $approval = ApprovalRequest::where('execution_id', $execution->id)->firstOrFail();
+
+        Sanctum::actingAs($this->user);
+
+        $response = $this->postJson("/api/approvals/{$approval->id}/respond", [
+            'decision' => 'rejected',
+            'note' => 'Wrong amount',
+        ]);
+
+        $response->assertOk();
+
+        $execution->refresh();
+        $this->assertSame('failed', $execution->status);
+        $this->assertStringContainsString('Wrong amount', (string) $execution->error_message);
+        $this->assertNotNull($execution->completed_at);
+
+        Bus::assertNotDispatched(DispatcherJob::class);
+    }
+
+    public function test_a_request_can_only_be_answered_once(): void
+    {
+        $execution = $this->pausedExecution();
+        $approval = ApprovalRequest::where('execution_id', $execution->id)->firstOrFail();
+
+        Sanctum::actingAs($this->user);
+
+        $this->postJson("/api/approvals/{$approval->id}/respond", ['decision' => 'approved'])->assertOk();
+
+        $this->postJson("/api/approvals/{$approval->id}/respond", ['decision' => 'rejected'])->assertStatus(422);
+    }
+
+    public function test_another_workspace_cannot_respond(): void
+    {
+        $execution = $this->pausedExecution();
+        $approval = ApprovalRequest::where('execution_id', $execution->id)->firstOrFail();
+
+        $intruder = User::factory()->create();
+        $otherWorkspace = Workspace::factory()->create();
+        $otherTeam = Team::factory()->create(['workspace_id' => $otherWorkspace->id]);
+        TeamMember::factory()->create([
+            'team_id' => $otherTeam->id,
+            'user_id' => $intruder->id,
+            'role' => 'admin',
+        ]);
+
+        Sanctum::actingAs($intruder);
+
+        $this->postJson("/api/approvals/{$approval->id}/respond", ['decision' => 'approved'])
+            ->assertNotFound();
+
+        $this->assertSame('pending', $approval->fresh()->status);
+    }
+}
