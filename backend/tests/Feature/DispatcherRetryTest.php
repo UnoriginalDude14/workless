@@ -92,6 +92,7 @@ class DispatcherRetryTest extends TestCase
 
         $this->assertSame('failed', $result->status);
         $this->assertSame(2, $result->attempt_number);
+        $this->assertSame(2, $result->output_data['attempts']);
         $this->assertStringContainsString('still down', (string) $result->error_message);
         Http::assertSentCount(2);
     }

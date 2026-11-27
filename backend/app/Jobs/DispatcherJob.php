@@ -170,6 +170,7 @@ class DispatcherJob implements ShouldQueue
                                 'step_label' => $currentStep->label,
                                 'step_type' => $currentStep->step_type,
                                 'step_id' => $currentStep->id,
+                                'attempts' => $result['attempts'] ?? null,
                             ],
                         ];
 
@@ -297,6 +298,7 @@ class DispatcherJob implements ShouldQueue
         }
 
         $status = ($output['success'] ?? false) ? 'completed' : 'failed';
+        $output['attempts'] = $attempt;
 
         $stepResult->update([
             'status' => $status,
