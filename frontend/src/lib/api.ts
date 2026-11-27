@@ -2,6 +2,13 @@ import type { Workflow, Step, Execution, Integration, Webhook, JsonObject } from
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api';
 
+export class ApiError extends Error {
+  constructor(message: string, public status: number) {
+    super(message);
+    this.name = 'ApiError';
+  }
+}
+
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`, {
     headers: {
@@ -13,7 +20,7 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({ message: res.statusText }));
-    throw new Error(err.message || `API Error: ${res.status}`);
+    throw new ApiError(err.message || `API Error: ${res.status}`, res.status);
   }
   return res.json();
 }
@@ -33,7 +40,7 @@ export const workflowsApi = {
     }),
 
   update: (id: number, data: Partial<Workflow>) =>
-    request<{ data: Workflow }>(`/workflows/${id}`, {
+    request<{ data: Workflow; rev?: string }>(`/workflows/${id}`, {
       method: 'PUT',
       body: JSON.stringify(data),
     }),
@@ -70,8 +77,8 @@ export const stepsApi = {
       body: JSON.stringify(data),
     }),
 
-  update: (workflowId: number, stepId: number, data: Partial<Step>) =>
-    request<{ data: Step }>(`/workflows/${workflowId}/steps/${stepId}`, {
+  update: (workflowId: number, stepId: number, data: Partial<Step> & { rev?: string }) =>
+    request<{ data: Step; rev?: string }>(`/workflows/${workflowId}/steps/${stepId}`, {
       method: 'PUT',
       body: JSON.stringify(data),
     }),

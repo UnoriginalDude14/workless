@@ -28,6 +28,30 @@ class Workflow extends Model
         ];
     }
 
+    /**
+     * Content revision of the graph: workflow fields + steps + connections.
+     * Two clients that loaded the same rev write against the same graph.
+     */
+    public function revision(): string
+    {
+        $payload = [
+            'id' => $this->id,
+            'name' => $this->name,
+            'description' => $this->description,
+            'status' => $this->status,
+            'tags' => $this->tags,
+            'steps' => $this->steps()->orderBy('id')->get([
+                'id', 'step_type', 'config', 'label', 'position_x', 'position_y',
+            ])->toArray(),
+            'connections' => $this->stepConnections()->orderBy('id')->get([
+                'id', 'source_step_id', 'target_step_id', 'source_port', 'target_port',
+                'condition_expression', 'type',
+            ])->toArray(),
+        ];
+
+        return hash('sha256', (string) json_encode($payload));
+    }
+
     public function workspace(): BelongsTo
     {
         return $this->belongsTo(Workspace::class);

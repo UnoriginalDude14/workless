@@ -25,9 +25,32 @@ export interface Workflow {
   tags: string[] | null;
   created_at: string;
   updated_at: string;
+  /** Content revision returned by GET /workflows/{id}; send it back on writes. */
+  rev?: string;
 }
 
-export type StepType = 'trigger' | 'webhook' | 'schedule' | 'action' | 'condition' | 'delay' | 'loop' | 'transform' | 'http_request' | 'email' | 'error_handler' | 'code' | 'approval' | 'ai';
+export type StepType =
+  | 'trigger'
+  | 'webhook'
+  | 'schedule'
+  | 'action'
+  | 'condition'
+  | 'delay'
+  | 'loop'
+  | 'transform'
+  | 'http_request'
+  | 'email'
+  | 'email_send'
+  | 'discord_message'
+  | 'slack_message'
+  | 'telegram_message'
+  | 'error_handler'
+  | 'approval'
+  | 'code'
+  | 'ai'
+  | 'database_query'
+  | 'sub_workflow'
+  | 'file_upload';
 
 export interface Step {
   id: number;

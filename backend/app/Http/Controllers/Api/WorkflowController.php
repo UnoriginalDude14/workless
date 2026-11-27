@@ -79,7 +79,10 @@ class WorkflowController extends Controller
             'versions' => fn ($q) => $q->latest()->limit(10),
         ]);
 
-        return response()->json(['data' => $workflow]);
+        $data = $workflow->toArray();
+        $data['rev'] = $workflow->revision();
+
+        return response()->json(['data' => $data]);
     }
 
     public function update(Request $request, Workflow $workflow): JsonResponse
@@ -95,19 +98,32 @@ class WorkflowController extends Controller
             'description' => ['nullable', 'string'],
             'status' => ['sometimes', 'string', 'in:draft,active,paused,archived'],
             'tags' => ['nullable', 'array'],
+            'rev' => ['sometimes', 'nullable', 'string', 'max:128'],
         ]);
 
         if ($validator->fails()) {
             return response()->json(['message' => 'Validation failed.', 'errors' => $validator->errors()], 422);
         }
 
+        $expected = $request->input('rev');
+
+        if ($expected !== null && $expected !== $workflow->revision()) {
+            return response()->json([
+                'message' => 'This workflow changed since you loaded it. Reload before saving.',
+                'rev' => $workflow->revision(),
+            ], 409);
+        }
+
         $workflow->update($request->only([
             'name', 'description', 'status', 'tags',
         ]));
 
+        $fresh = $workflow->fresh();
+
         return response()->json([
             'message' => 'Workflow updated.',
-            'data' => $workflow->fresh(),
+            'data' => $fresh,
+            'rev' => $fresh->revision(),
         ]);
     }
 

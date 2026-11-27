@@ -43,7 +43,7 @@ import {
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { workflowsApi, stepsApi, executionsApi } from "@/lib/api";
+import { workflowsApi, stepsApi, executionsApi, ApiError } from "@/lib/api";
 import { useWorkflowStore, type ExecutionStatus } from "@/store/workflowStore";
 import type { StepType } from "@/types";
 import StepConfigPanel from "@/components/workflow/StepConfigPanel";
@@ -123,6 +123,9 @@ export default function WorkflowBuilderPage() {
   const workflowId = Number(params.id);
   const reactFlowWrapper = useRef<HTMLDivElement>(null);
   const [reactFlowInstance, setReactFlowInstance] = useState<ReactFlowInstance | null>(null);
+  // Content revision from the last load/save. Sent on every write so a second
+  // tab cannot silently overwrite this one.
+  const revRef = useRef<string | null>(null);
 
   const {
     nodes,
@@ -203,6 +206,7 @@ export default function WorkflowBuilderPage() {
         id: wf.id,
         name: wf.name,
         status: wf.status,
+        rev: wf.rev,
       });
     }
   }, [workflowData]);
@@ -273,22 +277,34 @@ export default function WorkflowBuilderPage() {
     };
   }, []);
 
+  // Keep the revision in sync whenever the workflow is (re)loaded.
+  useEffect(() => {
+    if (workflowMeta?.rev) revRef.current = workflowMeta.rev;
+  }, [workflowMeta?.rev]);
+
   // Save workflow mutation
   const saveMutation = useMutation({
     mutationFn: async () => {
       setSaving(true);
-      await workflowsApi.update(workflowId, {
+      const rev = revRef.current ? { rev: revRef.current } : {};
+
+      const meta = await workflowsApi.update(workflowId, {
         name: workflowMeta?.name || "Workflow",
+        ...rev,
       });
-      // Save each node as a step
+      if (meta.rev) revRef.current = meta.rev;
+
+      // Save each node as a step, chaining the revision the server returns.
       for (const node of nodes) {
-        await stepsApi.update(workflowId, Number(node.id), {
+        const result = await stepsApi.update(workflowId, Number(node.id), {
           step_type: (node.data?.stepType as StepType | undefined) || "action",
           config: (node.data?.config as Record<string, unknown>) || {},
           label: (node.data?.label as string) || "",
           position_x: Math.round(node.position.x),
           position_y: Math.round(node.position.y),
+          ...(revRef.current ? { rev: revRef.current } : {}),
         });
+        if (result.rev) revRef.current = result.rev;
       }
     },
     onSuccess: () => {
@@ -298,6 +314,10 @@ export default function WorkflowBuilderPage() {
     },
     onError: (err: Error) => {
       setSaving(false);
+      if (err instanceof ApiError && err.status === 409) {
+        toast.error("Workflow modifié dans un autre onglet — rechargez avant de sauvegarder.");
+        return;
+      }
       toast.error("Erreur lors de la sauvegarde: " + err.message);
     },
   });

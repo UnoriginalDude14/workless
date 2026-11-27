@@ -38,10 +38,15 @@ class StepController extends Controller
             'position_x' => ['nullable', 'numeric'],
             'position_y' => ['nullable', 'numeric'],
             'label' => ['nullable', 'string', 'max:255'],
+            'rev' => ['sometimes', 'nullable', 'string', 'max:128'],
         ]);
 
         if ($validator->fails()) {
             return response()->json(['message' => 'Validation failed.', 'errors' => $validator->errors()], 422);
+        }
+
+        if ($this->staleRevision($request, $workflow)) {
+            return $this->conflict($workflow);
         }
 
         $step = Step::create([
@@ -56,6 +61,7 @@ class StepController extends Controller
         return response()->json([
             'message' => 'Step created.',
             'data' => $step,
+            'rev' => $workflow->revision(),
         ], 201);
     }
 
@@ -73,10 +79,15 @@ class StepController extends Controller
             'position_x' => ['nullable', 'numeric'],
             'position_y' => ['nullable', 'numeric'],
             'label' => ['nullable', 'string', 'max:255'],
+            'rev' => ['sometimes', 'nullable', 'string', 'max:128'],
         ]);
 
         if ($validator->fails()) {
             return response()->json(['message' => 'Validation failed.', 'errors' => $validator->errors()], 422);
+        }
+
+        if ($this->staleRevision($request, $workflow)) {
+            return $this->conflict($workflow);
         }
 
         $step->update($request->only([
@@ -86,6 +97,7 @@ class StepController extends Controller
         return response()->json([
             'message' => 'Step updated.',
             'data' => $step->fresh(),
+            'rev' => $workflow->revision(),
         ]);
     }
 
@@ -97,8 +109,30 @@ class StepController extends Controller
             return response()->json(['message' => 'Not found.'], 404);
         }
 
+        if ($this->staleRevision($request, $workflow)) {
+            return $this->conflict($workflow);
+        }
+
         $step->delete();
 
-        return response()->json(['message' => 'Step deleted.']);
+        return response()->json([
+            'message' => 'Step deleted.',
+            'rev' => $workflow->revision(),
+        ]);
+    }
+
+    private function staleRevision(Request $request, Workflow $workflow): bool
+    {
+        $expected = $request->input('rev');
+
+        return $expected !== null && $expected !== $workflow->revision();
+    }
+
+    private function conflict(Workflow $workflow): JsonResponse
+    {
+        return response()->json([
+            'message' => 'This workflow changed since you loaded it. Reload before saving.',
+            'rev' => $workflow->revision(),
+        ], 409);
     }
 }

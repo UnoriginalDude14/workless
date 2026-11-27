@@ -19,6 +19,7 @@ export type WorkflowMeta = {
   id: string | number;
   name: string;
   status: string;
+  rev?: string;
 };
 
 type HistoryEntry = {

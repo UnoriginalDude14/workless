@@ -181,6 +181,11 @@ Retry par step (hors triggers) : `retry_on_fail` (bool), `max_tries` (1-5, défa
 `wait_between_tries` (ms, 0-5000, défaut 1000), `backoff` (`fixed` ou `exponential`).
 Le nombre de tentatives réellement effectuées est stocké dans `execution_step_results.attempt_number`.
 
+Révision optimiste : `GET /workflows/{id}` renvoie `data.rev` (hash du graphe : workflow + steps +
+connexions). Renvoyez-le en `rev` sur `PUT /workflows/{id}` et sur les écritures de steps ; s'il a
+changé entre-temps la réponse est **409** avec le `rev` courant, et chaque écriture réussie renvoie
+le `rev` suivant. Sans `rev`, le comportement reste inchangé (compatibilité).
+
 Webhooks entrants : envoyez `Idempotency-Key` (ou `X-Idempotency-Key`) pour rendre la livraison
 rejouable sans risque — la même clé renvoie l'exécution créée la première fois (`status:
 duplicate`, `idempotent: true`) au lieu d'en démarrer une seconde.
