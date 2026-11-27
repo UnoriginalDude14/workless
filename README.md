@@ -8,7 +8,7 @@ Build, execute, and monitor complex automations — visual DAG builder, webhooks
 ## 🚀 Features
 
 - **Visual DAG builder** — Drag & drop workflow canvas powered by React Flow
-- **Triggers** — Webhooks, schedules (cron), manual, and event-based
+- **Triggers** — Webhooks (replay-safe with `Idempotency-Key`), schedules (cron), manual, and event-based
 - **Actions** — HTTP requests, AI/LLM calls (OpenAI-compatible, Anthropic, local Ollama), Discord/Slack/Telegram/email, read-only SQL, sub-workflows, file writes, code blocks, conditionals, delays, loops
 - **Scheduling** — cron expressions checked every minute by `schedule:check` (no external scheduler)
 - **Real-time monitoring** — Live execution logs via Laravel Reverb (WebSocket)
