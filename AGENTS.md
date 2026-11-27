@@ -3,7 +3,7 @@
 ## Structure
 ```
 workless/
-├── backend/          # Laravel 11 API
+├── backend/          # Laravel 13 API
 │   ├── app/
 │   │   ├── Http/Controllers/Api/   # API controllers
 │   │   ├── Http/Middleware/         # SetCurrentWorkspace
@@ -14,7 +14,7 @@ workless/
 │   ├── database/migrations/        # 24 migration files
 │   ├── routes/api.php              # 24 API endpoints
 │   └── tests/
-├── frontend/         # Next.js 15 App Router
+├── frontend/         # Next.js 16 App Router
 │   └── src/
 │       ├── app/                    # Pages (dashboard, builder, login...)
 │       ├── components/

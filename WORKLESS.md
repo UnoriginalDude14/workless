@@ -7,10 +7,10 @@ Workless est un moteur de workflow open-source, auto-hébergé, qui permet à n'
 
 ## 1. Stack Technique
 
-### Backend — Laravel 11
+### Backend — Laravel 13
 | Technologie | Usage |
 |-------------|-------|
-| **Laravel 11** | API REST, Jobs, Scheduling, Auth |
+| **Laravel 13** | API REST, Jobs, Scheduling, Auth |
 | **PostgreSQL 16** | Données principales |
 | **Redis** | Queue driver + cache + WebSocket broadcasting |
 | **Laravel Reverb** | WebSocket temps réel (logs d'exécution) |
@@ -18,10 +18,10 @@ Workless est un moteur de workflow open-source, auto-hébergé, qui permet à n'
 | **Laravel Pennant** | Feature flags pour le multi-tenant |
 | **Docker** | Exécution sandboxée des steps code custom |
 
-### Frontend — Next.js 15
+### Frontend — Next.js 16
 | Technologie | Usage |
 |-------------|-------|
-| **Next.js 15 (App Router)** | Frontend SSR + API routes |
+| **Next.js 16 (App Router)** | Frontend SSR + API routes |
 | **Tailwind CSS 4** | Styling monochrome |
 | **React Flow (xyflow)** | Builder visuel drag & drop |
 | **TypeScript** | Typage strict |
@@ -340,7 +340,7 @@ POST   /api/teams/members                - Inviter
 
 ```
 workless/
-├── backend/                    # Laravel 11
+├── backend/                    # Laravel 13
 │   ├── app/
 │   │   ├── Http/
 │   │   │   ├── Controllers/Api/
@@ -389,7 +389,7 @@ workless/
 │   ├── routes/api.php
 │   └── docker/
 │
-├── frontend/                   # Next.js 15
+├── frontend/                   # Next.js 16
 │   ├── src/
 │   │   ├── app/
 │   │   │   ├── (auth)/
@@ -537,8 +537,8 @@ Semaine 3+ : Écosystème (phase 3)
 ## 12. Ce dont on a besoin pour commencer
 
 ### Aujourd'hui
-- [ ] `workless/backend` — Laravel 11 + PostgreSQL + Redis
-- [ ] `workless/frontend` — Next.js 15 + Tailwind + shadcn/ui + React Flow
+- [ ] `workless/backend` — Laravel 13 + PostgreSQL + Redis
+- [ ] `workless/frontend` — Next.js 16 + Tailwind + shadcn/ui + React Flow
 - [ ] `docker-compose.yml` pour le dev
 - [ ] Modèles de données (migrations)
 - [ ] API Workflows CRUD

@@ -19,8 +19,8 @@ Build, execute, and monitor complex automations — visual DAG builder, webhooks
 
 | Layer | Technology |
 |-------|-----------|
-| **Backend** | Laravel 11, PostgreSQL 16, Redis 7 |
-| **Frontend** | Next.js 15 (App Router), TypeScript, Tailwind CSS 4 |
+| **Backend** | Laravel 13, PostgreSQL 16, Redis 7 |
+| **Frontend** | Next.js 16 (App Router), TypeScript, Tailwind CSS 4 |
 | **Canvas** | React Flow (xyflow) — drag & drop DAG builder |
 | **Real-time** | Laravel Reverb (WebSockets) |
 | **Sandbox** | Docker — isolated code execution per step |
@@ -52,8 +52,8 @@ open http://localhost:3000
 | [`WORKLESS.md`](./WORKLESS.md) | Full architecture & implementation guide |
 | [`WORKLESS_RESEARCH.md`](./WORKLESS_RESEARCH.md) | Market research & competitive analysis |
 | [`AGENTS.md`](./AGENTS.md) | Context file for AI coding agents |
-| [`backend/`](./backend) | Laravel 11 API + queue workers |
-| [`frontend/`](./frontend) | Next.js 15 app + React Flow canvas |
+| [`backend/`](./backend) | Laravel 13 API + queue workers |
+| [`frontend/`](./frontend) | Next.js 16 app + React Flow canvas |
 | [`docker-compose.yml`](./docker-compose.yml) | One-command infrastructure |
 | [`Makefile`](./Makefile) | Dev shortcuts |
 

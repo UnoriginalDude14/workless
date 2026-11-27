@@ -1,4 +1,4 @@
-# Workless — Frontend (Next.js 15)
+# Workless — Frontend (Next.js 16)
 
 Interface utilisateur du moteur de workflow open-source Workless.
 
