@@ -10,14 +10,13 @@ import {
   Trash2,
   ChevronLeft,
   ChevronRight,
-  ArrowUpDown,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { queueApi } from "@/lib/api";
-import type { QueueStats, FailedJob } from "@/lib/api";
+import type { FailedJob } from "@/lib/api";
 
 const priorityColors: Record<string, { bg: string; text: string; bar: string; border: string }> = {
   high: {
@@ -167,7 +166,7 @@ function FailedJobsTable() {
     },
   });
 
-  const truncatePayload = (payload: Record<string, any>) => {
+  const truncatePayload = (payload: Record<string, unknown>) => {
     const str = JSON.stringify(payload);
     if (str.length > 60) return str.slice(0, 60) + "...";
     return str;

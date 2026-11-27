@@ -31,7 +31,6 @@ function ConditionNode({ data, selected }: NodeProps<ConditionNodeType>) {
 
   const getSelectedShadow = () => {
     if (selected) {
-      const color = getBorderColor();
       // Use rgba equivalent for shadow
       const rgbaColor = execStatus === "pending" ? "rgba(234,179,8,0.5)"
         : execStatus === "running" ? "rgba(59,130,246,0.5)"

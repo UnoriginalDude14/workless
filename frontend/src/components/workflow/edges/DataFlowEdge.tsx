@@ -35,13 +35,12 @@ function DataFlowEdge({
   sourcePosition,
   targetPosition,
   style,
-  selected,
   data,
   source,
   target,
 }: Props) {
   const [tooltipVisible, setTooltipVisible] = useState(false);
-  const [tooltipPos, setTooltipPos] = useState({ x: 0, y: 0 });
+  const [, setTooltipPos] = useState({ x: 0, y: 0 });
   const [contextOpen, setContextOpen] = useState(false);
 
   const [edgePath, labelX, labelY] = getBezierPath({

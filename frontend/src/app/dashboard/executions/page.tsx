@@ -3,15 +3,6 @@
 import { PlayCircle, Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-
-const statusColors: Record<string, string> = {
-  completed: "bg-emerald-900/30 text-emerald-400",
-  running: "bg-blue-900/30 text-blue-400",
-  failed: "bg-red-900/30 text-red-400",
-  pending: "bg-zinc-800 text-zinc-400",
-  cancelled: "bg-zinc-800 text-zinc-500",
-};
 
 export default function ExecutionsPage() {
   return (

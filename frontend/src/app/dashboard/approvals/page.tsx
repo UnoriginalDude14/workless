@@ -10,7 +10,6 @@ import {
   ThumbsUp,
   ThumbsDown,
   CheckCircle2,
-  XCircle,
   Loader2,
   Clock,
   ChevronDown,

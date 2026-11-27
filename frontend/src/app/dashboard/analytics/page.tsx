@@ -2,7 +2,6 @@
 
 import { useQuery } from "@tanstack/react-query";
 import {
-  BarChart3,
   Workflow,
   PlayCircle,
   CheckCircle2,
@@ -12,8 +11,6 @@ import {
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
-  LineChart,
-  Line,
   BarChart,
   Bar,
   XAxis,
@@ -43,12 +40,24 @@ const mockWorkflowStats = [
   { name: "Webhook Zapier", executions: 67, success: 99 },
 ];
 
-const CustomTooltip = ({ active, payload, label }: any) => {
+interface TooltipEntry {
+  name?: string | number;
+  value?: string | number;
+  color?: string;
+}
+
+interface CustomTooltipProps {
+  active?: boolean;
+  payload?: TooltipEntry[];
+  label?: string | number;
+}
+
+const CustomTooltip = ({ active, payload, label }: CustomTooltipProps) => {
   if (active && payload && payload.length) {
     return (
       <div className="bg-zinc-900 border border-zinc-800 rounded-lg p-3 text-sm">
         <p className="text-zinc-400 mb-1">{label}</p>
-        {payload.map((entry: any, idx: number) => (
+        {payload.map((entry, idx: number) => (
           <p key={idx} style={{ color: entry.color }}>
             {entry.name}: {entry.value}
           </p>
@@ -61,7 +70,7 @@ const CustomTooltip = ({ active, payload, label }: any) => {
 
 export default function AnalyticsPage() {
   // Use real API if available, otherwise show mock data
-  const { data: executionsData } = useQuery({
+  useQuery({
     queryKey: ["executions-summary"],
     queryFn: () => fetch("/api/executions").then((r) => r.json()),
     retry: false,

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Cable, Mail, Globe, MessageCircle, ExternalLink } from "lucide-react";
+import { Mail, Globe, MessageCircle, ExternalLink } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -10,6 +10,13 @@ import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { integrationsApi } from "@/lib/api";
 import { X } from "lucide-react";
+
+interface IntegrationField {
+  key: string;
+  label: string;
+  type: string;
+  placeholder?: string;
+}
 
 const integrationDefs = [
   {
@@ -70,7 +77,7 @@ const integrationDefs = [
 
 export default function IntegrationsPage() {
   const queryClient = useQueryClient();
-  const [connectModal, setConnectModal] = useState<{ type: string; label: string; fields: any[] } | null>(null);
+  const [connectModal, setConnectModal] = useState<{ type: string; label: string; fields: IntegrationField[] } | null>(null);
   const [config, setConfig] = useState<Record<string, string>>({});
 
   const { data, isLoading } = useQuery({

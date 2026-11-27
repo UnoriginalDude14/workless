@@ -1,4 +1,4 @@
-import type { Workflow, Step, Execution, Integration, Webhook } from '@/types';
+import type { Workflow, Step, Execution, Integration, Webhook, JsonObject } from '@/types';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api';
 
@@ -101,7 +101,7 @@ export const integrationsApi = {
   list: () =>
     request<{ data: Integration[] }>('/integrations'),
 
-  connect: (type: string, config: Record<string, any>) =>
+  connect: (type: string, config: Record<string, string>) =>
     request<{ data: Integration }>(`/integrations/${type}/connect`, {
       method: 'POST',
       body: JSON.stringify(config),
@@ -150,7 +150,7 @@ export interface QueueStats {
 export interface FailedJob {
   id: number;
   queue: string;
-  payload: Record<string, any>;
+  payload: JsonObject;
   failed_at: string;
   error_message?: string;
 }
@@ -201,7 +201,7 @@ export interface Approval {
   step_id: number;
   step_label?: string;
   message?: string;
-  input_snapshot?: Record<string, any>;
+  input_snapshot?: JsonObject;
   status: 'pending' | 'approved' | 'rejected';
   requested_at: string;
   responded_at?: string;

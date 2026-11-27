@@ -1,11 +1,10 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { X, Trash2, Save, ChevronDown, ShieldAlert, Copy, RotateCcw, Power, PowerOff, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { Node } from "@xyflow/react";
-import { useWorkflowStore } from "@/store/workflowStore";
 import { useParams } from "next/navigation";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { webhooksApi } from "@/lib/api";
@@ -192,6 +191,7 @@ export default function StepConfigPanel({
 
   const [config, setConfig] = useState<Record<string, unknown>>({ ...existingConfig });
   const [label, setLabel] = useState((node.data?.label as string) || "");
+  const [loadedNodeId, setLoadedNodeId] = useState(node.id);
   const [regenerateConfirm, setRegenerateConfirm] = useState(false);
 
   // Webhook data
@@ -230,12 +230,15 @@ export default function StepConfigPanel({
 
   const baseUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
   const webhookUrl = webhook ? `${baseUrl.replace(/\/api$/, "")}/api/webhook/${webhook.token}` : "";
-  const apiBase = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api";
 
-  useEffect(() => {
+  // Reset the local draft when the panel is pointed at another node. Adjusting
+  // state during render (React's "derive state from props" pattern) avoids the
+  // extra render pass a setState-in-effect would trigger.
+  if (loadedNodeId !== node.id) {
+    setLoadedNodeId(node.id);
     setConfig({ ...existingConfig });
     setLabel((node.data?.label as string) || "");
-  }, [node.id]);
+  }
 
   const handleApply = () => {
     onLabelChange(node.id, label);
@@ -488,8 +491,11 @@ export default function StepConfigPanel({
                               try {
                                 await webhooksApi.create(workflowId, nodeId);
                                 toast.success("Webhook créé");
-                              } catch (err: any) {
-                                toast.error("Erreur: " + err.message);
+                              } catch (err) {
+                                toast.error(
+                                  "Erreur: " +
+                                    (err instanceof Error ? err.message : String(err))
+                                );
                               }
                             }}
                           >

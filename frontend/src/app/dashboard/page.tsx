@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Workflow, PlayCircle, Cable, BarChart3 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 
@@ -70,7 +71,7 @@ export default function DashboardPage() {
           Démarrage rapide
         </h2>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <a
+          <Link
             href="/dashboard/workflows"
             className="flex items-center gap-3 rounded-lg border border-zinc-800 p-4 hover:bg-zinc-800 transition-colors"
           >
@@ -83,8 +84,8 @@ export default function DashboardPage() {
                 Builder visuel drag & drop
               </p>
             </div>
-          </a>
-          <a
+          </Link>
+          <Link
             href="/dashboard/integrations"
             className="flex items-center gap-3 rounded-lg border border-zinc-800 p-4 hover:bg-zinc-800 transition-colors"
           >
@@ -97,8 +98,8 @@ export default function DashboardPage() {
                 Discord, Telegram, Email...
               </p>
             </div>
-          </a>
-          <a
+          </Link>
+          <Link
             href="/dashboard/executions"
             className="flex items-center gap-3 rounded-lg border border-zinc-800 p-4 hover:bg-zinc-800 transition-colors"
           >
@@ -111,7 +112,7 @@ export default function DashboardPage() {
                 Logs et historique
               </p>
             </div>
-          </a>
+          </Link>
         </div>
       </Card>
     </div>

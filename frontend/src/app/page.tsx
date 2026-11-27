@@ -37,7 +37,7 @@ export default function HomePage() {
             🔥 Open-source · Self-hosted · MIT
           </div>
           <h1 className="text-5xl font-bold tracking-tight text-white mb-4">
-            L'automatisation,<br />
+            L&apos;automatisation,<br />
             <span className="text-violet-400">sans limites</span>
           </h1>
           <p className="text-lg text-zinc-400 mb-8 max-w-lg mx-auto">

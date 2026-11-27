@@ -25,6 +25,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { workflowsApi } from "@/lib/api";
+import type { Step } from "@/types";
 import TemplateBrowser from "@/components/workflow/TemplateBrowser";
 
 const statusColors: Record<string, string> = {
@@ -140,8 +141,11 @@ export default function WorkflowsPage() {
       queryClient.invalidateQueries({ queryKey: ["workflows"] });
       toast.success("Workflow importé avec succès");
       router.push(`/dashboard/workflows/${workflowId}`);
-    } catch (err: any) {
-      toast.error("Erreur lors de l'import: " + (err.message || "Fichier invalide"));
+    } catch (err) {
+      toast.error(
+        "Erreur lors de l'import: " +
+          (err instanceof Error ? err.message : "Fichier invalide")
+      );
     }
 
     // Reset file input
@@ -299,12 +303,14 @@ export default function WorkflowsPage() {
                                     process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api"
                                   }/workflows/${wf.id}/steps`
                                 );
-                                const stepsData = await stepsRes.json();
+                                const stepsData = (await stepsRes.json()) as {
+                                  data?: Step[];
+                                };
                                 const exportData = {
                                   name: workflow.name,
                                   description: workflow.description,
                                   status: workflow.status,
-                                  steps: (stepsData.data || []).map((s: any) => ({
+                                  steps: (stepsData.data || []).map((s) => ({
                                     step_type: s.step_type,
                                     label: s.label,
                                     config: s.config,

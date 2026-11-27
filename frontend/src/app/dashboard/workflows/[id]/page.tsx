@@ -7,7 +7,6 @@ import {
   Controls,
   MiniMap,
   ReactFlowProvider,
-  type Connection,
   type Edge,
   type Node,
   ReactFlowInstance,
@@ -32,7 +31,6 @@ import {
   Redo2,
   Copy,
   ClipboardPaste,
-  Download,
   Maximize,
   Map,
   FileDown,
@@ -46,8 +44,8 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { workflowsApi, stepsApi, executionsApi } from "@/lib/api";
-import { useWorkflowStore } from "@/store/workflowStore";
-import type { ExecutionStepResult } from "@/types";
+import { useWorkflowStore, type ExecutionStatus } from "@/store/workflowStore";
+import type { StepType } from "@/types";
 import StepConfigPanel from "@/components/workflow/StepConfigPanel";
 import DataFlowEdge from "@/components/workflow/edges/DataFlowEdge";
 
@@ -149,7 +147,6 @@ export default function WorkflowBuilderPage() {
     loadWorkflow,
     loadNodes,
     loadEdges,
-    setWorkflowMeta,
     setDirty,
     setSaving,
     setExecutionId,
@@ -286,7 +283,7 @@ export default function WorkflowBuilderPage() {
       // Save each node as a step
       for (const node of nodes) {
         await stepsApi.update(workflowId, Number(node.id), {
-          step_type: (node.data?.stepType as string) as any || "action",
+          step_type: (node.data?.stepType as StepType | undefined) || "action",
           config: (node.data?.config as Record<string, unknown>) || {},
           label: (node.data?.label as string) || "",
           position_x: Math.round(node.position.x),
@@ -332,15 +329,16 @@ export default function WorkflowBuilderPage() {
     const poll = async () => {
       try {
         const response = await executionsApi.get(Number(executionId));
-        const exec = response.data as any;
+        const exec = response.data;
 
         // Update step results
         if (exec.step_results) {
           for (const result of exec.step_results) {
-            const status = result.status === "skipped" ? "completed" : result.status;
+            const status: ExecutionStatus =
+              result.status === "skipped" ? "completed" : result.status;
             updateStepExecutionStatus(
               result.step_id,
-              status as any,
+              status,
               result.output_data || undefined,
               result.error_message || undefined
             );

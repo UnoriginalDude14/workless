@@ -1,5 +1,12 @@
 // Workless — TypeScript types
 
+/**
+ * Arbitrary structured payload coming from the API (step config, condition
+ * expressions, log/execution data). `unknown` forces callers to narrow before
+ * using a value, unlike `any` which silently disables type checking.
+ */
+export type JsonObject = Record<string, unknown>;
+
 export interface Workspace {
   id: number;
   name: string;
@@ -26,7 +33,7 @@ export interface Step {
   id: number;
   workflow_id: number;
   step_type: StepType;
-  config: Record<string, any>;
+  config: JsonObject;
   position_x: number | null;
   position_y: number | null;
   label: string | null;
@@ -41,7 +48,7 @@ export interface StepConnection {
   target_step_id: number;
   source_port: string | null;
   target_port: string | null;
-  condition_expression: Record<string, any> | null;
+  condition_expression: JsonObject | null;
   created_at: string;
 }
 
@@ -56,6 +63,8 @@ export interface Execution {
   duration_ms: number | null;
   error_message: string | null;
   created_at: string;
+  /** Present on `GET /executions/{id}` responses. */
+  step_results?: ExecutionStepResult[];
 }
 
 export interface ExecutionLog {
@@ -64,7 +73,7 @@ export interface ExecutionLog {
   step_id: number | null;
   level: 'info' | 'warn' | 'error' | 'debug';
   message: string;
-  data: Record<string, any> | null;
+  data: JsonObject | null;
   created_at: string;
 }
 
@@ -73,8 +82,8 @@ export interface ExecutionStepResult {
   execution_id: number;
   step_id: number;
   status: 'pending' | 'running' | 'completed' | 'skipped' | 'failed';
-  input_data: Record<string, any> | null;
-  output_data: Record<string, any> | null;
+  input_data: JsonObject | null;
+  output_data: JsonObject | null;
   started_at: string | null;
   completed_at: string | null;
   attempt_number: number;
@@ -98,14 +107,14 @@ export interface StepDefinition {
   id: string;
   type: StepType;
   label: string;
-  config: Record<string, any>;
+  config: JsonObject;
   position?: { x: number; y: number };
 }
 
 export interface ConnectionDefinition {
   from: string;
   to: string;
-  condition?: Record<string, any>;
+  condition?: JsonObject;
 }
 
 export interface Webhook {
