@@ -114,6 +114,14 @@ class AiStepExecutionTest extends TestCase
 
         $this->assertSame('failed', $result->status);
         $this->assertSame(401, $result->output_data['status']);
+
+        // execution_logs.level is an enum (info|warn|error|debug): a 'warning'
+        // value only breaks on PostgreSQL, so pin the stored value here.
+        $this->assertDatabaseHas('execution_logs', [
+            'execution_id' => $execution->id,
+            'step_id' => $step->id,
+            'level' => 'warn',
+        ]);
     }
 
     public function test_webhook_trigger_is_skipped_and_the_ai_step_runs_downstream(): void

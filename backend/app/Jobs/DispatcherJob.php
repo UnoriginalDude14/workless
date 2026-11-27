@@ -14,6 +14,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 class DispatcherJob implements ShouldQueue
@@ -54,7 +55,7 @@ class DispatcherJob implements ShouldQueue
             $connections = $workflow->stepConnections()->get();
 
             if ($steps->isEmpty()) {
-                $this->log('warning', 'Workflow has no steps to execute.');
+                $this->log('warn', 'Workflow has no steps to execute.');
                 $this->completeExecution('completed');
                 return;
             }
@@ -86,7 +87,7 @@ class DispatcherJob implements ShouldQueue
 
             if (empty($startingStepIds)) {
                 $startingStepIds = [$steps->keys()->first()];
-                $this->log('warning', 'No starting steps found, using first step.');
+                $this->log('warn', 'No starting steps found, using first step.');
             }
 
             // Skip trigger-type steps (webhook — they don't execute, already triggered)
@@ -273,7 +274,7 @@ class DispatcherJob implements ShouldQueue
             ]);
 
             $this->log(
-                $status === 'completed' ? 'info' : 'warning',
+                $status === 'completed' ? 'info' : 'warn',
                 "Step {$step->label} {$status}.",
                 ['step_id' => $step->id, 'output' => $output]
             );
@@ -323,14 +324,18 @@ class DispatcherJob implements ShouldQueue
     private function log(string $level, string $message, array $data = []): void
     {
         try {
-            ExecutionLog::create([
-                'execution_id' => $this->execution->id,
-                'step_id' => $data['step_id'] ?? null,
-                'level' => $level,
-                'message' => $message,
-                'data' => $data,
-            ]);
-        } catch (\Exception $e) {
+            // A savepoint keeps a logging failure from aborting the caller's
+            // transaction (PostgreSQL poisons the whole transaction otherwise).
+            DB::transaction(function () use ($level, $message, $data) {
+                ExecutionLog::create([
+                    'execution_id' => $this->execution->id,
+                    'step_id' => $data['step_id'] ?? null,
+                    'level' => $level,
+                    'message' => $message,
+                    'data' => $data,
+                ]);
+            });
+        } catch (\Throwable $e) {
             Log::warning('Failed to write execution log: ' . $e->getMessage());
         }
     }
