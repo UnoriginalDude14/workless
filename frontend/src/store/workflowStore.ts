@@ -104,6 +104,7 @@ const typeToNodeType: Record<string, string> = {
   ai_prompt: "action",
   database_query: "action",
   sub_workflow: "action",
+  file_upload: "action",
 };
 
 function createDefaultConfig(stepType: string): Record<string, unknown> {

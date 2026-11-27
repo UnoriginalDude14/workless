@@ -107,6 +107,38 @@ function getFieldsForStepType(stepType: string): ConfigField[] {
           ],
         },
       ];
+    case "database_query":
+      return [
+        { key: "label", label: "Label", type: "text", placeholder: "Database query" },
+        { key: "query", label: "SQL (SELECT only)", type: "textarea", placeholder: "select id, name from users where name = ?" },
+        { key: "bindings", label: "Bindings (comma-separated)", type: "text", placeholder: "Ada, 42" },
+        { key: "connection", label: "Connection", type: "text", placeholder: "(optional) default connection" },
+        { key: "limit", label: "Row limit", type: "number", placeholder: "100" },
+      ];
+    case "sub_workflow":
+      return [
+        { key: "label", label: "Label", type: "text", placeholder: "Run sub-workflow" },
+        { key: "workflow_id", label: "Workflow ID", type: "number", placeholder: "12" },
+        { key: "workflow", label: "…or workflow name", type: "text", placeholder: "Send invoice" },
+        { key: "max_depth", label: "Max nesting depth", type: "number", placeholder: "3" },
+      ];
+    case "file_upload":
+      return [
+        { key: "label", label: "Label", type: "text", placeholder: "Write file" },
+        { key: "disk", label: "Disk", type: "text", placeholder: "local" },
+        { key: "path", label: "Path", type: "text", placeholder: "exports/report.csv" },
+        { key: "filename", label: "Filename (if path ends with /)", type: "text", placeholder: "report.csv" },
+        { key: "content", label: "Content", type: "textarea", placeholder: "{{response}}" },
+        {
+          key: "base64",
+          label: "Content is base64",
+          type: "select",
+          options: [
+            { label: "No", value: "" },
+            { label: "Yes", value: "1" },
+          ],
+        },
+      ];
     case "transform":
       return [
         { key: "label", label: "Label", type: "text", placeholder: "Transform" },

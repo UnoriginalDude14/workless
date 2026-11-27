@@ -24,6 +24,9 @@ class StepRunnerService
             'code' => new CodeRunner(),
             'approval' => new ApprovalRunner(),
             'ai' => new AiRunner(),
+            'database_query' => new DatabaseQueryRunner(),
+            'sub_workflow' => new SubWorkflowRunner(),
+            'file_upload' => new FileUploadRunner(),
             'loop' => new LoopRunner(),
         ];
     }

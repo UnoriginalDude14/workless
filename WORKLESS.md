@@ -186,9 +186,9 @@ en production — sans ça, aucune planification ne se déclenche.
 |------|--------|
 | `code` | JS/TS sandboxé (exécution Docker) |
 | `ai` | Appel LLM : `provider` (`openai`, `anthropic`, `ollama`), `model`, `prompt` (template `{{champ}}` ou `{{input}}`), `system`, `api_key`, `base_url`, `temperature`, `max_tokens`, `timeout` |
-| `database_query` | SQL paramétré |
-| `file_upload` | Upload S3/local |
-| `sub_workflow` | Caller un autre workflow |
+| `database_query` | `query` (SELECT/WITH uniquement), `bindings`, `connection`, `limit` (max 1000) |
+| `file_upload` | `disk` (configuré dans filesystems.php), `path`, `filename`, `content`, `base64` |
+| `sub_workflow` | `workflow_id` ou `workflow` (nom exact), `input` (map), `max_depth` (défaut 3) |
 
 ---
 
