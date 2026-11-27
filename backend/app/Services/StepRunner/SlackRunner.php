@@ -1,0 +1,114 @@
+<?php
+
+namespace App\Services\StepRunner;
+
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Response;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+
+/**
+ * Post a message to Slack through an incoming webhook.
+ *
+ * Works with the classic hooks.slack.com URLs. No app, no OAuth scope.
+ */
+class SlackRunner implements StepRunnerInterface
+{
+    use InterpolatesInput;
+
+    private const TEXT_LIMIT = 3000;
+
+    public function run(array $input, array $config): array
+    {
+        $url = trim((string) ($config['webhook_url'] ?? $config['url'] ?? ''));
+
+        if ($url === '') {
+            return ['success' => false, 'error' => 'Slack webhook_url is required.'];
+        }
+
+        if (! $this->isValidWebhookUrl($url)) {
+            return [
+                'success' => false,
+                'error' => 'Slack webhook_url must be an https://hooks.slack.com/… URL.',
+            ];
+        }
+
+        $text = trim($this->interpolate((string) ($config['text'] ?? $config['message'] ?? ''), $input));
+
+        if ($text === '') {
+            return ['success' => false, 'error' => 'Slack text is required.'];
+        }
+
+        if (mb_strlen($text) > self::TEXT_LIMIT) {
+            $text = mb_substr($text, 0, self::TEXT_LIMIT - 1) . '…';
+        }
+
+        $payload = ['text' => $text];
+
+        if (isset($config['mrkdwn'])) {
+            $payload['mrkdwn'] = filter_var($config['mrkdwn'], FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) ?? true;
+        }
+        foreach (['channel', 'username', 'icon_emoji', 'icon_url'] as $key) {
+            if (! empty($config[$key])) {
+                $payload[$key] = (string) $config[$key];
+            }
+        }
+        if (! empty($config['blocks']) && is_array($config['blocks'])) {
+            $payload['blocks'] = $config['blocks'];
+        }
+
+        $timeout = isset($config['timeout']) && is_numeric($config['timeout'])
+            ? max(1, (int) $config['timeout'])
+            : 15;
+
+        try {
+            $response = Http::acceptJson()->asJson()->timeout($timeout)->post($url, $payload);
+        } catch (ConnectionException $e) {
+            Log::warning('SlackRunner: connection failed', ['error' => $e->getMessage()]);
+
+            return ['success' => false, 'error' => 'Could not reach Slack: ' . $e->getMessage()];
+        }
+
+        if ($response->failed()) {
+            return $this->httpFailure($response);
+        }
+
+        return [
+            'success' => true,
+            'data' => [
+                'channel' => 'slack',
+                'text' => $text,
+                'response' => trim($response->body()),
+            ],
+            'message' => 'Slack message sent.',
+        ];
+    }
+
+    private function isValidWebhookUrl(string $url): bool
+    {
+        $parts = parse_url($url);
+
+        if (! is_array($parts) || ($parts['scheme'] ?? '') !== 'https') {
+            return false;
+        }
+
+        return in_array(strtolower($parts['host'] ?? ''), ['hooks.slack.com', 'hooks.slack-gov.com'], true)
+            && str_starts_with($parts['path'] ?? '', '/services/');
+    }
+
+    private function httpFailure(Response $response): array
+    {
+        $body = mb_substr($response->body(), 0, 500);
+
+        Log::warning('SlackRunner: webhook returned an error', [
+            'status' => $response->status(),
+            'body' => $body,
+        ]);
+
+        return [
+            'success' => false,
+            'status' => $response->status(),
+            'error' => "Slack returned HTTP {$response->status()}: {$body}",
+        ];
+    }
+}

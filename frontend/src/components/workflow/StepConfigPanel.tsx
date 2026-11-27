@@ -75,6 +75,38 @@ function getFieldsForStepType(stepType: string): ConfigField[] {
         { key: "subject", label: "Subject", type: "text", placeholder: "Hello!" },
         { key: "body", label: "Body", type: "textarea", placeholder: "Email content..." },
       ];
+    case "discord_message":
+      return [
+        { key: "label", label: "Label", type: "text", placeholder: "Discord message" },
+        { key: "webhook_url", label: "Webhook URL", type: "text", placeholder: "https://discord.com/api/webhooks/…" },
+        { key: "content", label: "Message", type: "textarea", placeholder: "Deploy {{status}} terminé." },
+        { key: "username", label: "Bot name", type: "text", placeholder: "(optional) Workless" },
+      ];
+    case "slack_message":
+      return [
+        { key: "label", label: "Label", type: "text", placeholder: "Slack message" },
+        { key: "webhook_url", label: "Webhook URL", type: "text", placeholder: "https://hooks.slack.com/services/…" },
+        { key: "text", label: "Message", type: "textarea", placeholder: "Deploy {{status}} terminé." },
+        { key: "channel", label: "Channel override", type: "text", placeholder: "(optional) #alerts" },
+      ];
+    case "telegram_message":
+      return [
+        { key: "label", label: "Label", type: "text", placeholder: "Telegram message" },
+        { key: "bot_token", label: "Bot token", type: "password", placeholder: "123456:ABC… (or TELEGRAM_BOT_TOKEN)" },
+        { key: "chat_id", label: "Chat ID", type: "text", placeholder: "-1001234567890" },
+        { key: "text", label: "Message", type: "textarea", placeholder: "Deploy {{status}} terminé." },
+        {
+          key: "parse_mode",
+          label: "Parse mode",
+          type: "select",
+          options: [
+            { label: "Plain text", value: "" },
+            { label: "HTML", value: "HTML" },
+            { label: "Markdown", value: "Markdown" },
+            { label: "MarkdownV2", value: "MarkdownV2" },
+          ],
+        },
+      ];
     case "transform":
       return [
         { key: "label", label: "Label", type: "text", placeholder: "Transform" },

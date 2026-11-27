@@ -169,10 +169,17 @@ POST   /api/teams/members                - Inviter
 | `delay` | Durée (secondes/minutes/heures) |
 | `loop` | Itération sur un tableau configuré |
 | `transform` | Transformation JSON (jq-like) |
-| `email_send` | SMTP config |
-| `discord_message` | Webhook Discord |
-| `telegram_message` | Bot Telegram |
-| `slack_message` | Webhook Slack |
+| `email` / `email_send` | SMTP config |
+| `discord_message` | `webhook_url`, `content` (template `{{champ}}`), `username`, `avatar_url` |
+| `slack_message` | `webhook_url`, `text` (template), `channel`, `blocks` |
+| `telegram_message` | `bot_token` (ou `TELEGRAM_BOT_TOKEN`), `chat_id`, `text`, `parse_mode` |
+
+Les webhooks Discord/Slack sont des URL de salon : aucune clé API, aucun OAuth. Le bot
+Telegram est celui de l'utilisateur (BotFather).
+
+Déclencheurs cron : `schedule:check` tourne chaque minute via `routes/console.php`. Il faut
+donc `php artisan schedule:work` en dev, ou l'entrée cron `* * * * * php artisan schedule:run`
+en production — sans ça, aucune planification ne se déclenche.
 
 ### Enrichissement (Phase 2)
 | Type | Config |

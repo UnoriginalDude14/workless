@@ -18,6 +18,8 @@ use Illuminate\Support\Facades\Log;
  */
 class AiRunner implements StepRunnerInterface
 {
+    use InterpolatesInput;
+
     private const PROVIDERS = [
         'openai' => [
             'endpoint' => 'https://api.openai.com/v1',
@@ -274,29 +276,4 @@ class AiRunner implements StepRunnerInterface
         ];
     }
 
-    /**
-     * Replace {{path.to.value}} placeholders with values from the step input.
-     * {{input}} expands to the whole input as JSON.
-     */
-    private function interpolate(string $template, array $input): string
-    {
-        $encoded = json_encode($input, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-        $template = str_replace('{{input}}', $encoded ?: '{}', $template);
-
-        return preg_replace_callback('/\{\{\s*([A-Za-z0-9_.\-]+)\s*\}\}/', function (array $matches) use ($input) {
-            $value = data_get($input, $matches[1]);
-
-            if (is_array($value) || is_object($value)) {
-                $json = json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-
-                return $json === false ? '' : $json;
-            }
-
-            if (is_bool($value)) {
-                return $value ? 'true' : 'false';
-            }
-
-            return $value === null ? '' : (string) $value;
-        }, $template);
-    }
 }
