@@ -178,7 +178,7 @@ POST   /api/teams/members                - Inviter
 | Type | Config |
 |------|--------|
 | `code` | JS/TS sandboxé (exécution Docker) |
-| `ai_prompt` | Appel LLM avec template |
+| `ai` | Appel LLM : `provider` (`openai`, `anthropic`, `ollama`), `model`, `prompt` (template `{{champ}}` ou `{{input}}`), `system`, `api_key`, `base_url`, `temperature`, `max_tokens`, `timeout` |
 | `database_query` | SQL paramétré |
 | `file_upload` | Upload S3/local |
 | `sub_workflow` | Caller un autre workflow |
@@ -327,7 +327,7 @@ POST   /api/teams/members                - Inviter
 - [ ] API keys + rate limiting
 - [ ] Webhook sortant (response)
 - [ ] Code step (sandbox Docker)
-- [ ] AI step (LLM)
+- [x] AI step (LLM) — OpenAI-compatible, Anthropic, Ollama local; prompt templating, usage accounting
 - [ ] Librairie communautaire de workflows
 - [ ] Documentation complète
 - [ ] Site vitrine / landing page

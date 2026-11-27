@@ -2,42 +2,301 @@
 
 namespace App\Services\StepRunner;
 
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Response;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 /**
- * AI/LLM Node — structure de base non-fonctionnelle.
- * 
- * Ce runner retourne des données mock en attendant l'intégration
- * réelle des providers (OpenAI, Anthropic, Ollama...).
+ * AI/LLM step runner.
+ *
+ * Supports OpenAI-compatible endpoints (OpenAI, Groq, OpenRouter, vLLM,
+ * LM Studio, Ollama's /v1 API...) and Anthropic's Messages API.
+ *
+ * Credentials are never hard-coded: the step config may carry an api_key,
+ * otherwise the provider's environment variable is used.
  */
 class AiRunner implements StepRunnerInterface
 {
+    private const PROVIDERS = [
+        'openai' => [
+            'endpoint' => 'https://api.openai.com/v1',
+            'model' => 'gpt-4o-mini',
+            'env_key' => 'OPENAI_API_KEY',
+        ],
+        'anthropic' => [
+            'endpoint' => 'https://api.anthropic.com/v1',
+            'model' => 'claude-3-5-haiku-latest',
+            'env_key' => 'ANTHROPIC_API_KEY',
+        ],
+        'ollama' => [
+            'endpoint' => 'http://localhost:11434/v1',
+            'model' => 'llama3.2',
+            'env_key' => null,
+        ],
+    ];
+
     public function run(array $input, array $config): array
     {
-        $provider = $config['provider'] ?? 'openai';
-        $model = $config['model'] ?? 'gpt-4o-mini';
-        $prompt = $config['prompt'] ?? '';
+        $provider = strtolower(trim((string) ($config['provider'] ?? 'openai')));
 
-        Log::info('AiRunner: AI step executed (mock mode)', [
-            'provider' => $provider,
+        if (! isset(self::PROVIDERS[$provider])) {
+            return [
+                'success' => false,
+                'error' => "Unsupported AI provider '{$provider}'. Supported providers: "
+                    . implode(', ', array_keys(self::PROVIDERS)) . '.',
+            ];
+        }
+
+        $settings = self::PROVIDERS[$provider];
+        $promptTemplate = trim((string) ($config['prompt'] ?? ''));
+
+        if ($promptTemplate === '') {
+            return [
+                'success' => false,
+                'error' => 'A prompt is required for the AI step.',
+            ];
+        }
+
+        $model = trim((string) ($config['model'] ?? '')) ?: $settings['model'];
+        $prompt = $this->interpolate($promptTemplate, $input);
+
+        $system = trim((string) ($config['system'] ?? ''));
+        $system = $system === '' ? null : $this->interpolate($system, $input);
+
+        $apiKey = trim((string) ($config['api_key'] ?? ''));
+        if ($apiKey === '' && $settings['env_key'] !== null) {
+            $apiKey = trim((string) config('services.' . $provider . '.key', env($settings['env_key'], '')));
+        }
+
+        if ($settings['env_key'] !== null && $apiKey === '') {
+            return [
+                'success' => false,
+                'error' => "Missing API key for '{$provider}'. Set it on the step or define {$settings['env_key']} in the backend environment.",
+            ];
+        }
+
+        $baseUrl = rtrim(trim((string) ($config['base_url'] ?? '')) ?: $settings['endpoint'], '/');
+        if ($provider === 'ollama' && ! str_ends_with($baseUrl, '/v1')) {
+            $baseUrl .= '/v1';
+        }
+
+        $temperature = isset($config['temperature']) && is_numeric($config['temperature'])
+            ? (float) $config['temperature']
+            : null;
+        $maxTokens = isset($config['max_tokens']) && is_numeric($config['max_tokens'])
+            ? (int) $config['max_tokens']
+            : null;
+        $timeout = isset($config['timeout']) && is_numeric($config['timeout'])
+            ? max(1, (int) $config['timeout'])
+            : 60;
+
+        try {
+            return $provider === 'anthropic'
+                ? $this->callAnthropic($baseUrl, $apiKey, $model, $prompt, $system, $temperature, $maxTokens, $timeout)
+                : $this->callOpenAiCompatible($provider, $baseUrl, $apiKey, $model, $prompt, $system, $temperature, $maxTokens, $timeout);
+        } catch (ConnectionException $e) {
+            Log::warning('AiRunner: connection failed', [
+                'provider' => $provider,
+                'base_url' => $baseUrl,
+                'error' => $e->getMessage(),
+            ]);
+
+            return [
+                'success' => false,
+                'error' => "Could not reach {$provider} at {$baseUrl}: {$e->getMessage()}",
+            ];
+        } catch (\Throwable $e) {
+            Log::error('AiRunner: unexpected failure', [
+                'provider' => $provider,
+                'error' => $e->getMessage(),
+            ]);
+
+            return [
+                'success' => false,
+                'error' => 'AI step failed: ' . $e->getMessage(),
+            ];
+        }
+    }
+
+    private function callOpenAiCompatible(
+        string $provider,
+        string $baseUrl,
+        string $apiKey,
+        string $model,
+        string $prompt,
+        ?string $system,
+        ?float $temperature,
+        ?int $maxTokens,
+        int $timeout
+    ): array {
+        $messages = [];
+        if ($system !== null) {
+            $messages[] = ['role' => 'system', 'content' => $system];
+        }
+        $messages[] = ['role' => 'user', 'content' => $prompt];
+
+        $payload = [
             'model' => $model,
-            'prompt_length' => strlen($prompt),
-        ]);
+            'messages' => $messages,
+        ];
+        if ($temperature !== null) {
+            $payload['temperature'] = $temperature;
+        }
+        if ($maxTokens !== null) {
+            $payload['max_tokens'] = $maxTokens;
+        }
+
+        $request = Http::acceptJson()->asJson()->timeout($timeout);
+        if ($apiKey !== '') {
+            $request = $request->withToken($apiKey);
+        }
+
+        $response = $request->post($baseUrl . '/chat/completions', $payload);
+
+        if ($response->failed()) {
+            return $this->httpFailure($provider, $response);
+        }
+
+        $data = $response->json();
+        $text = $data['choices'][0]['message']['content'] ?? null;
+
+        if (! is_string($text)) {
+            return [
+                'success' => false,
+                'error' => "Unexpected response from {$provider}: no message content returned.",
+                'status' => $response->status(),
+            ];
+        }
+
+        $usage = $data['usage'] ?? [];
 
         return [
             'success' => true,
             'data' => [
                 'provider' => $provider,
-                'model' => $model,
-                'response' => '[AI Node — pending provider integration]',
+                'model' => $data['model'] ?? $model,
+                'response' => $text,
                 'usage' => [
-                    'prompt_tokens' => 0,
-                    'completion_tokens' => 0,
-                    'total_tokens' => 0,
-                    'cost' => 0,
+                    'prompt_tokens' => (int) ($usage['prompt_tokens'] ?? 0),
+                    'completion_tokens' => (int) ($usage['completion_tokens'] ?? 0),
+                    'total_tokens' => (int) ($usage['total_tokens'] ?? 0),
                 ],
             ],
-            'message' => 'AI Node executed (mock). Provider integration coming soon.',
+            'message' => "AI step completed with {$provider} ({$model}).",
         ];
+    }
+
+    private function callAnthropic(
+        string $baseUrl,
+        string $apiKey,
+        string $model,
+        string $prompt,
+        ?string $system,
+        ?float $temperature,
+        ?int $maxTokens,
+        int $timeout
+    ): array {
+        $payload = [
+            'model' => $model,
+            'max_tokens' => $maxTokens ?? 1024,
+            'messages' => [
+                ['role' => 'user', 'content' => $prompt],
+            ],
+        ];
+        if ($system !== null) {
+            $payload['system'] = $system;
+        }
+        if ($temperature !== null) {
+            $payload['temperature'] = $temperature;
+        }
+
+        $response = Http::withHeaders([
+            'x-api-key' => $apiKey,
+            'anthropic-version' => '2023-06-01',
+        ])->acceptJson()->asJson()->timeout($timeout)->post($baseUrl . '/messages', $payload);
+
+        if ($response->failed()) {
+            return $this->httpFailure('anthropic', $response);
+        }
+
+        $data = $response->json();
+        $text = '';
+
+        foreach ($data['content'] ?? [] as $block) {
+            if (($block['type'] ?? null) === 'text' && isset($block['text'])) {
+                $text .= ($text === '' ? '' : "\n") . $block['text'];
+            }
+        }
+
+        if ($text === '') {
+            return [
+                'success' => false,
+                'error' => 'Unexpected response from anthropic: no text content returned.',
+                'status' => $response->status(),
+            ];
+        }
+
+        $usage = $data['usage'] ?? [];
+        $inputTokens = (int) ($usage['input_tokens'] ?? 0);
+        $outputTokens = (int) ($usage['output_tokens'] ?? 0);
+
+        return [
+            'success' => true,
+            'data' => [
+                'provider' => 'anthropic',
+                'model' => $data['model'] ?? $model,
+                'response' => $text,
+                'usage' => [
+                    'prompt_tokens' => $inputTokens,
+                    'completion_tokens' => $outputTokens,
+                    'total_tokens' => $inputTokens + $outputTokens,
+                ],
+            ],
+            'message' => "AI step completed with anthropic ({$model}).",
+        ];
+    }
+
+    private function httpFailure(string $provider, Response $response): array
+    {
+        $body = mb_substr($response->body(), 0, 500);
+
+        Log::warning('AiRunner: provider returned an error', [
+            'provider' => $provider,
+            'status' => $response->status(),
+            'body' => $body,
+        ]);
+
+        return [
+            'success' => false,
+            'status' => $response->status(),
+            'error' => "{$provider} returned HTTP {$response->status()}: {$body}",
+        ];
+    }
+
+    /**
+     * Replace {{path.to.value}} placeholders with values from the step input.
+     * {{input}} expands to the whole input as JSON.
+     */
+    private function interpolate(string $template, array $input): string
+    {
+        $encoded = json_encode($input, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        $template = str_replace('{{input}}', $encoded ?: '{}', $template);
+
+        return preg_replace_callback('/\{\{\s*([A-Za-z0-9_.\-]+)\s*\}\}/', function (array $matches) use ($input) {
+            $value = data_get($input, $matches[1]);
+
+            if (is_array($value) || is_object($value)) {
+                $json = json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+
+                return $json === false ? '' : $json;
+            }
+
+            if (is_bool($value)) {
+                return $value ? 'true' : 'false';
+            }
+
+            return $value === null ? '' : (string) $value;
+        }, $template);
     }
 }

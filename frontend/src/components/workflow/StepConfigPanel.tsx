@@ -14,7 +14,7 @@ import { toast } from "sonner";
 interface ConfigField {
   key: string;
   label: string;
-  type: "text" | "number" | "select" | "textarea" | "keyvalue";
+  type: "text" | "number" | "select" | "textarea" | "keyvalue" | "password";
   options?: { label: string; value: string }[];
   placeholder?: string;
 }
@@ -144,7 +144,6 @@ function getFieldsForStepType(stepType: string): ConfigField[] {
     case "ai":
       return [
         { key: "label", label: "Label", type: "text", placeholder: "AI step" },
-        { key: "prompt", label: "Prompt", type: "textarea", placeholder: "Write your prompt here..." },
         {
           key: "provider",
           label: "Provider",
@@ -156,7 +155,13 @@ function getFieldsForStepType(stepType: string): ConfigField[] {
           ],
         },
         { key: "model", label: "Model", type: "text", placeholder: "gpt-4o-mini" },
-        { key: "api_key", label: "API Key", type: "text", placeholder: "sk-..." },
+        { key: "system", label: "System Prompt", type: "textarea", placeholder: "(optional) You are a helpful assistant..." },
+        { key: "prompt", label: "Prompt", type: "textarea", placeholder: "Use {{field}} or {{input}} to inject data from previous steps" },
+        { key: "api_key", label: "API Key", type: "password", placeholder: "sk-... (or set OPENAI_API_KEY in .env)" },
+        { key: "base_url", label: "Base URL", type: "text", placeholder: "(optional) https://api.openai.com/v1" },
+        { key: "temperature", label: "Temperature", type: "number", placeholder: "0.7" },
+        { key: "max_tokens", label: "Max Tokens", type: "number", placeholder: "1024" },
+        { key: "timeout", label: "Timeout (seconds)", type: "number", placeholder: "60" },
       ];
     default:
       return [
@@ -320,6 +325,15 @@ export default function StepConfigPanel({
                 value={(config[field.key] as string) || ""}
                 onChange={(e) => updateConfig(field.key, e.target.value)}
               />
+            ) : field.type === "password" ? (
+              <Input
+                type="password"
+                autoComplete="new-password"
+                className="bg-zinc-800 border-zinc-700 text-zinc-100 placeholder:text-zinc-500"
+                placeholder={field.placeholder}
+                value={(config[field.key] as string) || ""}
+                onChange={(e) => updateConfig(field.key, e.target.value)}
+              />
             ) : (
               <Input
                 className="bg-zinc-800 border-zinc-700 text-zinc-100 placeholder:text-zinc-500"
@@ -340,6 +354,13 @@ export default function StepConfigPanel({
           <div className="rounded-md border border-cyan-900/50 bg-cyan-950/20 p-3">
             <p className="text-xs text-cyan-400 leading-relaxed">
               The code runs in a sandboxed Node.js VM. Use <code className="text-cyan-300 font-mono text-[11px] bg-cyan-950/50 px-1 rounded">return</code> to output data. Input is available in <code className="text-cyan-300 font-mono text-[11px] bg-cyan-950/50 px-1 rounded">input</code> object.
+            </p>
+          </div>
+        )}
+        {stepType === "ai" && (
+          <div className="rounded-md border border-purple-900/50 bg-purple-950/20 p-3">
+            <p className="text-xs text-purple-300 leading-relaxed">
+              The reply is stored as <code className="text-purple-200 font-mono text-[11px] bg-purple-950/50 px-1 rounded">response</code> for the next steps. Interpolate upstream data with <code className="text-purple-200 font-mono text-[11px] bg-purple-950/50 px-1 rounded">{"{{field}}"}</code> or the whole payload with <code className="text-purple-200 font-mono text-[11px] bg-purple-950/50 px-1 rounded">{"{{input}}"}</code>. Ollama runs locally, no key required.
             </p>
           </div>
         )}

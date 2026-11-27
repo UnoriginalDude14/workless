@@ -9,7 +9,7 @@ Build, execute, and monitor complex automations — visual DAG builder, webhooks
 
 - **Visual DAG builder** — Drag & drop workflow canvas powered by React Flow
 - **Triggers** — Webhooks, schedules (cron), manual, and event-based
-- **Actions** — HTTP requests, code blocks (sandboxed Docker), conditionals, delays, loops
+- **Actions** — HTTP requests, AI/LLM calls (OpenAI-compatible, Anthropic, local Ollama), code blocks, conditionals, delays, loops
 - **Real-time monitoring** — Live execution logs via Laravel Reverb (WebSocket)
 - **Multi-tenant** — Workspaces, teams, and role-based access
 - **Plugin architecture** — Extend with custom step types and integrations
