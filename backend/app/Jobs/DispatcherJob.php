@@ -205,10 +205,32 @@ class DispatcherJob implements ShouldQueue
                         continue; // Don't process normal next steps for failed step
                     }
 
-                    // No error handler — throw to fail the execution
-                    throw new \RuntimeException(
-                        "Step '{$currentStep->label}' (type: {$currentStep->step_type}) failed: " . ($result['error'] ?? 'Unknown error')
+                    // No error handler: either stop the execution (default) or keep going.
+                    $onError = $this->onErrorMode($currentStep);
+
+                    if ($onError === 'stop') {
+                        throw new \RuntimeException(
+                            "Step '{$currentStep->label}' (type: {$currentStep->step_type}) failed: " . ($result['error'] ?? 'Unknown error')
+                        );
+                    }
+
+                    $hasErrors = true;
+                    $inputData = array_merge($inputData, [
+                        '_error' => [
+                            'message' => $result['error'] ?? 'Step failed',
+                            'step_label' => $currentStep->label,
+                            'step_type' => $currentStep->step_type,
+                            'step_id' => $currentStep->id,
+                            'attempts' => $result['attempts'] ?? null,
+                        ],
+                    ]);
+
+                    $this->log(
+                        'warn',
+                        "Step '{$currentStep->label}' failed; on_error={$onError}, continuing the execution.",
+                        ['step_id' => $currentStep->id]
                     );
+                    // Falls through to the normal output merge and success edges.
                 }
 
                 // Merge output data
@@ -371,6 +393,28 @@ class DispatcherJob implements ShouldQueue
             'false' => $actualValue === false || $actualValue === 'false' || $actualValue === 0,
             default => $actualValue == $value,
         };
+    }
+
+    /**
+     * stop (default) | continue | continue_error_output (no handler installed:
+     * behaves like continue, as there is nowhere else to route the error).
+     */
+    private function onErrorMode(Step $step): string
+    {
+        $config = $step->config ?? [];
+        $mode = (string) ($config['on_error'] ?? '');
+
+        if ($mode === '') {
+            $continue = filter_var(
+                $config['continue_on_fail'] ?? false,
+                FILTER_VALIDATE_BOOLEAN,
+                FILTER_NULL_ON_FAILURE
+            ) ?? false;
+
+            return $continue ? 'continue' : 'stop';
+        }
+
+        return in_array($mode, ['stop', 'continue', 'continue_error_output'], true) ? $mode : 'stop';
     }
 
     private function log(string $level, string $message, array $data = []): void

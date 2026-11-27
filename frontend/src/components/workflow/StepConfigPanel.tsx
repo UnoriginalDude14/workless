@@ -446,6 +446,20 @@ export default function StepConfigPanel({
               />
               Retry this step when it fails
             </label>
+            <div>
+              <label className="block text-xs font-medium text-zinc-400 mb-1.5">If it still fails</label>
+              <div className="relative">
+                <select
+                  className="w-full h-9 rounded-md border border-zinc-700 bg-zinc-800 px-3 py-1 text-sm text-zinc-100 appearance-none focus:outline-none focus:ring-1 focus:ring-violet-500"
+                  value={(config.on_error as string) || (config.continue_on_fail ? "continue" : "stop")}
+                  onChange={(e) => updateConfig("on_error", e.target.value)}
+                >
+                  <option value="stop">Stop the execution</option>
+                  <option value="continue">Continue with the error in _error</option>
+                </select>
+                <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-500 pointer-events-none" />
+              </div>
+            </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-medium text-zinc-400 mb-1.5">Max tries (1-5)</label>
