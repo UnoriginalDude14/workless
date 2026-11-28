@@ -7,10 +7,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class WebhookTrigger extends Model
 {
+    protected $hidden = ['secret'];
+
     protected $fillable = [
         'workflow_id',
         'step_id',
         'token',
+        'secret',
         'is_active',
         'last_called_at',
     ];
@@ -19,6 +22,7 @@ class WebhookTrigger extends Model
     {
         return [
             'is_active' => 'boolean',
+            'secret' => 'encrypted',
             'last_called_at' => 'datetime',
             'created_at' => 'datetime',
             'updated_at' => 'datetime',
@@ -28,5 +32,10 @@ class WebhookTrigger extends Model
     public function workflow(): BelongsTo
     {
         return $this->belongsTo(Workflow::class);
+    }
+
+    public function step(): BelongsTo
+    {
+        return $this->belongsTo(Step::class);
     }
 }

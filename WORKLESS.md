@@ -194,6 +194,11 @@ connexions). Renvoyez-le en `rev` sur `PUT /workflows/{id}` et sur les écriture
 changé entre-temps la réponse est **409** avec le `rev` courant, et chaque écriture réussie renvoie
 le `rev` suivant. Sans `rev`, le comportement reste inchangé (compatibilité).
 
+Webhooks entrants — signature : chaque trigger possède un `secret` (retourné une seule fois à la
+création ou à la régénération, chiffré au repos). S'il est défini, la livraison doit porter
+`X-Workless-Signature: sha256=<hmac sha256 du corps brut>`, sinon **401**. Un trigger sans secret
+reste accepté (compatibilité).
+
 Webhooks entrants : envoyez `Idempotency-Key` (ou `X-Idempotency-Key`) pour rendre la livraison
 rejouable sans risque — la même clé renvoie l'exécution créée la première fois (`status:
 duplicate`, `idempotent: true`) au lieu d'en démarrer une seconde.

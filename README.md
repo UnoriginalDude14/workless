@@ -11,6 +11,7 @@ Build, execute, and monitor complex automations — visual DAG builder, webhooks
 - **Triggers** — Webhooks (replay-safe with `Idempotency-Key`), schedules (cron), manual, and event-based
 - **Actions** — HTTP requests, AI/LLM calls (OpenAI-compatible, Anthropic, local Ollama), Discord/Slack/Telegram/email, read-only SQL, sub-workflows, file writes, code blocks, conditionals, delays, loops
 - **Scheduling** — cron expressions checked every minute by `schedule:check` (no external scheduler)
+- **Signed webhooks** — `X-Workless-Signature` (HMAC-SHA256) per trigger, secret encrypted at rest
 - **Concurrency limits** — per-workflow `max_concurrent`; excess runs are requeued, never run in parallel
 - **Retention** — nightly purge of finished executions older than `WORKLESS_RETENTION_DAYS`
 - **Concurrency-safe saves** — every write carries a graph `rev`; a stale tab gets a 409 instead of overwriting

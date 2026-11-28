@@ -35,6 +35,10 @@ class WebhookController extends Controller
             return response()->json(['message' => 'Not found.'], 404);
         }
 
+        if (! empty($webhookTrigger->secret) && ! $this->hasValidSignature($request, $webhookTrigger->secret)) {
+            return response()->json(['message' => 'Invalid signature.'], 401);
+        }
+
         $idempotencyKey = mb_substr(trim((string) (
             $request->header('Idempotency-Key') ?? $request->header('X-Idempotency-Key') ?? ''
         )), 0, 191);
@@ -95,6 +99,22 @@ class WebhookController extends Controller
             'execution_id' => $execution->id,
             'idempotent' => false,
         ], 200);
+    }
+
+    /**
+     * X-Workless-Signature: sha256=<hash_hmac('sha256', raw body, secret)>
+     */
+    private function hasValidSignature(Request $request, string $secret): bool
+    {
+        $provided = trim((string) $request->header('X-Workless-Signature', ''));
+
+        if ($provided === '') {
+            return false;
+        }
+
+        $expected = 'sha256=' . hash_hmac('sha256', $request->getContent(), $secret);
+
+        return hash_equals($expected, $provided);
     }
 
     private function replayResponse(?int $executionId): JsonResponse

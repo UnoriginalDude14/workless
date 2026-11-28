@@ -53,12 +53,14 @@ class WebhookTriggerController extends Controller
             'workflow_id' => $workflow->id,
             'step_id' => $validated['step_id'] ?? null,
             'token' => Str::random(32),
+            'secret' => Str::random(48),
             'is_active' => true,
         ]);
 
         return response()->json([
             'message' => 'Webhook created.',
-            'data' => $trigger,
+            // The secret is shown once, on creation.
+            'data' => $trigger->makeVisible('secret'),
         ], 201);
     }
 
@@ -70,11 +72,14 @@ class WebhookTriggerController extends Controller
             return response()->json(['message' => 'Not found.'], 404);
         }
 
-        $webhookTrigger->update(['token' => Str::random(32)]);
+        $webhookTrigger->update([
+            'token' => Str::random(32),
+            'secret' => Str::random(48),
+        ]);
 
         return response()->json([
-            'message' => 'Webhook token regenerated.',
-            'data' => $webhookTrigger->fresh(),
+            'message' => 'Webhook token and signing secret regenerated.',
+            'data' => $webhookTrigger->fresh()->makeVisible('secret'),
         ]);
     }
 
