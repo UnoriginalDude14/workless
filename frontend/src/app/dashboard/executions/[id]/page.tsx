@@ -1,0 +1,204 @@
+"use client";
+
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowLeft, RotateCcw, XCircle } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { executionsApi } from "@/lib/api";
+import type { Execution, ExecutionStepResult } from "@/types";
+
+const STATUS_STYLES: Record<string, string> = {
+  pending: "bg-zinc-800 text-zinc-400",
+  running: "bg-blue-950 text-blue-300",
+  paused: "bg-amber-950 text-amber-300",
+  completed: "bg-emerald-950 text-emerald-300",
+  completed_with_errors: "bg-amber-950 text-amber-200",
+  failed: "bg-rose-950 text-rose-300",
+  cancelled: "bg-zinc-800 text-zinc-500",
+};
+
+const LOG_STYLES: Record<string, string> = {
+  info: "text-zinc-400",
+  debug: "text-zinc-600",
+  warn: "text-amber-400",
+  error: "text-rose-400",
+};
+
+function formatDuration(ms: number | null | undefined): string {
+  if (!ms) return "—";
+  if (ms < 1000) return `${ms} ms`;
+  if (ms < 60_000) return `${(ms / 1000).toFixed(1)} s`;
+  return `${Math.floor(ms / 60_000)} min ${Math.round((ms % 60_000) / 1000)} s`;
+}
+
+function stepDuration(result: ExecutionStepResult): string {
+  if (!result.started_at) return "—";
+  const end = result.completed_at ? new Date(result.completed_at).getTime() : Date.now();
+  return formatDuration(end - new Date(result.started_at).getTime());
+}
+
+export default function ExecutionDetailPage() {
+  const params = useParams();
+  const executionId = Number(params.id);
+  const queryClient = useQueryClient();
+
+  const { data, isLoading } = useQuery({
+    queryKey: ["execution", executionId],
+    queryFn: () => executionsApi.get(executionId),
+    enabled: !!executionId,
+  });
+
+  const execution: Execution | undefined = data?.data;
+
+  const retry = useMutation({
+    mutationFn: () => executionsApi.retry(executionId),
+    onSuccess: (result) => {
+      toast.success(
+        result.resumed_from_step_id
+          ? `Rejeu lancé depuis l'étape #${result.resumed_from_step_id}`
+          : "Rejeu lancé depuis le début"
+      );
+      queryClient.invalidateQueries({ queryKey: ["execution", executionId] });
+      queryClient.invalidateQueries({ queryKey: ["executions"] });
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
+
+  const cancel = useMutation({
+    mutationFn: () => executionsApi.cancel(executionId),
+    onSuccess: () => {
+      toast.success("Exécution annulée");
+      queryClient.invalidateQueries({ queryKey: ["execution", executionId] });
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
+
+  if (isLoading || !execution) {
+    return <div className="p-10 text-sm text-zinc-500">Chargement…</div>;
+  }
+
+  const finished = ["completed", "completed_with_errors", "failed", "cancelled"].includes(execution.status);
+  const active = ["pending", "running", "paused"].includes(execution.status);
+  const steps = execution.step_results ?? [];
+  const logs = execution.logs ?? [];
+
+  return (
+    <div className="p-6 space-y-6">
+      <div className="flex items-start justify-between gap-4">
+        <div className="space-y-2">
+          <Link href="/dashboard/executions" className="inline-flex items-center gap-1 text-xs text-zinc-500 hover:text-zinc-300">
+            <ArrowLeft className="h-3.5 w-3.5" /> Exécutions
+          </Link>
+          <h1 className="text-2xl font-bold text-zinc-100">
+            {execution.workflow?.name || `Workflow #${execution.workflow_id}`}
+            <span className="ml-2 text-base font-normal text-zinc-600">#{execution.id}</span>
+          </h1>
+          <div className="flex items-center gap-2 text-sm text-zinc-500">
+            <span className={`rounded px-2 py-0.5 text-xs ${STATUS_STYLES[execution.status] || "bg-zinc-800"}`}>
+              {execution.status.replace("_", " ")}
+            </span>
+            <span>déclenché par {execution.triggered_by}</span>
+            <span>· {formatDuration(execution.duration_ms)}</span>
+            <span>· {new Date(execution.created_at).toLocaleString("fr-FR")}</span>
+          </div>
+        </div>
+        <div className="flex gap-2">
+          {finished && (
+            <Button size="sm" variant="outline" className="border-zinc-700" disabled={retry.isPending} onClick={() => retry.mutate()}>
+              <RotateCcw className="mr-1 h-4 w-4" /> Rejouer
+            </Button>
+          )}
+          {active && (
+            <Button size="sm" variant="outline" className="border-zinc-700" disabled={cancel.isPending} onClick={() => cancel.mutate()}>
+              <XCircle className="mr-1 h-4 w-4" /> Annuler
+            </Button>
+          )}
+        </div>
+      </div>
+
+      {execution.error_message && (
+        <div className="rounded-md border border-rose-900/60 bg-rose-950/30 p-3 text-sm text-rose-300">
+          {execution.error_message}
+        </div>
+      )}
+
+      <section className="space-y-2">
+        <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
+          Étapes ({steps.length})
+        </h2>
+        {steps.length === 0 ? (
+          <Card className="border-zinc-800 bg-zinc-900 p-6 text-sm text-zinc-500">
+            Aucune étape exécutée.
+          </Card>
+        ) : (
+          <div className="space-y-2">
+            {steps.map((result) => (
+              <Card key={result.id} className="border-zinc-800 bg-zinc-900 p-4">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm text-zinc-200">
+                      {result.step?.label || `Step #${result.step_id}`}
+                      <span className="ml-2 text-xs text-zinc-600">{result.step?.step_type}</span>
+                    </p>
+                    <p className="mt-1 text-xs text-zinc-500">
+                      {result.attempt_number} tentative(s) · {stepDuration(result)}
+                    </p>
+                  </div>
+                  <span className={`rounded px-2 py-0.5 text-xs ${STATUS_STYLES[result.status] || "bg-zinc-800 text-zinc-400"}`}>
+                    {result.status}
+                  </span>
+                </div>
+
+                {result.error_message && (
+                  <p className="mt-2 rounded bg-rose-950/40 px-2 py-1 text-xs text-rose-300">{result.error_message}</p>
+                )}
+
+                <details className="mt-3">
+                  <summary className="cursor-pointer text-xs text-zinc-500 hover:text-zinc-300">
+                    Données (sortie / entrée)
+                  </summary>
+                  <div className="mt-2 grid gap-2 lg:grid-cols-2">
+                    <pre className="max-h-64 overflow-auto rounded bg-zinc-950 p-2 text-[11px] text-zinc-400">
+                      {JSON.stringify(result.output_data ?? {}, null, 2)}
+                    </pre>
+                    <pre className="max-h-64 overflow-auto rounded bg-zinc-950 p-2 text-[11px] text-zinc-500">
+                      {JSON.stringify(result.input_data ?? {}, null, 2)}
+                    </pre>
+                  </div>
+                </details>
+              </Card>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
+          Logs ({logs.length})
+        </h2>
+        <Card className="border-zinc-800 bg-zinc-900 p-3">
+          {logs.length === 0 ? (
+            <p className="p-3 text-sm text-zinc-500">Aucun log.</p>
+          ) : (
+            <ul className="space-y-1 font-mono text-[11px]">
+              {logs.map((log) => (
+                <li key={log.id} className="flex gap-2">
+                  <span className="shrink-0 text-zinc-600">
+                    {new Date(log.created_at).toLocaleTimeString("fr-FR")}
+                  </span>
+                  <span className={`w-12 shrink-0 uppercase ${LOG_STYLES[log.level] || "text-zinc-500"}`}>
+                    {log.level}
+                  </span>
+                  <span className="text-zinc-300">{log.message}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      </section>
+    </div>
+  );
+}

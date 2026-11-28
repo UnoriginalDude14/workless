@@ -66,7 +66,14 @@ class ExecutionController extends Controller
             'executionLogs' => fn ($q) => $q->with('step')->orderBy('created_at'),
         ]);
 
-        return response()->json(['data' => $execution]);
+        // Stable, friendly keys for the UI (relations serialise as snake_case
+        // of the method name, which leaked Eloquent internals into the client).
+        $data = $execution->toArray();
+        $data['step_results'] = $execution->executionStepResults->toArray();
+        $data['logs'] = $execution->executionLogs->toArray();
+        unset($data['execution_step_results'], $data['execution_logs']);
+
+        return response()->json(['data' => $data]);
     }
 
     /**

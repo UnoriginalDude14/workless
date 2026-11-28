@@ -90,6 +90,7 @@ export interface Execution {
   created_at: string;
   /** Present on `GET /executions/{id}` responses. */
   step_results?: ExecutionStepResult[];
+  logs?: ExecutionLog[];
 }
 
 export interface ExecutionLog {
@@ -113,6 +114,7 @@ export interface ExecutionStepResult {
   completed_at: string | null;
   attempt_number: number;
   error_message: string | null;
+  step?: Step;
 }
 
 export interface Integration {

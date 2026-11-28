@@ -125,7 +125,12 @@ export default function ExecutionsPage() {
                     >
                       {execution.workflow?.name || `Workflow #${execution.workflow_id}`}
                     </Link>
-                    <span className="ml-2 text-xs text-zinc-600">#{execution.id}</span>
+                    <Link
+                      href={`/dashboard/executions/${execution.id}`}
+                      className="ml-2 text-xs text-zinc-600 hover:text-violet-300"
+                    >
+                      #{execution.id}
+                    </Link>
                   </td>
                   <td className="px-4 py-3">
                     <span

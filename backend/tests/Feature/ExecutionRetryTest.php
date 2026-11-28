@@ -147,6 +147,27 @@ class ExecutionRetryTest extends TestCase
         $this->assertSame($retry->id, Execution::findOrFail($response->json('data.id'))->input_data['_retry_of']);
     }
 
+    public function test_the_detail_endpoint_exposes_step_results_and_logs(): void
+    {
+        $this->failThenRun();
+
+        $response = $this->getJson("/api/executions/{$this->execution->id}")->assertOk();
+
+        $response->assertJsonStructure([
+            'data' => [
+                'id',
+                'status',
+                'step_results' => [['step_id', 'status', 'attempt_number']],
+                'logs',
+                'workflow' => ['id', 'name'],
+            ],
+        ]);
+
+        $this->assertArrayNotHasKey('execution_step_results', $response->json('data'));
+        $stepIds = collect($response->json('data.step_results'))->pluck('step_id');
+        $this->assertTrue($stepIds->contains($this->second->id));
+    }
+
     public function test_the_global_execution_list_is_workspace_scoped_and_filterable(): void
     {
         $this->failThenRun();
