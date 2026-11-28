@@ -207,6 +207,7 @@ export default function WorkflowBuilderPage() {
         name: wf.name,
         status: wf.status,
         rev: wf.rev,
+        max_concurrent: wf.max_concurrent ?? null,
       });
     }
   }, [workflowData]);
@@ -290,6 +291,7 @@ export default function WorkflowBuilderPage() {
 
       const meta = await workflowsApi.update(workflowId, {
         name: workflowMeta?.name || "Workflow",
+        max_concurrent: workflowMeta?.max_concurrent ?? null,
         ...rev,
       });
       if (meta.rev) revRef.current = meta.rev;
@@ -723,6 +725,23 @@ export default function WorkflowBuilderPage() {
                 {workflowMeta.status}
               </span>
             )}
+            <label className="flex items-center gap-1 text-xs text-zinc-500">
+              max
+              <input
+                type="number"
+                min={1}
+                max={100}
+                title="Exécutions simultanées maximum (vide = illimité)"
+                value={workflowMeta?.max_concurrent ?? ""}
+                onChange={(e) => {
+                  const value = e.target.value === "" ? null : Number(e.target.value);
+                  useWorkflowStore.getState().setWorkflowMeta({ max_concurrent: value });
+                  setDirty(true);
+                }}
+                className="w-14 rounded border border-zinc-700 bg-zinc-800 px-1 py-0.5 text-zinc-200"
+              />
+              /run
+            </label>
             {isDirty && (
               <span className="text-xs text-amber-500">• Modifications non sauvegardées</span>
             )}

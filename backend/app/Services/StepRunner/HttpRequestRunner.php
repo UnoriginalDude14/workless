@@ -24,9 +24,17 @@ class HttpRequestRunner implements StepRunnerInterface
             ];
         }
 
+        $rawHeaders = $config['headers'] ?? [];
+
+        // The builder stores headers as a JSON string; API clients send an object.
+        if (is_string($rawHeaders)) {
+            $decodedHeaders = json_decode($rawHeaders, true);
+            $rawHeaders = is_array($decodedHeaders) ? $decodedHeaders : [];
+        }
+
         $headers = [];
 
-        foreach (($config['headers'] ?? []) as $name => $value) {
+        foreach (is_array($rawHeaders) ? $rawHeaders : [] as $name => $value) {
             if (is_string($value)) {
                 $headers[$name] = $this->interpolate($value, $input);
             } elseif (is_scalar($value)) {

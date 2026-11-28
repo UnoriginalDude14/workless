@@ -36,6 +36,21 @@ class TemplatingRunnersTest extends TestCase
         });
     }
 
+    public function test_http_headers_sent_as_a_json_string_are_decoded(): void
+    {
+        Http::fake(['api.example.com/*' => Http::response([], 200)]);
+
+        (new HttpRequestRunner())->run(
+            ['token' => 'abc'],
+            [
+                'url' => 'https://api.example.com/x',
+                'headers' => '{"Authorization":"Bearer {{token}}"}',
+            ]
+        );
+
+        Http::assertSent(fn (Request $request) => $request->hasHeader('Authorization', 'Bearer abc'));
+    }
+
     public function test_http_interpolates_nested_array_bodies(): void
     {
         Http::fake(['api.example.com/*' => Http::response([], 201)]);

@@ -41,8 +41,9 @@ function getFieldsForStepType(stepType: string): ConfigField[] {
           ],
         },
         { key: "url", label: "URL", type: "text", placeholder: "https://api.example.com/endpoint" },
-        { key: "headers", label: "Headers", type: "keyvalue", placeholder: "Content-Type: application/json" },
-        { key: "body", label: "Body", type: "textarea", placeholder: '{"key": "value"}' },
+        { key: "headers", label: "Headers (JSON)", type: "textarea", placeholder: '{"Authorization": "Bearer {{token}}"}' },
+        { key: "body", label: "Body", type: "textarea", placeholder: '{"key": "{{value}}"}' },
+        { key: "timeout", label: "Timeout (seconds)", type: "number", placeholder: "30" },
       ];
     case "condition":
       return [

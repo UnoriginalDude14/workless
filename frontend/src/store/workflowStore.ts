@@ -20,6 +20,7 @@ export type WorkflowMeta = {
   name: string;
   status: string;
   rev?: string;
+  max_concurrent?: number | null;
 };
 
 type HistoryEntry = {
