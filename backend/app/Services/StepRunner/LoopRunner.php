@@ -4,13 +4,17 @@ namespace App\Services\StepRunner;
 
 class LoopRunner implements StepRunnerInterface
 {
+    use InterpolatesInput;
+
     public function run(array $input, array $config): array
     {
         $maxIterations = (int) ($config['max_iterations'] ?? 3);
         $currentIteration = (int) ($input['_loop_iteration'] ?? 1);
         $conditionField = $config['condition_field'] ?? '';
         $conditionOperator = $config['condition_operator'] ?? '';
-        $conditionValue = $config['condition_value'] ?? '';
+        $conditionValue = is_string($config['condition_value'] ?? null)
+            ? $this->interpolate($config['condition_value'], $input)
+            : ($config['condition_value'] ?? '');
 
         // Check condition-based exit (if a condition is configured)
         if (! empty($conditionField) && $currentIteration > 1) {

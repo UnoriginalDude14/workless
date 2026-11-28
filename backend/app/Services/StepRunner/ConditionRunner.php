@@ -4,11 +4,15 @@ namespace App\Services\StepRunner;
 
 class ConditionRunner implements StepRunnerInterface
 {
+    use InterpolatesInput;
+
     public function run(array $input, array $config): array
     {
         $field = $config['field'] ?? '';
         $operator = $config['operator'] ?? 'equals';
-        $value = $config['value'] ?? null;
+        $value = is_string($config['value'] ?? null)
+            ? $this->interpolate($config['value'], $input)
+            : ($config['value'] ?? null);
 
         $actualValue = data_get($input, $field);
 

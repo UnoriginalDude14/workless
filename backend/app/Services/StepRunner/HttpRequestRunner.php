@@ -6,45 +6,105 @@ use Illuminate\Support\Facades\Http;
 
 class HttpRequestRunner implements StepRunnerInterface
 {
+    use InterpolatesInput;
+
     public function run(array $input, array $config): array
     {
-        $method = strtoupper($config['method'] ?? 'GET');
-        $url = $config['url'] ?? '';
-        $headers = $config['headers'] ?? [];
+        $method = strtoupper((string) ($config['method'] ?? 'GET'));
+        $url = $this->interpolate((string) ($config['url'] ?? ''), $input);
         $body = $config['body'] ?? null;
+        $timeout = isset($config['timeout']) && is_numeric($config['timeout'])
+            ? max(1, (int) $config['timeout'])
+            : 30;
 
-        if (empty($url)) {
+        if ($url === '') {
             return [
                 'success' => false,
                 'error' => 'URL is required for HTTP request step.',
             ];
         }
 
-        try {
-            $request = Http::withHeaders($headers);
+        $headers = [];
 
-            if (in_array($method, ['POST', 'PUT', 'PATCH']) && $body !== null) {
-                if (is_string($body)) {
-                    // Assume JSON string body
-                    $request->withBody($body, 'application/json');
-                } else {
-                    $request->withBody(json_encode($body), 'application/json');
-                }
+        foreach (($config['headers'] ?? []) as $name => $value) {
+            if (is_string($value)) {
+                $headers[$name] = $this->interpolate($value, $input);
+            } elseif (is_scalar($value)) {
+                $headers[$name] = (string) $value;
+            }
+        }
+
+        if (is_string($body)) {
+            $body = $this->interpolate($body, $input);
+        } elseif (is_array($body)) {
+            $body = $this->interpolateArray($body, $input);
+        }
+
+        try {
+            $request = Http::withHeaders($headers)->timeout($timeout);
+
+            if (in_array($method, ['POST', 'PUT', 'PATCH', 'DELETE'], true) && $body !== null) {
+                $payload = is_string($body) ? $body : (string) json_encode($body);
+                $request = $request->withBody($payload, 'application/json');
             }
 
             $response = $request->send($method, $url);
-
-            return [
-                'success' => $response->successful(),
-                'status' => $response->status(),
-                'body' => $response->body(),
-                'headers' => $response->headers(),
-            ];
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             return [
                 'success' => false,
-                'error' => $e->getMessage(),
+                'error' => 'HTTP request failed: ' . $e->getMessage(),
             ];
         }
+
+        $decoded = null;
+
+        try {
+            $candidate = json_decode($response->body(), true, 512, JSON_THROW_ON_ERROR);
+            $decoded = is_array($candidate) ? $candidate : null;
+        } catch (\Throwable) {
+            // Not JSON: body stays available as text.
+        }
+
+        $data = array_filter([
+            'status' => $response->status(),
+            'body' => $response->body(),
+            'json' => $decoded,
+            'headers' => $response->headers(),
+        ], fn ($value) => $value !== null);
+
+        $result = [
+            'success' => $response->successful(),
+            'status' => $response->status(),
+            'body' => $response->body(),
+            'headers' => $response->headers(),
+            'data' => $data,
+        ];
+
+        if (! $response->successful()) {
+            $result['error'] = "HTTP {$response->status()}: " . mb_substr($response->body(), 0, 400);
+        }
+
+        return $result;
+    }
+
+    /**
+     * @param  array<mixed>  $values
+     * @return array<mixed>
+     */
+    private function interpolateArray(array $values, array $input): array
+    {
+        $resolved = [];
+
+        foreach ($values as $key => $value) {
+            if (is_string($value)) {
+                $resolved[$key] = $this->interpolate($value, $input);
+            } elseif (is_array($value)) {
+                $resolved[$key] = $this->interpolateArray($value, $input);
+            } else {
+                $resolved[$key] = $value;
+            }
+        }
+
+        return $resolved;
     }
 }

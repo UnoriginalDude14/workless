@@ -257,13 +257,13 @@ class DispatcherJob implements ShouldQueue
                     // Falls through to the normal output merge and success edges.
                 }
 
-                // Merge output data
+                // Keep the whole step result addressable by step id (backward
+                // compatible) and merge its `data` at the root for short paths.
+                $inputData[$currentStep->id] = $result;
+
                 if (isset($result['data'])) {
-                    // Ensure data is an array for array_merge
                     $stepData = is_array($result['data']) ? $result['data'] : ['value' => $result['data']];
                     $inputData = array_merge($inputData, $stepData);
-                }else {
-                    $inputData[$currentStep->id] = $result;
                 }
 
                 // Queue next steps via success connections

@@ -177,6 +177,13 @@ POST   /api/teams/members                - Inviter
 Les webhooks Discord/Slack sont des URL de salon : aucune clé API, aucun OAuth. Le bot
 Telegram est celui de l'utilisateur (BotFather).
 
+Templating : `{{chemin.pointe}}` (résolu avec `data_get`) et `{{input}}` (payload complet en JSON)
+fonctionnent dans l'URL, les en-têtes et le corps des requêtes HTTP (y compris les corps imbriqués),
+`to`/`subject`/`body` des emails, `value` d'une condition, `condition_value` d'une boucle, le
+prompt AI, les messages Discord/Slack/Telegram, le contenu des fichiers, les bindings SQL et les
+inputs d'un sous-workflow. Le payload d'un webhook est fusionné **à la racine** de l'input :
+`{{email}}`, `{{total}}` — pas `{{trigger.body.email}}`.
+
 Retry par step (hors triggers) : `retry_on_fail` (bool), `max_tries` (1-5, défaut 3),
 `wait_between_tries` (ms, 0-5000, défaut 1000), `backoff` (`fixed` ou `exponential`).
 Le nombre de tentatives réellement effectuées est stocké dans `execution_step_results.attempt_number`.
@@ -235,7 +242,9 @@ en production — sans ça, aucune planification ne se déclenche.
       "type": "condition",
       "label": "Montant > 100€ ?",
       "config": {
-        "expression": "{{trigger.body.total}} > 100"
+        "field": "total",
+        "operator": ">",
+        "value": "100"
       }
     },
     {
@@ -246,11 +255,11 @@ en production — sans ça, aucune planification ne se déclenche.
         "url": "https://slack.com/api/chat.postMessage",
         "method": "POST",
         "headers": {
-          "Authorization": "Bearer {{integration.slack.token}}"
+          "Authorization": "Bearer {{slack_token}}"
         },
         "body": {
           "channel": "#commandes",
-          "text": "Nouvelle commande de {{trigger.body.total}}€"
+          "text": "Nouvelle commande de {{total}}€"
         }
       }
     },
@@ -265,9 +274,9 @@ en production — sans ça, aucune planification ne se déclenche.
       "type": "email_send",
       "label": "Email confirmation",
       "config": {
-        "to": "{{trigger.body.email}}",
+        "to": "{{email}}",
         "subject": "Commande confirmée",
-        "body": "Merci pour votre commande de {{trigger.body.total}}€"
+        "body": "Merci pour votre commande de {{total}}€"
       }
     }
   ],
