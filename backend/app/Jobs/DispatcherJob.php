@@ -128,9 +128,25 @@ class DispatcherJob implements ShouldQueue
                     ->toArray();
             }
 
+            // Retry support: start at the failed step and treat everything else
+            // as already executed so dependency checks don't block it.
+            $resumeStepId = $this->execution->input_data['_resume_from_step_id'] ?? null;
+
+            if ($resumeStepId !== null && $steps->has((int) $resumeStepId)) {
+                $startingStepIds = [(int) $resumeStepId];
+                $this->log('info', "Resuming execution at step #{$resumeStepId}.");
+            }
+
             // Main execution loop
             $executed = [];
             $stepResults = [];
+            if ($resumeStepId !== null && $steps->has((int) $resumeStepId)) {
+                foreach ($steps->keys() as $stepId) {
+                    if ((int) $stepId !== (int) $resumeStepId) {
+                        $executed[$stepId] = true;
+                    }
+                }
+            }
             $queue = $startingStepIds;
             $inputData = $this->execution->input_data ?? [];
             $hasErrors = false;

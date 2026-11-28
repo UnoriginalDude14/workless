@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Jobs\DispatcherJob;
 use App\Models\Execution;
 use App\Models\Workflow;
 use Illuminate\Http\JsonResponse;
@@ -10,6 +11,29 @@ use Illuminate\Http\Request;
 
 class ExecutionController extends Controller
 {
+    /**
+     * Every execution of the workspace, newest first.
+     */
+    public function all(Request $request): JsonResponse
+    {
+        $workspace = $request->attributes->get('workspace');
+
+        $query = Execution::query()
+            ->whereHas('workflow', fn ($q) => $q->where('workspace_id', $workspace->id))
+            ->with('workflow:id,name')
+            ->latest();
+
+        if ($request->filled('status')) {
+            $query->where('status', $request->string('status'));
+        }
+
+        if ($request->filled('workflow_id')) {
+            $query->where('workflow_id', $request->integer('workflow_id'));
+        }
+
+        return response()->json($query->paginate($request->integer('per_page', 20)));
+    }
+
     public function index(Request $request, Workflow $workflow): JsonResponse
     {
         $workspace = $request->attributes->get('workspace');
@@ -43,6 +67,58 @@ class ExecutionController extends Controller
         ]);
 
         return response()->json(['data' => $execution]);
+    }
+
+    /**
+     * Retry a finished execution. When a step failed, the new run resumes at
+     * that step with the input it had, instead of replaying the whole workflow.
+     */
+    public function retry(Request $request, Execution $execution): JsonResponse
+    {
+        $workspace = $request->attributes->get('workspace');
+
+        if ($execution->workflow->workspace_id !== $workspace->id) {
+            return response()->json(['message' => 'Not found.'], 404);
+        }
+
+        if (! in_array($execution->status, ['completed', 'failed', 'completed_with_errors', 'cancelled'], true)) {
+            return response()->json([
+                'message' => 'Only finished executions can be retried.',
+            ], 422);
+        }
+
+        $failed = $execution->executionStepResults()
+            ->where('status', 'failed')
+            ->orderByDesc('started_at')
+            ->first();
+
+        $input = $execution->input_data ?? [];
+
+        if ($failed) {
+            $input = array_merge($failed->input_data ?? [], [
+                '_resume_from_step_id' => $failed->step_id,
+            ]);
+        }
+
+        $input['_retry_of'] = $execution->id;
+
+        $retry = Execution::create([
+            'workflow_id' => $execution->workflow_id,
+            'workflow_version_id' => $execution->workflow_version_id,
+            'triggered_by' => 'manual',
+            'status' => 'pending',
+            'input_data' => $input,
+        ]);
+
+        DispatcherJob::dispatch($retry);
+
+        return response()->json([
+            'message' => $failed
+                ? 'Retry queued from the failed step.'
+                : 'Retry queued from the start.',
+            'data' => $retry,
+            'resumed_from_step_id' => $failed?->step_id,
+        ], 201);
     }
 
     public function cancel(Request $request, Execution $execution): JsonResponse

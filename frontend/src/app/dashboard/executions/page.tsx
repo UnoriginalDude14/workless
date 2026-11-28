@@ -1,35 +1,184 @@
 "use client";
 
-import { PlayCircle, Search } from "lucide-react";
-import { Input } from "@/components/ui/input";
+import { useState } from "react";
+import Link from "next/link";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { PlayCircle, RotateCcw, XCircle } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { executionsApi } from "@/lib/api";
+import type { Execution } from "@/types";
+
+const STATUS_STYLES: Record<string, string> = {
+  pending: "bg-zinc-800 text-zinc-400",
+  running: "bg-blue-950 text-blue-300",
+  paused: "bg-amber-950 text-amber-300",
+  completed: "bg-emerald-950 text-emerald-300",
+  completed_with_errors: "bg-amber-950 text-amber-200",
+  failed: "bg-rose-950 text-rose-300",
+  cancelled: "bg-zinc-800 text-zinc-500",
+};
+
+const FILTERS = ["", "failed", "completed_with_errors", "running", "paused", "completed"];
+
+function formatDuration(ms: number | null | undefined): string {
+  if (!ms) return "—";
+  if (ms < 1000) return `${ms} ms`;
+  if (ms < 60_000) return `${(ms / 1000).toFixed(1)} s`;
+  return `${Math.floor(ms / 60_000)} min ${Math.round((ms % 60_000) / 1000)} s`;
+}
+
+function isFinished(execution: Execution): boolean {
+  return ["completed", "completed_with_errors", "failed", "cancelled"].includes(execution.status);
+}
 
 export default function ExecutionsPage() {
+  const [status, setStatus] = useState("");
+  const queryClient = useQueryClient();
+
+  const { data, isLoading } = useQuery({
+    queryKey: ["executions", status],
+    queryFn: () => executionsApi.all(status ? { status } : undefined),
+  });
+
+  const retry = useMutation({
+    mutationFn: (id: number) => executionsApi.retry(id),
+    onSuccess: (result) => {
+      toast.success(
+        result.resumed_from_step_id
+          ? `Rejeu lancé depuis l'étape #${result.resumed_from_step_id}`
+          : "Rejeu lancé depuis le début"
+      );
+      queryClient.invalidateQueries({ queryKey: ["executions"] });
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
+
+  const cancel = useMutation({
+    mutationFn: (id: number) => executionsApi.cancel(id),
+    onSuccess: () => {
+      toast.success("Exécution annulée");
+      queryClient.invalidateQueries({ queryKey: ["executions"] });
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
+
+  const executions: Execution[] = data?.data ?? [];
+
   return (
     <div className="p-6 space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-zinc-100">Exécutions</h1>
-        <p className="text-sm text-zinc-500 mt-1">
-          Historique des exécutions de workflows
-        </p>
+      <div className="flex items-end justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-zinc-100">Exécutions</h1>
+          <p className="text-sm text-zinc-500 mt-1">
+            {data ? `${data.total} exécution(s)` : "Historique des exécutions de workflows"}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-1">
+          {FILTERS.map((value) => (
+            <button
+              key={value || "all"}
+              onClick={() => setStatus(value)}
+              className={`rounded-md px-2.5 py-1 text-xs border ${
+                status === value
+                  ? "border-zinc-600 bg-zinc-800 text-zinc-100"
+                  : "border-zinc-800 text-zinc-500 hover:text-zinc-300"
+              }`}
+            >
+              {value === "" ? "Toutes" : value.replace("_", " ")}
+            </button>
+          ))}
+        </div>
       </div>
 
-      <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-500" />
-        <Input
-          placeholder="Rechercher..."
-          className="pl-9 bg-zinc-900 border-zinc-800 text-zinc-100 placeholder:text-zinc-500"
-        />
-      </div>
-
-      <Card className="border-zinc-800 bg-zinc-900 p-12 text-center">
-        <PlayCircle className="h-12 w-12 text-zinc-700 mx-auto mb-4" />
-        <h3 className="text-lg font-medium text-zinc-400 mb-2">
-          Aucune exécution
-        </h3>
-        <p className="text-sm text-zinc-600">
-          Lancez un workflow pour voir apparaître les exécutions ici.
-        </p>
+      <Card className="border-zinc-800 bg-zinc-900 overflow-hidden">
+        {isLoading ? (
+          <div className="p-10 text-center text-sm text-zinc-500">Chargement…</div>
+        ) : executions.length === 0 ? (
+          <div className="p-12 text-center">
+            <PlayCircle className="h-12 w-12 text-zinc-700 mx-auto mb-4" />
+            <h3 className="text-lg font-medium text-zinc-400 mb-2">Aucune exécution</h3>
+            <p className="text-sm text-zinc-600">
+              Lancez un workflow pour voir apparaître les exécutions ici.
+            </p>
+          </div>
+        ) : (
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-zinc-800 text-left text-xs uppercase tracking-wider text-zinc-500">
+                <th className="px-4 py-3">Workflow</th>
+                <th className="px-4 py-3">Statut</th>
+                <th className="px-4 py-3">Déclencheur</th>
+                <th className="px-4 py-3">Durée</th>
+                <th className="px-4 py-3">Date</th>
+                <th className="px-4 py-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {executions.map((execution) => (
+                <tr key={execution.id} className="border-b border-zinc-800/60 last:border-0">
+                  <td className="px-4 py-3">
+                    <Link
+                      href={`/dashboard/workflows/${execution.workflow_id}`}
+                      className="text-zinc-200 hover:text-violet-300"
+                    >
+                      {execution.workflow?.name || `Workflow #${execution.workflow_id}`}
+                    </Link>
+                    <span className="ml-2 text-xs text-zinc-600">#{execution.id}</span>
+                  </td>
+                  <td className="px-4 py-3">
+                    <span
+                      className={`rounded px-2 py-0.5 text-xs ${
+                        STATUS_STYLES[execution.status] || "bg-zinc-800 text-zinc-400"
+                      }`}
+                    >
+                      {execution.status.replace("_", " ")}
+                    </span>
+                    {execution.error_message && (
+                      <p className="mt-1 max-w-xs truncate text-xs text-rose-400" title={execution.error_message}>
+                        {execution.error_message}
+                      </p>
+                    )}
+                  </td>
+                  <td className="px-4 py-3 text-zinc-400">{execution.triggered_by}</td>
+                  <td className="px-4 py-3 text-zinc-400">{formatDuration(execution.duration_ms)}</td>
+                  <td className="px-4 py-3 text-zinc-500">
+                    {new Date(execution.created_at).toLocaleString("fr-FR")}
+                  </td>
+                  <td className="px-4 py-3">
+                    <div className="flex justify-end gap-2">
+                      {isFinished(execution) && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="h-7 border-zinc-700 text-zinc-300"
+                          disabled={retry.isPending}
+                          onClick={() => retry.mutate(execution.id)}
+                        >
+                          <RotateCcw className="mr-1 h-3.5 w-3.5" />
+                          Rejouer
+                        </Button>
+                      )}
+                      {["pending", "running", "paused"].includes(execution.status) && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="h-7 border-zinc-700 text-zinc-300"
+                          disabled={cancel.isPending}
+                          onClick={() => cancel.mutate(execution.id)}
+                        >
+                          <XCircle className="mr-1 h-3.5 w-3.5" />
+                          Annuler
+                        </Button>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
       </Card>
     </div>
   );

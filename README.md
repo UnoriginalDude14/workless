@@ -15,6 +15,7 @@ Build, execute, and monitor complex automations — visual DAG builder, webhooks
 - **Concurrency limits** — per-workflow `max_concurrent`; excess runs are requeued, never run in parallel
 - **Retention** — nightly purge of finished executions older than `WORKLESS_RETENTION_DAYS`
 - **Concurrency-safe saves** — every write carries a graph `rev`; a stale tab gets a 409 instead of overwriting
+- **Execution history** — every run with status, duration and error, plus retry that resumes at the failed step
 - **Real-time monitoring** — Live execution logs via Laravel Reverb (WebSocket)
 - **Multi-tenant** — Workspaces, teams, and role-based access
 - **Plugin architecture** — Extend with custom step types and integrations

@@ -79,9 +79,10 @@ export interface StepConnection {
 export interface Execution {
   id: number;
   workflow_id: number;
+  workflow?: { id: number; name: string };
   workflow_version_id: number | null;
   triggered_by: 'manual' | 'webhook' | 'schedule';
-  status: 'pending' | 'running' | 'paused' | 'completed' | 'failed' | 'cancelled';
+  status: 'pending' | 'running' | 'paused' | 'completed' | 'completed_with_errors' | 'failed' | 'cancelled';
   started_at: string | null;
   completed_at: string | null;
   duration_ms: number | null;

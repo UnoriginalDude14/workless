@@ -91,6 +91,11 @@ export const stepsApi = {
 
 // --- Executions ---
 export const executionsApi = {
+  all: (params?: Record<string, string>) =>
+    request<{ data: Execution[]; total: number; current_page: number; last_page: number }>(
+      `/executions?${new URLSearchParams(params)}`
+    ),
+
   list: (workflowId: number) =>
     request<{ data: Execution[] }>(`/workflows/${workflowId}/executions`),
 
@@ -101,6 +106,12 @@ export const executionsApi = {
     request<{ data: Execution }>(`/executions/${id}/cancel`, {
       method: 'POST',
     }),
+
+  retry: (id: number) =>
+    request<{ message: string; data: Execution; resumed_from_step_id?: number | null }>(
+      `/executions/${id}/retry`,
+      { method: 'POST' }
+    ),
 };
 
 // --- Integrations ---
