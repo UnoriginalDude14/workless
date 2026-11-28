@@ -94,4 +94,218 @@ return [
             ['from' => 'fetch', 'to' => 'mail'],
         ],
     ],
+
+    'http-health-check' => [
+        'name' => 'Sonde HTTP → alerte',
+        'description' => 'Vérifie une URL toutes les heures et alerte immédiatement si le statut est >= 400.',
+        'category' => 'Monitoring',
+        'icon' => 'Activity',
+        'steps' => [
+            [
+                'key' => 'cron', 'type' => 'schedule', 'label' => 'Toutes les heures',
+                'config' => [], 'x' => 0, 'y' => 160,
+            ],
+            [
+                'key' => 'check', 'type' => 'http_request', 'label' => 'Sonder l\'URL',
+                'config' => [
+                    'method' => 'GET',
+                    'url' => 'https://example.com/health',
+                    'headers' => '{}',
+                    'timeout' => 10,
+                ], 'x' => 280, 'y' => 160,
+            ],
+            [
+                'key' => 'gate', 'type' => 'condition', 'label' => 'Statut >= 400 ?',
+                'config' => ['field' => 'status', 'operator' => 'gte', 'value' => 400],
+                'x' => 560, 'y' => 160,
+            ],
+            [
+                'key' => 'alert', 'type' => 'slack_message', 'label' => 'Alerter Slack',
+                'config' => [
+                    'webhook_url' => '',
+                    'text' => 'Service injoignable (statut {{status}}) : {{body}}',
+                ], 'x' => 840, 'y' => 160,
+            ],
+        ],
+        'connections' => [
+            ['from' => 'cron', 'to' => 'check'],
+            ['from' => 'check', 'to' => 'gate'],
+            ['from' => 'gate', 'to' => 'alert'],
+        ],
+    ],
+
+    'ai-email-summary' => [
+        'name' => 'Résumé IA → email',
+        'description' => 'Reçoit un texte par webhook, le résume avec un LLM et l\'envoie par email.',
+        'category' => 'IA',
+        'icon' => 'Sparkles',
+        'steps' => [
+            [
+                'key' => 'hook', 'type' => 'webhook', 'label' => 'Texte entrant',
+                'config' => [], 'x' => 0, 'y' => 140,
+            ],
+            [
+                'key' => 'summary', 'type' => 'ai', 'label' => 'Résumer',
+                'config' => [
+                    'provider' => 'openai',
+                    'model' => 'gpt-4o-mini',
+                    'prompt' => "Résume ce texte en 5 puces maximum, en français :\n{{input}}",
+                    'max_tokens' => 400,
+                ], 'x' => 280, 'y' => 140,
+            ],
+            [
+                'key' => 'mail', 'type' => 'email', 'label' => 'Envoyer le résumé',
+                'config' => [
+                    'to' => '',
+                    'subject' => 'Résumé automatique',
+                    'body' => "{{response}}",
+                ], 'x' => 560, 'y' => 140,
+            ],
+        ],
+        'connections' => [
+            ['from' => 'hook', 'to' => 'summary'],
+            ['from' => 'summary', 'to' => 'mail'],
+        ],
+    ],
+
+    'sql-digest' => [
+        'name' => 'Digest SQL quotidien',
+        'description' => 'Lit une requête SELECT en lecture seule, la commente avec un LLM et l\'envoie par email.',
+        'category' => 'Données',
+        'icon' => 'Database',
+        'steps' => [
+            [
+                'key' => 'cron', 'type' => 'schedule', 'label' => 'Chaque matin',
+                'config' => [], 'x' => 0, 'y' => 160,
+            ],
+            [
+                'key' => 'query', 'type' => 'database_query', 'label' => 'Lire les chiffres',
+                'config' => [
+                    'query' => 'select date(created_at) as jour, count(*) as total from users group by 1 order by 1 desc',
+                    'limit' => 30,
+                ], 'x' => 280, 'y' => 160,
+            ],
+            [
+                'key' => 'comment', 'type' => 'ai', 'label' => 'Commenter la tendance',
+                'config' => [
+                    'provider' => 'openai',
+                    'model' => 'gpt-4o-mini',
+                    'prompt' => "Voici les inscriptions par jour. Dis en 3 phrases ce qui ressort :\n{{input}}",
+                    'max_tokens' => 300,
+                ], 'x' => 560, 'y' => 160,
+            ],
+            [
+                'key' => 'mail', 'type' => 'email', 'label' => 'Envoyer le digest',
+                'config' => [
+                    'to' => '',
+                    'subject' => 'Digest quotidien',
+                    'body' => "{{response}}",
+                ], 'x' => 840, 'y' => 160,
+            ],
+        ],
+        'connections' => [
+            ['from' => 'cron', 'to' => 'query'],
+            ['from' => 'query', 'to' => 'comment'],
+            ['from' => 'comment', 'to' => 'mail'],
+        ],
+    ],
+
+    'approval-publish' => [
+        'name' => 'Brouillon IA → validation → publication',
+        'description' => 'Génère un texte, le fait valider par un humain, puis publie seulement après accord.',
+        'category' => 'Contenu',
+        'icon' => 'ShieldCheck',
+        'steps' => [
+            [
+                'key' => 'hook', 'type' => 'webhook', 'label' => 'Sujet entrant',
+                'config' => [], 'x' => 0, 'y' => 160,
+            ],
+            [
+                'key' => 'draft', 'type' => 'ai', 'label' => 'Rédiger le brouillon',
+                'config' => [
+                    'provider' => 'openai',
+                    'model' => 'gpt-4o-mini',
+                    'prompt' => "Rédige un brouillon court et factuel sur :\n{{input}}",
+                    'max_tokens' => 500,
+                ], 'x' => 280, 'y' => 160,
+            ],
+            [
+                'key' => 'review', 'type' => 'approval', 'label' => 'Validation humaine',
+                'config' => [
+                    'message' => 'Publier ce brouillon ?',
+                    'approval_options' => ['approve', 'reject'],
+                ], 'x' => 560, 'y' => 160,
+            ],
+            [
+                'key' => 'publish', 'type' => 'http_request', 'label' => 'Publier',
+                'config' => [
+                    'method' => 'POST',
+                    'url' => 'https://example.com/api/posts',
+                    'headers' => '{"Content-Type": "application/json"}',
+                    'body' => '{"body": "{{response}}"}',
+                    'timeout' => 20,
+                ], 'x' => 840, 'y' => 160,
+            ],
+            [
+                'key' => 'report', 'type' => 'slack_message', 'label' => 'Notifier Slack',
+                'config' => [
+                    'webhook_url' => '',
+                    'text' => 'Publication effectuée (statut {{status}}).',
+                ], 'x' => 1120, 'y' => 160,
+            ],
+        ],
+        'connections' => [
+            ['from' => 'hook', 'to' => 'draft'],
+            ['from' => 'draft', 'to' => 'review'],
+            ['from' => 'review', 'to' => 'publish'],
+            ['from' => 'publish', 'to' => 'report'],
+        ],
+    ],
+
+    'loop-batch' => [
+        'name' => 'Lot de lignes → API',
+        'description' => 'Découpe une liste en lot et appelle une API pour chaque élément, puis prévient Discord.',
+        'category' => 'Données',
+        'icon' => 'Repeat',
+        'steps' => [
+            [
+                'key' => 'hook', 'type' => 'webhook', 'label' => 'Liste entrante',
+                'config' => [], 'x' => 0, 'y' => 160,
+            ],
+            [
+                'key' => 'rows', 'type' => 'transform', 'label' => 'Extraire les lignes',
+                'config' => ['operation' => 'json_path', 'source_field' => 'items'],
+                'x' => 280, 'y' => 160,
+            ],
+            [
+                'key' => 'each', 'type' => 'loop', 'label' => 'Pour chaque ligne',
+                'config' => ['max_iterations' => 50],
+                'x' => 560, 'y' => 160,
+            ],
+            [
+                'key' => 'push', 'type' => 'http_request', 'label' => 'Envoyer la ligne',
+                'config' => [
+                    'method' => 'POST',
+                    'url' => 'https://example.com/api/rows',
+                    'headers' => '{"Content-Type": "application/json"}',
+                    'body' => '{"row": "{{input}}"}',
+                    'timeout' => 15,
+                ], 'x' => 840, 'y' => 160,
+            ],
+            [
+                'key' => 'done', 'type' => 'discord_message', 'label' => 'Confirmer sur Discord',
+                'config' => [
+                    'webhook_url' => '',
+                    'content' => 'Lot traité : {{result}}',
+                ], 'x' => 1120, 'y' => 160,
+            ],
+        ],
+        'connections' => [
+            ['from' => 'hook', 'to' => 'rows'],
+            ['from' => 'rows', 'to' => 'each'],
+            ['from' => 'each', 'to' => 'push'],
+            ['from' => 'push', 'to' => 'done'],
+        ],
+    ],
 ];
+

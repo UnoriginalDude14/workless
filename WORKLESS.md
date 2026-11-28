@@ -177,6 +177,19 @@ POST   /api/teams/members                - Inviter
 Les webhooks Discord/Slack sont des URL de salon : aucune clé API, aucun OAuth. Le bot
 Telegram est celui de l'utilisateur (BotFather).
 
+**Les triggers ne s'exécutent jamais.** `webhook` et `schedule` (`DispatcherJob::TRIGGER_TYPES`)
+ne sont que la porte d'entrée du graphe : le moteur les saute et démarre sur leurs cibles
+`success`, sans exiger de runner pour eux. `error_handler` est sauté de la même manière en
+démarrage et n'est atteint que par une branche `error`.
+
+### Templates
+
+`config/templates.php` décrit les workflows de départ ; `GET /api/templates` les liste sans leur
+config et `POST /api/templates/{key}` les copie dans le workspace courant (steps + connexions,
+rien ne reste lié au modèle). Un template n'est accepté que si : clés uniques, types de steps
+connus (runner ou trigger), connexions résolues, aucun cycle, aucune étape orpheline — c'est
+vérifié par `TemplateTest::test_every_template_is_a_valid_runnable_graph`.
+
 Templating : `{{chemin.pointe}}` (résolu avec `data_get`) et `{{input}}` (payload complet en JSON)
 fonctionnent dans l'URL, les en-têtes et le corps des requêtes HTTP (y compris les corps imbriqués),
 `to`/`subject`/`body` des emails, `value` d'une condition, `condition_value` d'une boucle, le
@@ -356,15 +369,15 @@ en production — sans ça, aucune planification ne se déclenche.
 **Objectif :** Builder drag & drop complet, 5+ intégrations
 
 - [ ] Builder visuel complet (drag, zoom, undo/redo, mini-map)
-- [ ] Types de steps : email (SMTP), discord, telegram, slack
-- [ ] Gestion des intégrations (credentials chiffrés)
-- [ ] Webhooks entrants
-- [ ] Schedules (cron)
-- [ ] Templates de workflows
+- [x] Types de steps : email (SMTP), discord, telegram, slack
+- [x] Gestion des intégrations (credentials chiffrés)
+- [x] Webhooks entrants (signature HMAC + idempotency-key)
+- [x] Schedules (cron)
+- [x] Templates de workflows (8 modèles, intégrité vérifiée par test)
 - [ ] Import/export JSON
 - [ ] Validation du DAG (cycles, types compatibles)
-- [ ] Transform step (jq-like)
-- [ ] Loop step
+- [x] Transform step (jq-like)
+- [x] Loop step
 
 ### PHASE 3 — Écosystème (Sprint 3)
 **Objectif :** Multi-tenant, API publique, plugins, déploiement

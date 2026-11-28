@@ -39,6 +39,10 @@ import {
   RotateCcw,
   UserCheck,
   Sparkles,
+  MessageSquare,
+  Database,
+  Layers,
+  Upload,
 } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -78,6 +82,15 @@ const nodeTypes = {
   loop: ActionNode,
   approval: ApprovalNode,
   ai: AiNode,
+  email_send: EmailNode,
+  // Messaging and data steps share the generic action card: they differ in
+  // config, not in topology.
+  slack_message: ActionNode,
+  discord_message: ActionNode,
+  telegram_message: ActionNode,
+  database_query: ActionNode,
+  sub_workflow: ActionNode,
+  file_upload: ActionNode,
 };
 
 const edgeTypes = {
@@ -106,6 +119,12 @@ const paletteItems: PaletteItem[] = [
   { type: "loop", label: "Loop", category: "action", icon: <RotateCcw className="h-3.5 w-3.5" /> },
   { type: "approval", label: "Approval", category: "action", icon: <UserCheck className="h-3.5 w-3.5" /> },
   { type: "ai", label: "AI", category: "action", icon: <Sparkles className="h-3.5 w-3.5" /> },
+  { type: "slack_message", label: "Slack", category: "action", icon: <MessageSquare className="h-3.5 w-3.5" /> },
+  { type: "discord_message", label: "Discord", category: "action", icon: <MessageSquare className="h-3.5 w-3.5" /> },
+  { type: "telegram_message", label: "Telegram", category: "action", icon: <MessageSquare className="h-3.5 w-3.5" /> },
+  { type: "database_query", label: "SQL (lecture)", category: "action", icon: <Database className="h-3.5 w-3.5" /> },
+  { type: "sub_workflow", label: "Sous-workflow", category: "action", icon: <Layers className="h-3.5 w-3.5" /> },
+  { type: "file_upload", label: "Écrire un fichier", category: "action", icon: <Upload className="h-3.5 w-3.5" /> },
 ];
 
 const categoryColors: Record<string, string> = {

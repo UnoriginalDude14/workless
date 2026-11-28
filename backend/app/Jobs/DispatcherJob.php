@@ -21,6 +21,9 @@ class DispatcherJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
+    /** Step types that only describe how a run started; they are never executed. */
+    public const TRIGGER_TYPES = ['webhook', 'schedule'];
+
     public int $executionId;
     public string $priority = 'default';
     private ?Execution $execution = null;
@@ -114,16 +117,19 @@ class DispatcherJob implements ShouldQueue
                 $this->log('warn', 'No starting steps found, using first step.');
             }
 
-            // Skip trigger-type steps (webhook — they don't execute, already triggered)
-            // Also skip error_handler steps (they only run when triggered by a failure)
-            $startingStepIds = array_values(array_filter($startingStepIds, function ($id) use ($steps) {
+            // Trigger-type steps (webhook, schedule) never execute: they only
+            // represent how the run started. error_handler steps only run on failure.
+            $skippedTypes = [...self::TRIGGER_TYPES, 'error_handler'];
+
+            $startingStepIds = array_values(array_filter($startingStepIds, function ($id) use ($steps, $skippedTypes) {
                 $step = $steps->get($id);
-                return $step && ! in_array($step->step_type, ['webhook', 'error_handler']);
+                return $step && ! in_array($step->step_type, $skippedTypes, true);
             }));
             if (empty($startingStepIds)) {
                 // All start steps were triggers — follow their success connections
+                $triggerIds = $steps->filter(fn ($step) => in_array($step->step_type, self::TRIGGER_TYPES, true))->keys();
                 $startingStepIds = $connections->where('type', 'success')
-                    ->whereIn('source_step_id', $steps->where('step_type', 'webhook')->pluck('id'))
+                    ->whereIn('source_step_id', $triggerIds)
                     ->pluck('target_step_id')
                     ->toArray();
             }
@@ -163,7 +169,7 @@ class DispatcherJob implements ShouldQueue
                 $deps = $connections->where('target_step_id', $currentStepId)->where('type', 'success')
                     ->reject(function ($conn) use ($steps) {
                         $source = $steps->get($conn->source_step_id);
-                        return $source && in_array($source->step_type, ['webhook', 'error_handler']);
+                        return $source && in_array($source->step_type, [...self::TRIGGER_TYPES, 'error_handler'], true);
                     });
                 $allDepsExecuted = true;
                 foreach ($deps as $dep) {

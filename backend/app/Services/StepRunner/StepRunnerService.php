@@ -32,6 +32,16 @@ class StepRunnerService
     }
 
     /**
+     * Every step type that can actually be executed.
+     *
+     * @return list<string>
+     */
+    public function types(): array
+    {
+        return array_keys($this->runners);
+    }
+
+    /**
      * Register a custom runner for a step type.
      */
     public function register(string $type, StepRunnerInterface $runner): void
