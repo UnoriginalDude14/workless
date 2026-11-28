@@ -70,6 +70,7 @@ export interface StepConnection {
   workflow_id: number;
   source_step_id: number;
   target_step_id: number;
+  type: 'success' | 'error';
   source_port: string | null;
   target_port: string | null;
   condition_expression: JsonObject | null;

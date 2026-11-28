@@ -46,8 +46,8 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useQuery, useMutation } from "@tanstack/react-query";
-import { workflowsApi, stepsApi, executionsApi, ApiError } from "@/lib/api";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { workflowsApi, stepsApi, connectionsApi, executionsApi, ApiError } from "@/lib/api";
 import { useWorkflowStore, type ExecutionStatus } from "@/store/workflowStore";
 import type { StepType } from "@/types";
 import StepConfigPanel from "@/components/workflow/StepConfigPanel";
@@ -140,6 +140,7 @@ const categoryDotColors: Record<string, string> = {
 export default function WorkflowBuilderPage() {
   const params = useParams();
   const workflowId = Number(params.id);
+  const queryClient = useQueryClient();
   const reactFlowWrapper = useRef<HTMLDivElement>(null);
   const [reactFlowInstance, setReactFlowInstance] = useState<ReactFlowInstance | null>(null);
   // Content revision from the last load/save. Sent on every write so a second
@@ -208,12 +209,7 @@ export default function WorkflowBuilderPage() {
   // Load connections
   const { data: connectionsData } = useQuery({
     queryKey: ["connections", workflowId],
-    queryFn: async () => {
-      const res = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api"}/workflows/${workflowId}/step-connections`
-      );
-      return res.json();
-    },
+    queryFn: () => connectionsApi.list(workflowId),
     enabled: !!workflowId,
   });
 
@@ -253,12 +249,13 @@ export default function WorkflowBuilderPage() {
 
   // Convert API connections to React Flow edges
   useEffect(() => {
-    if (connectionsData?.data && connectionsData.data.length > 0) {
-      const flowEdges: Edge[] = connectionsData.data.map((conn: { id: number; source_step_id: number; target_step_id: number; source_port?: string | null }) => ({
+    if (connectionsData?.data) {
+      const flowEdges: Edge[] = connectionsData.data.map((conn) => ({
         id: String(conn.id),
         source: String(conn.source_step_id),
         target: String(conn.target_step_id),
-        sourceHandle: conn.source_port || undefined,
+        sourceHandle: conn.type === "error" ? "error" : undefined,
+        data: { edgeType: conn.type },
       }));
       loadEdges(flowEdges);
     }
@@ -302,7 +299,11 @@ export default function WorkflowBuilderPage() {
     if (workflowMeta?.rev) revRef.current = workflowMeta.rev;
   }, [workflowMeta?.rev]);
 
-  // Save workflow mutation
+  // Save workflow mutation.
+  //
+  // The canvas is the source of truth for this tab, so saving is a reconcile:
+  // new nodes (client-side ids) are created, existing ones updated, deleted
+  // ones removed, then the connection set is diffed against the server.
   const saveMutation = useMutation({
     mutationFn: async () => {
       setSaving(true);
@@ -315,28 +316,113 @@ export default function WorkflowBuilderPage() {
       });
       if (meta.rev) revRef.current = meta.rev;
 
-      // Save each node as a step, chaining the revision the server returns.
+      const serverSteps = (await stepsApi.list(workflowId)).data;
+      const serverStepIds = new Set(serverSteps.map((step) => step.id));
+      // `Map` is the lucide icon in this file, so use the global constructor.
+      const idMap = new globalThis.Map<string, number>();
+
+      const payloadFor = (node: (typeof nodes)[number]) => ({
+        step_type: (node.data?.stepType as StepType | undefined) || "action",
+        config: (node.data?.config as Record<string, unknown>) || {},
+        label: (node.data?.label as string) || "",
+        position_x: Math.round(node.position.x),
+        position_y: Math.round(node.position.y),
+        ...(revRef.current ? { rev: revRef.current } : {}),
+      });
+
+      // 1. Create steps that only exist on the canvas (ids like node_1712_ab).
       for (const node of nodes) {
-        const result = await stepsApi.update(workflowId, Number(node.id), {
-          step_type: (node.data?.stepType as StepType | undefined) || "action",
-          config: (node.data?.config as Record<string, unknown>) || {},
-          label: (node.data?.label as string) || "",
-          position_x: Math.round(node.position.x),
-          position_y: Math.round(node.position.y),
-          ...(revRef.current ? { rev: revRef.current } : {}),
-        });
+        const numericId = Number(node.id);
+        if (Number.isFinite(numericId) && serverStepIds.has(numericId)) {
+          idMap.set(node.id, numericId);
+          continue;
+        }
+
+        const created = await stepsApi.create(workflowId, payloadFor(node));
+        idMap.set(node.id, created.data.id);
+        if (created.rev) revRef.current = created.rev;
+      }
+
+      // 2. Update the steps that already existed.
+      for (const node of nodes) {
+        const stepId = idMap.get(node.id);
+        if (stepId === undefined || !serverStepIds.has(stepId)) continue;
+
+        const result = await stepsApi.update(workflowId, stepId, payloadFor(node));
         if (result.rev) revRef.current = result.rev;
       }
+
+      // 3. Delete steps removed from the canvas.
+      for (const step of serverSteps) {
+        if (![...idMap.values()].includes(step.id)) {
+          await stepsApi.delete(workflowId, step.id);
+          if (revRef.current) revRef.current = null;
+        }
+      }
+
+      // 4. Reconcile connections, translating canvas ids to server ids.
+      const existing = (await connectionsApi.list(workflowId)).data;
+      const desired = edges
+        .map((edge) => ({
+          source: idMap.get(edge.source) ?? Number(edge.source),
+          target: idMap.get(edge.target) ?? Number(edge.target),
+          type: ((edge.data as Record<string, unknown> | undefined)?.edgeType as string) ??
+            (edge.sourceHandle === "error" ? "error" : "success"),
+        }))
+        .filter((edge) => Number.isFinite(edge.source) && Number.isFinite(edge.target));
+
+      const sameEdge = (
+        a: { source_step_id: number; target_step_id: number; type: string },
+        b: { source: number; target: number; type: string }
+      ) => a.source_step_id === b.source && a.target_step_id === b.target && a.type === b.type;
+
+      for (const connection of existing) {
+        const connectionShape = {
+          source_step_id: connection.source_step_id,
+          target_step_id: connection.target_step_id,
+          type: connection.type ?? "success",
+        };
+        if (!desired.some((edge) => sameEdge(connectionShape, edge))) {
+          await connectionsApi.remove(workflowId, connection.id);
+        }
+      }
+
+      for (const edge of desired) {
+        const alreadySaved = existing.some((connection) =>
+          sameEdge(
+            {
+              source_step_id: connection.source_step_id,
+              target_step_id: connection.target_step_id,
+              type: connection.type ?? "success",
+            },
+            edge
+          )
+        );
+        if (!alreadySaved) {
+          await connectionsApi.create(workflowId, {
+            source_step_id: edge.source,
+            target_step_id: edge.target,
+            type: edge.type === "error" ? "error" : "success",
+          });
+        }
+      }
     },
-    onSuccess: () => {
+    onSuccess: async () => {
       setDirty(false);
       setSaving(false);
       toast.success("Workflow sauvegardé");
+      await queryClient.invalidateQueries({ queryKey: ["steps", workflowId] });
+      await queryClient.invalidateQueries({ queryKey: ["connections", workflowId] });
+      await queryClient.invalidateQueries({ queryKey: ["workflow", workflowId] });
     },
     onError: (err: Error) => {
       setSaving(false);
       if (err instanceof ApiError && err.status === 409) {
         toast.error("Workflow modifié dans un autre onglet — rechargez avant de sauvegarder.");
+        return;
+      }
+      if (err instanceof ApiError && err.status === 422 && /cycle/i.test(err.message)) {
+        toast.error("Connexion refusée : elle créerait une boucle dans le workflow.");
         return;
       }
       toast.error("Erreur lors de la sauvegarde: " + err.message);

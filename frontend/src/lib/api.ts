@@ -1,4 +1,13 @@
-import type { Workflow, Step, Execution, Integration, Webhook, JsonObject, AnalyticsSummary } from '@/types';
+import type {
+  Workflow,
+  Step,
+  StepConnection,
+  Execution,
+  Integration,
+  Webhook,
+  JsonObject,
+  AnalyticsSummary,
+} from '@/types';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api';
 
@@ -67,12 +76,32 @@ export const workflowsApi = {
 };
 
 // --- Steps ---
+// --- Step connections ---
+export const connectionsApi = {
+  list: (workflowId: number) =>
+    request<{ data: StepConnection[] }>(`/workflows/${workflowId}/step-connections`),
+
+  create: (
+    workflowId: number,
+    data: { source_step_id: number; target_step_id: number; type?: 'success' | 'error' }
+  ) =>
+    request<{ data: StepConnection }>(`/workflows/${workflowId}/step-connections`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+
+  remove: (workflowId: number, connectionId: number) =>
+    request<{ message: string }>(`/workflows/${workflowId}/step-connections/${connectionId}`, {
+      method: 'DELETE',
+    }),
+};
+
 export const stepsApi = {
   list: (workflowId: number) =>
     request<{ data: Step[] }>(`/workflows/${workflowId}/steps`),
 
-  create: (workflowId: number, data: Partial<Step>) =>
-    request<{ data: Step }>(`/workflows/${workflowId}/steps`, {
+  create: (workflowId: number, data: Partial<Step> & { rev?: string }) =>
+    request<{ data: Step; rev?: string }>(`/workflows/${workflowId}/steps`, {
       method: 'POST',
       body: JSON.stringify(data),
     }),
