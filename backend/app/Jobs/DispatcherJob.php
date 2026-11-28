@@ -39,6 +39,30 @@ class DispatcherJob implements ShouldQueue
             return;
         }
 
+        $limit = $this->execution->workflow?->max_concurrent;
+
+        if ($limit !== null && $limit > 0) {
+            $running = Execution::where('workflow_id', $this->execution->workflow_id)
+                ->where('status', 'running')
+                ->whereKeyNot($this->execution->id)
+                ->count();
+
+            if ($running >= $limit) {
+                $this->log(
+                    'info',
+                    "Concurrency limit reached ({$running}/{$limit}) for this workflow; requeueing execution #{$this->execution->id}."
+                );
+
+                if ($this->job !== null) {
+                    $this->release(15);
+
+                    return;
+                }
+
+                $this->log('warn', 'No queue context available to requeue; running anyway.');
+            }
+        }
+
         $this->execution->update([
             'status' => 'running',
             'started_at' => now(),

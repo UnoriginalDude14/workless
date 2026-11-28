@@ -23,6 +23,7 @@ export interface Workflow {
   description: string | null;
   status: 'draft' | 'active' | 'paused' | 'archived';
   tags: string[] | null;
+  max_concurrent?: number | null;
   created_at: string;
   updated_at: string;
   /** Content revision returned by GET /workflows/{id}; send it back on writes. */

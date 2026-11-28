@@ -181,6 +181,14 @@ Retry par step (hors triggers) : `retry_on_fail` (bool), `max_tries` (1-5, défa
 `wait_between_tries` (ms, 0-5000, défaut 1000), `backoff` (`fixed` ou `exponential`).
 Le nombre de tentatives réellement effectuées est stocké dans `execution_step_results.attempt_number`.
 
+Concurrence : `max_concurrent` (1-100, optionnel) sur un workflow. Quand la limite est atteinte,
+le job est **remis en file** (`release(15 s)`) et l'exécution reste `pending`, au lieu de tourner en
+parallèle. `null` = illimité.
+
+Rétention : `workless:purge-executions` supprime les exécutions terminées plus vieilles que
+`WORKLESS_RETENTION_DAYS` (défaut 30, `0` désactive), avec leurs logs et résultats de steps
+(cascade). Planifié chaque nuit à 03:15 ; `--dry-run` pour compter sans supprimer.
+
 Révision optimiste : `GET /workflows/{id}` renvoie `data.rev` (hash du graphe : workflow + steps +
 connexions). Renvoyez-le en `rev` sur `PUT /workflows/{id}` et sur les écritures de steps ; s'il a
 changé entre-temps la réponse est **409** avec le `rev` courant, et chaque écriture réussie renvoie

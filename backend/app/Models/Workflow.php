@@ -16,6 +16,7 @@ class Workflow extends Model
         'description',
         'status',
         'tags',
+        'max_concurrent',
     ];
 
     protected function casts(): array
@@ -23,6 +24,7 @@ class Workflow extends Model
         return [
             'status' => 'string',
             'tags' => 'array',
+            'max_concurrent' => 'integer',
             'created_at' => 'datetime',
             'updated_at' => 'datetime',
         ];

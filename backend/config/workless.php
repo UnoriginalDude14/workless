@@ -23,4 +23,15 @@ return [
     |
     */
     'sandbox_path' => env('WORKLESS_SANDBOX_PATH', resource_path('js/sandbox.cjs')),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Execution retention
+    |--------------------------------------------------------------------------
+    |
+    | Finished executions older than this many days are removed by the daily
+    | `workless:purge-executions` command. 0 disables the purge.
+    |
+    */
+    'retention_days' => (int) env('WORKLESS_RETENTION_DAYS', 30),
 ];

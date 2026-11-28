@@ -11,3 +11,6 @@ Artisan::command('inspire', function () {
 // Cron triggers: a schedule row only fires if this command runs every minute.
 // `schedule:work` (or the cron entry) is what keeps scheduled workflows alive.
 Schedule::command('schedule:check')->everyMinute()->withoutOverlapping();
+
+// Keep a self-hosted database from growing forever.
+Schedule::command('workless:purge-executions')->dailyAt('03:15')->withoutOverlapping();

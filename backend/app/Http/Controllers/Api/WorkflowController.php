@@ -45,6 +45,7 @@ class WorkflowController extends Controller
             'description' => ['nullable', 'string'],
             'status' => ['sometimes', 'string', 'in:draft,active,paused,archived'],
             'tags' => ['nullable', 'array'],
+            'max_concurrent' => ['nullable', 'integer', 'min:1', 'max:100'],
         ]);
 
         if ($validator->fails()) {
@@ -57,6 +58,7 @@ class WorkflowController extends Controller
             'description' => $request->description,
             'status' => $request->status ?? 'draft',
             'tags' => $request->tags,
+            'max_concurrent' => $request->max_concurrent,
         ]);
 
         return response()->json([
@@ -98,6 +100,7 @@ class WorkflowController extends Controller
             'description' => ['nullable', 'string'],
             'status' => ['sometimes', 'string', 'in:draft,active,paused,archived'],
             'tags' => ['nullable', 'array'],
+            'max_concurrent' => ['nullable', 'integer', 'min:1', 'max:100'],
             'rev' => ['sometimes', 'nullable', 'string', 'max:128'],
         ]);
 
@@ -115,7 +118,7 @@ class WorkflowController extends Controller
         }
 
         $workflow->update($request->only([
-            'name', 'description', 'status', 'tags',
+            'name', 'description', 'status', 'tags', 'max_concurrent',
         ]));
 
         $fresh = $workflow->fresh();
