@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\AnalyticsController;
 use App\Http\Controllers\Api\ApprovalController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ExecutionController;
@@ -8,6 +9,7 @@ use App\Http\Controllers\Api\QueueMonitorController;
 use App\Http\Controllers\Api\ScheduleController;
 use App\Http\Controllers\Api\StepConnectionController;
 use App\Http\Controllers\Api\StepController;
+use App\Http\Controllers\Api\TemplateController;
 use App\Http\Controllers\Api\WebhookController;
 use App\Http\Controllers\Api\WebhookTriggerController;
 use App\Http\Controllers\Api\WorkflowController;
@@ -41,6 +43,13 @@ Route::middleware(['auth:sanctum', SetCurrentWorkspace::class])->group(function 
     Route::get('/workflows/{workflow}/step-connections', [StepConnectionController::class, 'index']);
     Route::post('/workflows/{workflow}/step-connections', [StepConnectionController::class, 'store']);
     Route::delete('/workflows/{workflow}/step-connections/{stepConnection}', [StepConnectionController::class, 'destroy']);
+
+    // Templates
+    Route::get('/templates', [TemplateController::class, 'index']);
+    Route::post('/templates/{key}', [TemplateController::class, 'instantiate']);
+
+    // Analytics
+    Route::get('/analytics/summary', [AnalyticsController::class, 'summary']);
 
     // Executions
     Route::get('/workflows/{workflow}/executions', [ExecutionController::class, 'index']);

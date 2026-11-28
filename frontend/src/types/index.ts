@@ -153,3 +153,28 @@ export interface Webhook {
   created_at: string;
   updated_at: string;
 }
+
+export interface AnalyticsSummary {
+  window_days: number;
+  totals: {
+    workflows: number;
+    active_workflows: number;
+    executions: number;
+    succeeded: number;
+    failed: number;
+    running: number;
+    success_rate: number | null;
+    avg_duration_ms: number | null;
+    median_duration_ms: number | null;
+  };
+  by_status: Record<string, number>;
+  daily: { date: string; succeeded: number; failed: number; total: number }[];
+  workflows: {
+    id: number;
+    name: string;
+    executions: number;
+    succeeded: number;
+    success_rate: number | null;
+    avg_duration_ms: number | null;
+  }[];
+}

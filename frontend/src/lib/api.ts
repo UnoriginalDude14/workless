@@ -1,4 +1,4 @@
-import type { Workflow, Step, Execution, Integration, Webhook, JsonObject } from '@/types';
+import type { Workflow, Step, Execution, Integration, Webhook, JsonObject, AnalyticsSummary } from '@/types';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api';
 
@@ -89,7 +89,30 @@ export const stepsApi = {
     }),
 };
 
+// --- Templates ---
+export interface WorkflowTemplateSummary {
+  key: string;
+  name: string;
+  description: string;
+  category: string;
+  icon: string;
+  steps: number;
+}
+
+export const templatesApi = {
+  list: () => request<{ data: WorkflowTemplateSummary[] }>('/templates'),
+
+  instantiate: (key: string) =>
+    request<{ message: string; data: Workflow; rev: string }>(`/templates/${key}`, {
+      method: 'POST',
+    }),
+};
+
 // --- Executions ---
+export const analyticsApi = {
+  summary: (days = 14) => request<{ data: AnalyticsSummary }>(`/analytics/summary?days=${days}`),
+};
+
 export const executionsApi = {
   all: (params?: Record<string, string>) =>
     request<{ data: Execution[]; total: number; current_page: number; last_page: number }>(

@@ -1,44 +1,22 @@
 "use client";
 
+import { useState } from "react";
+import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
+import { Activity, CheckCircle2, Clock, XCircle } from "lucide-react";
 import {
-  Workflow,
-  PlayCircle,
-  CheckCircle2,
-  XCircle,
-  TrendingUp,
-} from "lucide-react";
-import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import {
-  BarChart,
   Bar,
+  BarChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
   XAxis,
   YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  Area,
-  AreaChart,
 } from "recharts";
+import { Card } from "@/components/ui/card";
+import { analyticsApi } from "@/lib/api";
 
-// Mock chart data since we don't have a real analytics endpoint
-const mockExecutionData = [
-  { day: "Lun", success: 12, failed: 2 },
-  { day: "Mar", success: 18, failed: 1 },
-  { day: "Mer", success: 15, failed: 3 },
-  { day: "Jeu", success: 22, failed: 0 },
-  { day: "Ven", success: 20, failed: 2 },
-  { day: "Sam", success: 8, failed: 1 },
-  { day: "Dim", success: 5, failed: 0 },
-];
-
-const mockWorkflowStats = [
-  { name: "Notifier Slack", executions: 45, success: 98 },
-  { name: "Email Bienvenue", executions: 120, success: 100 },
-  { name: "Backup DB", executions: 30, success: 97 },
-  { name: "Webhook Zapier", executions: 67, success: 99 },
-];
+const WINDOWS = [7, 14, 30];
 
 interface TooltipEntry {
   name?: string | number;
@@ -52,218 +30,217 @@ interface CustomTooltipProps {
   label?: string | number;
 }
 
-const CustomTooltip = ({ active, payload, label }: CustomTooltipProps) => {
-  if (active && payload && payload.length) {
-    return (
-      <div className="bg-zinc-900 border border-zinc-800 rounded-lg p-3 text-sm">
-        <p className="text-zinc-400 mb-1">{label}</p>
-        {payload.map((entry, idx: number) => (
-          <p key={idx} style={{ color: entry.color }}>
-            {entry.name}: {entry.value}
-          </p>
-        ))}
+function ChartTooltip({ active, payload, label }: CustomTooltipProps) {
+  if (!active || !payload?.length) return null;
+
+  return (
+    <div className="rounded-md border border-zinc-700 bg-zinc-900 p-3 text-sm">
+      <p className="mb-1 text-zinc-400">{label}</p>
+      {payload.map((entry, index) => (
+        <p key={index} style={{ color: entry.color }}>
+          {entry.name}: {entry.value}
+        </p>
+      ))}
+    </div>
+  );
+}
+
+function formatDuration(ms: number | null | undefined): string {
+  if (ms === null || ms === undefined) return "—";
+  if (ms < 1000) return `${Math.round(ms)} ms`;
+  if (ms < 60_000) return `${(ms / 1000).toFixed(1)} s`;
+  return `${Math.floor(ms / 60_000)} min ${Math.round((ms % 60_000) / 1000)} s`;
+}
+
+function StatCard({
+  label,
+  value,
+  detail,
+  icon: Icon,
+  tone,
+}: {
+  label: string;
+  value: string;
+  detail: string;
+  icon: typeof Activity;
+  tone: string;
+}) {
+  return (
+    <Card className="border-zinc-800 bg-zinc-900 p-4">
+      <div className="flex items-center gap-2">
+        <Icon className={`h-4 w-4 ${tone}`} />
+        <p className="text-xs uppercase tracking-wider text-zinc-500">{label}</p>
       </div>
-    );
-  }
-  return null;
-};
+      <p className="mt-3 text-3xl font-bold text-zinc-100">{value}</p>
+      <p className="mt-1 text-xs text-zinc-500">{detail}</p>
+    </Card>
+  );
+}
 
 export default function AnalyticsPage() {
-  // Use real API if available, otherwise show mock data
-  useQuery({
-    queryKey: ["executions-summary"],
-    queryFn: () => fetch("/api/executions").then((r) => r.json()),
-    retry: false,
+  const [days, setDays] = useState(14);
+
+  const { data, isLoading, isError } = useQuery({
+    queryKey: ["analytics", days],
+    queryFn: () => analyticsApi.summary(days),
   });
 
-  const statsCards = [
-    {
-      label: "Workflows actifs",
-      value: "—",
-      icon: Workflow,
-      color: "from-violet-600 to-indigo-600",
-      sub: "Total des workflows",
-    },
-    {
-      label: "Exécutions aujourd'hui",
-      value: "0",
-      icon: PlayCircle,
-      color: "from-emerald-600 to-teal-600",
-      sub: "Dernières 24h",
-    },
-    {
-      label: "Taux de succès",
-      value: "98%",
-      icon: CheckCircle2,
-      color: "from-green-600 to-emerald-600",
-      sub: "Moyenne 7 jours",
-    },
-    {
-      label: "Échecs",
-      value: "9",
-      icon: XCircle,
-      color: "from-red-600 to-rose-600",
-      sub: "Total ce mois",
-    },
-  ];
+  const summary = data?.data;
+  const totals = summary?.totals;
+
+  const chartData = (summary?.daily ?? []).map((point) => ({
+    day: new Date(`${point.date}T00:00:00`).toLocaleDateString("fr-FR", {
+      day: "2-digit",
+      month: "2-digit",
+    }),
+    Réussies: point.succeeded,
+    Échouées: point.failed,
+  }));
+
+  const hasData = (totals?.executions ?? 0) > 0;
 
   return (
     <div className="p-6 space-y-6">
-      {/* Header */}
-      <div>
-        <h1 className="text-2xl font-bold text-zinc-100">Analytics</h1>
-        <p className="text-sm text-zinc-500 mt-1">
-          Statistiques et performances
-        </p>
+      <div className="flex items-end justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-zinc-100">Analytics</h1>
+          <p className="mt-1 text-sm text-zinc-500">
+            Exécutions réelles du workspace sur {days} jours
+          </p>
+        </div>
+        <div className="flex gap-1">
+          {WINDOWS.map((value) => (
+            <button
+              key={value}
+              onClick={() => setDays(value)}
+              className={`rounded-md border px-2.5 py-1 text-xs ${
+                days === value
+                  ? "border-zinc-600 bg-zinc-800 text-zinc-100"
+                  : "border-zinc-800 text-zinc-500 hover:text-zinc-300"
+              }`}
+            >
+              {value} j
+            </button>
+          ))}
+        </div>
       </div>
 
-      {/* Stat cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        {statsCards.map((stat) => (
-          <Card
-            key={stat.label}
-            className="relative overflow-hidden border-zinc-800 bg-zinc-900 p-4"
-          >
-            <div
-              className={`absolute inset-0 bg-gradient-to-br ${stat.color} opacity-5`}
+      {isError && (
+        <Card className="border-rose-900 bg-rose-950/30 p-4 text-sm text-rose-300">
+          Impossible de charger les statistiques.
+        </Card>
+      )}
+
+      {isLoading || !summary || !totals ? (
+        <div className="p-10 text-center text-sm text-zinc-500">Chargement…</div>
+      ) : (
+        <>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+            <StatCard
+              label="Exécutions"
+              value={String(totals.executions)}
+              detail={`${totals.running} en cours`}
+              icon={Activity}
+              tone="text-violet-400"
             />
-            <div className="relative z-10">
-              <div className="flex items-center justify-between">
-                <stat.icon className="h-5 w-5 text-zinc-400" />
+            <StatCard
+              label="Taux de succès"
+              value={totals.success_rate === null ? "—" : `${totals.success_rate} %`}
+              detail={`${totals.succeeded} réussies`}
+              icon={CheckCircle2}
+              tone="text-emerald-400"
+            />
+            <StatCard
+              label="Durée moyenne"
+              value={formatDuration(totals.avg_duration_ms)}
+              detail={`médiane ${formatDuration(totals.median_duration_ms)}`}
+              icon={Clock}
+              tone="text-sky-400"
+            />
+            <StatCard
+              label="Échecs"
+              value={String(totals.failed)}
+              detail={`${totals.active_workflows}/${totals.workflows} workflows actifs`}
+              icon={XCircle}
+              tone="text-rose-400"
+            />
+          </div>
+
+          <Card className="border-zinc-800 bg-zinc-900 p-4">
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="text-sm font-medium text-zinc-300">Exécutions par jour</h2>
+              <div className="flex items-center gap-3 text-xs text-zinc-500">
+                <span className="flex items-center gap-1">
+                  <span className="h-2 w-2 rounded-sm bg-emerald-500" /> réussies
+                </span>
+                <span className="flex items-center gap-1">
+                  <span className="h-2 w-2 rounded-sm bg-rose-500" /> échouées
+                </span>
               </div>
-              <p className="text-3xl font-bold mt-3 text-zinc-100">
-                {stat.value}
-              </p>
-              <p className="text-sm text-zinc-500 mt-1">{stat.label}</p>
-              <p className="text-xs text-zinc-600 mt-0.5">{stat.sub}</p>
             </div>
+
+            {hasData ? (
+              <div className="h-64 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={chartData} barCategoryGap="20%">
+                    <CartesianGrid stroke="#27272a" vertical={false} />
+                    <XAxis dataKey="day" stroke="#71717a" fontSize={11} tickLine={false} />
+                    <YAxis stroke="#71717a" fontSize={11} tickLine={false} allowDecimals={false} />
+                    <Tooltip content={<ChartTooltip />} cursor={{ fill: "#27272a" }} />
+                    <Bar dataKey="Réussies" stackId="runs" fill="#10b981" radius={[2, 2, 0, 0]} />
+                    <Bar dataKey="Échouées" stackId="runs" fill="#f43f5e" radius={[2, 2, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            ) : (
+              <p className="py-16 text-center text-sm text-zinc-500">
+                Aucune exécution sur les {days} derniers jours.
+              </p>
+            )}
           </Card>
-        ))}
-      </div>
 
-      {/* Charts row */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Exécutions par jour */}
-        <Card className="border-zinc-800 bg-zinc-900 p-5">
-          <div className="flex items-center gap-2 mb-4">
-            <TrendingUp className="h-4 w-4 text-emerald-400" />
-            <h3 className="text-sm font-semibold text-zinc-100">
-              Exécutions par jour
-            </h3>
-          </div>
-          <div className="h-64">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={mockExecutionData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#27272a" />
-                <XAxis
-                  dataKey="day"
-                  stroke="#52525b"
-                  tick={{ fill: "#a1a1aa", fontSize: 12 }}
-                />
-                <YAxis stroke="#52525b" tick={{ fill: "#a1a1aa", fontSize: 12 }} />
-                <Tooltip content={<CustomTooltip />} />
-                <Bar dataKey="success" name="Succès" fill="#22c55e" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="failed" name="Échecs" fill="#ef4444" radius={[4, 4, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </Card>
-
-        {/* Taux de succès */}
-        <Card className="border-zinc-800 bg-zinc-900 p-5">
-          <div className="flex items-center gap-2 mb-4">
-            <CheckCircle2 className="h-4 w-4 text-emerald-400" />
-            <h3 className="text-sm font-semibold text-zinc-100">
-              Taux de succès par workflow
-            </h3>
-          </div>
-          <div className="h-64">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={mockWorkflowStats}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#27272a" />
-                <XAxis
-                  dataKey="name"
-                  stroke="#52525b"
-                  tick={{ fill: "#a1a1aa", fontSize: 11 }}
-                  angle={-20}
-                  textAnchor="end"
-                  height={60}
-                />
-                <YAxis
-                  stroke="#52525b"
-                  tick={{ fill: "#a1a1aa", fontSize: 12 }}
-                  domain={[90, 100]}
-                  tickFormatter={(v) => `${v}%`}
-                />
-                <Tooltip content={<CustomTooltip />} />
-                <Area
-                  type="monotone"
-                  dataKey="success"
-                  name="Taux de succès %"
-                  stroke="#22c55e"
-                  fill="#22c55e"
-                  fillOpacity={0.1}
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
-        </Card>
-      </div>
-
-      {/* Workflow performance table */}
-      <Card className="border-zinc-800 bg-zinc-900">
-        <div className="p-5 border-b border-zinc-800">
-          <h3 className="text-sm font-semibold text-zinc-100">
-            Performance par workflow
-          </h3>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-zinc-800 text-zinc-500 text-xs uppercase tracking-wider">
-                <th className="text-left px-5 py-3 font-medium">Workflow</th>
-                <th className="text-left px-5 py-3 font-medium">Exécutions</th>
-                <th className="text-left px-5 py-3 font-medium">Succès</th>
-                <th className="text-left px-5 py-3 font-medium">Statut</th>
-              </tr>
-            </thead>
-            <tbody>
-              {mockWorkflowStats.map((wf) => (
-                <tr
-                  key={wf.name}
-                  className="border-b border-zinc-800/50 hover:bg-zinc-800/30"
-                >
-                  <td className="px-5 py-3 text-zinc-200">{wf.name}</td>
-                  <td className="px-5 py-3 text-zinc-400">{wf.executions}</td>
-                  <td className="px-5 py-3">
-                    <div className="flex items-center gap-2">
-                      <div className="flex-1 max-w-[100px] h-1.5 bg-zinc-800 rounded-full overflow-hidden">
-                        <div
-                          className="h-full rounded-full bg-emerald-500"
-                          style={{ width: `${wf.success}%` }}
-                        />
-                      </div>
-                      <span className="text-xs text-zinc-400">{wf.success}%</span>
-                    </div>
-                  </td>
-                  <td className="px-5 py-3">
-                    <Badge
-                      variant="outline"
-                      className={`text-xs ${
-                        wf.success >= 99
-                          ? "bg-emerald-900/30 text-emerald-400 border-emerald-800"
-                          : "bg-amber-900/30 text-amber-400 border-amber-800"
-                      }`}
-                    >
-                      {wf.success >= 99 ? "Excellent" : "Bon"}
-                    </Badge>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </Card>
+          <Card className="border-zinc-800 bg-zinc-900">
+            <div className="border-b border-zinc-800 px-4 py-3">
+              <h2 className="text-sm font-medium text-zinc-300">Workflows les plus exécutés</h2>
+            </div>
+            {summary.workflows.length === 0 ? (
+              <p className="p-6 text-sm text-zinc-500">Pas encore de données.</p>
+            ) : (
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-left text-xs uppercase tracking-wider text-zinc-500">
+                    <th className="px-4 py-2">Workflow</th>
+                    <th className="px-4 py-2">Exécutions</th>
+                    <th className="px-4 py-2">Succès</th>
+                    <th className="px-4 py-2">Durée moyenne</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {summary.workflows.map((workflow) => (
+                    <tr key={workflow.id} className="border-t border-zinc-800/60">
+                      <td className="px-4 py-2">
+                        <Link
+                          href={`/dashboard/workflows/${workflow.id}`}
+                          className="text-zinc-200 hover:text-violet-300"
+                        >
+                          {workflow.name}
+                        </Link>
+                      </td>
+                      <td className="px-4 py-2 text-zinc-400">{workflow.executions}</td>
+                      <td className="px-4 py-2 text-zinc-400">
+                        {workflow.success_rate === null ? "—" : `${workflow.success_rate} %`}
+                      </td>
+                      <td className="px-4 py-2 text-zinc-400">
+                        {formatDuration(workflow.avg_duration_ms)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </Card>
+        </>
+      )}
     </div>
   );
 }
