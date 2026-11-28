@@ -1,70 +1,178 @@
-# workless
+# Workless
 
-**Open-source, self-hosted workflow engine.**  
-Build, execute, and monitor complex automations — visual DAG builder, webhooks, scheduling, code blocks. A self-hosted alternative to Zapier / Make.com / n8n.
+[![CI](https://github.com/iruzen-dono/workless/actions/workflows/ci.yml/badge.svg)](https://github.com/iruzen-dono/workless/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
+[![PHP](https://img.shields.io/badge/php-8.3-777bb4.svg)](https://www.php.net/)
+[![Next.js](https://img.shields.io/badge/Next.js-16-black.svg)](https://nextjs.org/)
+
+**A self-hosted workflow engine that records every step — not just the last one.**
+
+Most automation tools tell you a run failed. Workless tells you *which* step,
+with which input, on which attempt, and then lets you retry from that step
+instead of replaying the whole workflow and re-sending the emails that already
+went out.
+
+Built as a real engine first: a DAG dispatcher with per-step retry, error
+branches, concurrency caps, signed webhooks and an HTTP API of 50 routes. The
+visual builder and dashboard are a Next.js app on top of that API.
 
 ---
 
-## 🚀 Features
+## Status
 
-- **Visual DAG builder** — Drag & drop workflow canvas powered by React Flow
-- **Triggers** — Webhooks (replay-safe with `Idempotency-Key`), schedules (cron), manual, and event-based
-- **Actions** — HTTP requests, AI/LLM calls (OpenAI-compatible, Anthropic, local Ollama), Discord/Slack/Telegram/email, read-only SQL, sub-workflows, file writes, code blocks, conditionals, delays, loops
-- **Scheduling** — cron expressions checked every minute by `schedule:check` (no external scheduler)
-- **Signed webhooks** — `X-Workless-Signature` (HMAC-SHA256) per trigger, secret encrypted at rest
-- **Concurrency limits** — per-workflow `max_concurrent`; excess runs are requeued, never run in parallel
-- **Retention** — nightly purge of finished executions older than `WORKLESS_RETENTION_DAYS`
-- **Concurrency-safe saves** — every write carries a graph `rev`; a stale tab gets a 409 instead of overwriting
-- **8 starter templates** — webhook→Slack, AI triage, SQL digest, approval→publish; instantiate into any workspace
-- **Real analytics** — success rate, duration median, per-day series and top workflows computed from actual executions
-- **Execution history** — every run with status, duration and error, plus retry that resumes at the failed step
-- **Real-time monitoring** — Live execution logs via Laravel Reverb (WebSocket)
-- **Multi-tenant** — Workspaces, teams, and role-based access
-- **Plugin architecture** — Extend with custom step types and integrations
-- **Self-hosted** — One-command deploy with Docker Compose
+Everything below is covered by the test suite, not by a mock-up.
 
-## 🛠️ Tech Stack
+| Area | State | Evidence |
+|---|---|---|
+| Execution engine (DAG, retry, error port, approvals) | working | `backend/tests/Feature` — 152 tests, 672 assertions |
+| Steps | 17 registered types (16 runners + the `email_send` alias) plus 2 trigger types, never executed | `StepRunnerService::types()` |
+| Templates | 8 starter workflows, integrity-checked (no cycle, no orphan, known types) | `TemplateTest` |
+| Analytics | computed from real executions (success rate, median duration, per-day series) | `AnalyticsTest` |
+| Webhooks | HMAC signature + `Idempotency-Key`, replay-safe | `WebhookTest` |
+| Web client | **work in progress**: the Next.js app renders the dashboard and builder but does not send the API token yet | see *Known limitations* |
 
-| Layer | Technology |
-|-------|-----------|
-| **Backend** | Laravel 13, PostgreSQL 16, Redis 7 |
-| **Frontend** | Next.js 16 (App Router), TypeScript, Tailwind CSS 4 |
-| **Canvas** | React Flow (xyflow) — drag & drop DAG builder |
-| **Real-time** | Laravel Reverb (WebSockets) |
-| **Sandbox** | Docker — isolated code execution per step |
-| **Auth** | Laravel Sanctum (API tokens + session) |
-| **Infra** | Docker Compose, Nginx, MinIO (optional) |
+## Known limitations
 
-## ⚡ Quick Start
+Stated up front so nobody discovers them at 2am:
+
+- **The web client is not authenticated yet.** `frontend/src/lib/api.ts` sends no
+  `Authorization` header, so the UI cannot drive a protected API. The backend is
+  the usable surface today; wiring Sanctum into the client is tracked in
+  [#2](https://github.com/iruzen-dono/workless/issues/2).
+- **No WebSocket stream.** The builder polls the execution endpoint; there is no
+  Reverb/Echo channel in this repository.
+- **The code step is a Node VM, not a container.** User JavaScript runs in
+  `node:vm` with a timeout, not in a Docker sandbox.
+- **Docker Compose files are provided but not exercised by CI.** No image is
+  built on every push; the local path below is the one that is tested.
+
+## Quick start (local, tested)
+
+Requires PHP 8.3, Composer, Node 20+, and a database (PostgreSQL for real use;
+SQLite is enough to try it).
 
 ```bash
-# Clone
 git clone https://github.com/iruzen-dono/workless.git
-cd workless
-
-# Start everything
-docker compose up -d
-
-# Open the builder
-open http://localhost:3000
+cd workless/backend
+composer install
+cp .env.example .env
+php artisan key:generate
+php artisan migrate
+php artisan serve --port=8000
 ```
 
-> 📖 **Full documentation → [`WORKLESS.md`](./WORKLESS.md)**
->
-> Contains: architecture, data model, API reference, deployment guide, and integration patterns.
+```bash
+cd ../frontend
+npm install
+npm run dev            # http://localhost:3000
+```
 
-## 📦 What's Included
+Then create an account, a workflow and run it over HTTP — the transcript in
+[`docs/api.md`](./docs/api.md) is a real session against this exact setup:
 
-| Path | Description |
-|------|-------------|
-| [`WORKLESS.md`](./WORKLESS.md) | Full architecture & implementation guide |
-| [`WORKLESS_RESEARCH.md`](./WORKLESS_RESEARCH.md) | Market research & competitive analysis |
-| [`AGENTS.md`](./AGENTS.md) | Context file for AI coding agents |
-| [`backend/`](./backend) | Laravel 13 API + queue workers |
-| [`frontend/`](./frontend) | Next.js 16 app + React Flow canvas |
-| [`docker-compose.yml`](./docker-compose.yml) | One-command infrastructure |
-| [`Makefile`](./Makefile) | Dev shortcuts |
+```bash
+curl -s -X POST localhost:8000/api/auth/register \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"Demo","email":"demo@workless.test","password":"Password123!","password_confirmation":"Password123!","workspace_name":"Demo"}'
 
-## 📄 License
+# 201 {"message":"Registration successful.","data":{"token":"1|...","workspace":{"slug":"demo-fpf3"}}}
+```
 
-MIT
+Queue: set `QUEUE_CONNECTION=redis` and run `php artisan queue:work` in a second
+terminal (or `sync` for a single-process test). The scheduler needs
+`php artisan schedule:work` — cron schedules are evaluated by `schedule:check`
+every minute, with no external dependency.
+
+### Docker Compose
+
+`docker-compose.yml` describes PostgreSQL, Redis, php-fpm behind nginx, a queue
+worker, the scheduler and the frontend. Provide an `APP_KEY` in `.env`
+(`php artisan key:generate --show`) and run `docker compose up -d`. These files
+are reviewed but not built in CI yet — treat them as a starting point, not a
+guarantee.
+
+## What it does
+
+| Capability | Detail |
+|---|---|
+| **DAG execution** | Steps run when their `success` predecessors are done; a step can also be wired on the `error` port |
+| **Retry that resumes** | `POST /executions/{id}/retry` restarts at the failed step with the input it had (`_resume_from_step_id`); upstream is not replayed |
+| **Per-step retry** | `retry_on_fail`, `max_tries` (1–5), fixed or exponential backoff, `attempt_number` persisted |
+| **Error provenance** | `on_error`: stop / continue / continue on the error port, with `step_id`, `attempts` and the message carried to the handler |
+| **Optimistic concurrency** | Every write carries a graph `rev` (sha256 of workflow + steps + connections); a stale tab gets `409` instead of overwriting |
+| **Concurrency cap** | `max_concurrent` per workflow; excess runs are released back to the queue, never run in parallel |
+| **Signed webhooks** | `X-Workless-Signature: sha256=…` per trigger, secret encrypted at rest |
+| **Approvals** | A run pauses, waits for a human decision, then resumes or fails with the reason |
+| **Retention** | `workless:purge-executions` removes finished runs older than `WORKLESS_RETENTION_DAYS` |
+| **Multi-tenant** | Workspaces, teams and roles; every query is scoped to the caller's workspace |
+
+## Steps
+
+| Type | What it does |
+|---|---|
+| `webhook`, `schedule` | Triggers — entry points of the graph, never executed as actions |
+| `http_request` | Any HTTP call; URL, headers and body accept `{{field}}` |
+| `ai` | OpenAI-compatible, Anthropic or local Ollama; per-step key or `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` |
+| `condition` | 14 operators (`equals`, `contains`, `gte`, `in_array`, `is_empty`, …) |
+| `transform` | `json_path`, `concat`, `format`, `upper`, `lower` |
+| `loop` | Bounded iteration with an optional exit condition |
+| `approval` | Human in the loop |
+| `database_query` | Single `SELECT`/`WITH` statement, DML and stacked queries refused before reaching the DB, 1000-row cap |
+| `sub_workflow` | Run another workflow, with a recursion guard (`_workflow_depth`) |
+| `file_upload` | Write to a configured disk, no path traversal |
+| `code` | JavaScript in a `node:vm` sandbox with a timeout |
+| `email`, `slack_message`, `discord_message`, `telegram_message` | Delivery. Slack/Discord use incoming webhooks — no OAuth, no API key |
+| `delay`, `error_handler` | Pacing and failure handling |
+
+Templating `{{path.to.field}}` / `{{input}}` works in HTTP calls, email fields,
+condition values, loop conditions, AI prompts, messages, SQL bindings and
+sub-workflow inputs.
+
+## Templates
+
+`POST /api/templates/{key}` copies a starter workflow into your workspace:
+
+`slack-notify` · `ai-triage` · `daily-report` · `http-health-check` ·
+`ai-email-summary` · `sql-digest` · `approval-publish` · `loop-batch`
+
+## API
+
+50 routes under `/api`, Sanctum-protected except `/auth/*` and `/webhook/{token}`.
+Full list: `cd backend && php artisan route:list --path=api`.
+
+```
+GET    /analytics/summary?days=14
+GET    /executions                     GET /executions/{id}
+POST   /executions/{id}/retry          POST /executions/{id}/cancel
+GET    /templates                      POST /templates/{key}
+POST   /workflows/{id}/execute         GET /workflows/{id}/export
+POST   /workflows/{id}/steps           POST /workflows/{id}/step-connections
+GET    /approvals/pending              POST /approvals/{id}/respond
+GET    /queue/stats                    GET /queue/failed
+```
+
+A real run, trimmed (`docs/api.md` has the full session):
+
+```
+POST /workflows/2/execute   → 201 {"data":{"status":"pending","id":1}}
+GET  /executions/1          → status: completed | duration_ms: 706
+                              Dire bonjour | completed | {"result":"hello from workless"}
+```
+
+## Documentation
+
+| File | Content |
+|---|---|
+| [`docs/architecture.md`](./docs/architecture.md) | Engine internals: dispatch loop, states, revision, retry, error port |
+| [`docs/api.md`](./docs/api.md) | Verified API session, endpoint by endpoint |
+| [`WORKLESS.md`](./WORKLESS.md) | The full specification: data model, step catalogue, roadmap |
+| [`AGENTS.md`](./AGENTS.md) | Context file for coding agents working on this repo |
+
+## Contributing
+
+Bug reports with a failing test are the most useful thing you can send. See
+[`CONTRIBUTING.md`](./CONTRIBUTING.md) and [`SECURITY.md`](./SECURITY.md).
+
+## License
+
+MIT — see [`LICENSE`](./LICENSE).

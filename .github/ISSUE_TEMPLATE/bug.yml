@@ -1,0 +1,59 @@
+name: Bug report
+description: Something in the engine or the API does not behave as documented
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks. A bug that comes with the request, the response and the execution
+        id is fixed much faster than one that does not.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: The actual behaviour, with the request and the response if it came from the API.
+      placeholder: |
+        POST /api/workflows/12/step-connections
+        -> 500
+        {"message": "..."}
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Engine (dispatch, retry, error port, approvals)
+        - API
+        - Web client (builder, dashboard)
+        - Templates
+        - Documentation
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Commit or version
+      description: Output of `git rev-parse --short HEAD`
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: How to reproduce
+      description: Steps, curl commands or a failing test. A test is the best report.
+      render: shell
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched existing issues
+          required: true
+        - label: This is not a security issue (those go to SECURITY.md)
+          required: true

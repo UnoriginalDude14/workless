@@ -1,0 +1,143 @@
+# API
+
+All routes are under `/api`. Everything except `POST /auth/register`,
+`POST /auth/login` and `POST /webhook/{token}` requires a Sanctum bearer token.
+
+Full list, generated from the app itself:
+
+```bash
+cd backend && php artisan route:list --path=api      # 50 routes
+```
+
+## A real session
+
+The transcript below was recorded against a local instance (SQLite,
+`QUEUE_CONNECTION=sync`, `php artisan serve --port=8123`). Values are trimmed;
+the token is a real one from that throwaway database.
+
+### Register — creates the user, its workspace and its team
+
+```bash
+curl -s -X POST localhost:8123/api/auth/register \
+  -H 'Content-Type: application/json' -H 'Accept: application/json' \
+  -d '{"name":"Demo","email":"demo@workless.test","password":"Password123!","password_confirmation":"Password123!","workspace_name":"Demo workspace"}'
+```
+
+```json
+{"message":"Registration successful.","data":{
+  "user":{"name":"Demo","email":"demo@workless.test","id":1},
+  "token":"1|BNEpIcnOGyrZlcgLj8ua2IdqbI5Mb3b9qQXnGGPw10576695",
+  "workspace":{"name":"Demo workspace","slug":"demo-workspace-fpf3","id":1}}}
+```
+
+```bash
+TOKEN=1|BNEpIcnOGyrZlcgLj8ua2IdqbI5Mb3b9qQXnGGPw10576695
+```
+
+### Templates
+
+```bash
+curl -s localhost:8123/api/templates -H "Authorization: Bearer $TOKEN" -H 'Accept: application/json'
+```
+
+```
+8 templates
+- slack-notify       | Webhook → Slack                          | 2 steps
+- ai-triage          | Triage IA → Discord                      | 3 steps
+- daily-report       | Rapport quotidien par email              | 3 steps
+- http-health-check  | Sonde HTTP → alerte                      | 4 steps
+- ai-email-summary   | Résumé IA → email                        | 3 steps
+- sql-digest         | Digest SQL quotidien                     | 4 steps
+- approval-publish   | Brouillon IA → validation → publication   | 5 steps
+- loop-batch         | Lot de lignes → API                      | 5 steps
+```
+
+```bash
+curl -s -X POST localhost:8123/api/templates/ai-triage -H "Authorization: Bearer $TOKEN"
+# 201 {"message":"Workflow created from template.","data":{"id":1,"name":"Triage IA → Discord",...},
+#      "rev":"656ce63ff3b68a7c5b1a4cc950e2585e44c3dbe2ea1c21b98d43503d48e0d9fd"}
+```
+
+### Build a two-step workflow by hand
+
+```bash
+curl -s -X POST localhost:8123/api/workflows -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  --data-raw '{"name":"Smoke: hello","description":"Deux etapes, aucune dependance externe","status":"active"}'
+# 201 {"data":{"id":2,"name":"Smoke: hello","status":"active",...}}
+```
+
+```bash
+# a schedule trigger (never executed) and a transform step
+curl -s -X POST localhost:8123/api/workflows/2/steps -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  --data-raw '{"step_type":"schedule","label":"Chaque matin","position_x":0,"position_y":100,"config":{}}'
+# 201 {"data":{"id":4,...}}
+
+curl -s -X POST localhost:8123/api/workflows/2/steps -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  --data-raw '{"step_type":"transform","label":"Dire bonjour","position_x":260,"position_y":100,"config":{"operation":"format","template":"hello from workless"}}'
+# 201 {"data":{"id":5,...}}
+
+curl -s -X POST localhost:8123/api/workflows/2/step-connections -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  --data-raw '{"source_step_id":4,"target_step_id":5}'
+# 201 {"message":"Connection created.","data":{"type":"success","source_step_id":4,"target_step_id":5}}
+```
+
+### Run it
+
+```bash
+curl -s -X POST localhost:8123/api/workflows/2/execute -H "Authorization: Bearer $TOKEN"
+# 201 {"message":"Execution created.","data":{"workflow_id":2,"status":"pending","id":1}}
+
+curl -s localhost:8123/api/executions/1 -H "Authorization: Bearer $TOKEN"
+```
+
+```
+status: completed | duration_ms: 706
+ - Dire bonjour | completed | {"success": true, "result": "hello from workless", "operation": "format", "attempts": 1}
+```
+
+Only one step result: the `schedule` node was used as an entry point and never
+executed. That is the documented behaviour, and it is asserted in
+`TemplateTest::test_a_schedule_trigger_does_not_execute_as_a_step`.
+
+### Numbers
+
+```bash
+curl -s 'localhost:8123/api/analytics/summary?days=7' -H "Authorization: Bearer $TOKEN"
+```
+
+```json
+{"data":{"window_days":7,"totals":{
+  "workflows":1,"active_workflows":0,"executions":0,
+  "succeeded":0,"failed":0,"running":0,
+  "success_rate":null,"avg_duration_ms":null,"median_duration_ms":null}}}
+```
+
+Zeroes here were read *before* the run above; after it, `executions` is 1 and
+`success_rate` is `100`. The point of the endpoint is that it never invents a
+number: with no data it returns `null`, not `0 %`.
+
+### Refusals worth knowing
+
+```bash
+curl -s localhost:8123/api/workflows        # no token, no Accept header
+# 401 {"message":"Unauthenticated."}
+
+# an edge that would close a loop
+# 422 {"message":"This connection would create a cycle."}
+# the same edge twice
+# 409 {"message":"This connection already exists."}
+# a stale graph revision on write
+# 409 {"message":"This workflow changed since you loaded it. Reload before saving.","rev":"<current rev>"}
+# retrying a run that is still going
+# 422 {"message":"Only finished executions can be retried."}
+```
+
+## Conventions
+
+- Errors are JSON on any `/api/*` path, whatever the `Accept` header.
+- Lists are paginated: `{"data":[…],"current_page":1,"last_page":1,"total":n}`.
+- A workflow read returns `rev`; send it back on writes you want to guard.

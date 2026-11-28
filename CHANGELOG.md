@@ -1,0 +1,64 @@
+# Changelog
+
+The repository has no tagged releases yet, so entries are grouped by the day they
+landed on `main`. Newest first.
+
+## 2026-11-28
+
+### Fixed
+- The builder never persisted topology: a step added on the canvas carried a
+  client id (`node_<ts>_<rand>`) that was sent to `/steps/NaN`, and
+  `step_connections` was never written. Saving is now a reconcile (create,
+  update, delete, then diff connections with id translation).
+- A `schedule` step was executed like an action, so every scheduled workflow
+  failed on step 1 with `No runner registered for step type: schedule`. Trigger
+  types are now one constant used for entry resolution and dependency checks.
+- Messaging, SQL, sub-workflow and file steps had no node type in the builder,
+  so a template using them rendered an invisible node.
+- The Analytics page was hardcoded sample data on gradients; it now reads real
+  aggregates. `GET /analytics/summary` computes counts, success rate, average and
+  median duration, a zero-filled daily series and the top workflows.
+- Unauthenticated API calls without an `Accept` header returned 500
+  (`Route [login] not defined`) instead of 401 JSON.
+- `next.config.ts` now emits `output: "standalone"`, which the frontend image
+  copies — without it the image build could not succeed.
+- The code step no longer hardcodes a Windows Node path; `WORKLESS_NODE_PATH`
+  defaults to `node` on `PATH`.
+
+### Added
+- Eight starter templates with a catalog-integrity test (no cycle, no orphan
+  step, no unknown type, instantiable).
+- Connections accept and persist `type` (`success` / `error`); a duplicate edge
+  is a 409 and an edge closing a cycle is a 422.
+- `docs/architecture.md`, `docs/api.md` (a recorded session), `CONTRIBUTING.md`,
+  `SECURITY.md`, issue and PR templates, `.gitattributes`, `.editorconfig`.
+
+### Removed
+- Four ad-hoc scripts (`scripts/e2e_test.py`, `test_auth.sh`, `test_code_runner.py`,
+  `test_e2e.sh`) that targeted a deleted local setup and duplicated the suite.
+- `WORKLESS_RESEARCH.md` — a dated market note with unverified competitor claims;
+  the maintained study lives in the author's vault.
+
+## 2026-11-27
+
+### Added
+- Optimistic concurrency: `rev` on workflow reads, `409` on stale writes.
+- Per-workflow `max_concurrent`, execution retention command.
+- HMAC-signed webhooks and replay-safe `Idempotency-Key` deliveries.
+- AI step that actually runs (OpenAI-compatible, Anthropic, Ollama), with a test
+  proving the chain job → runner → persisted result.
+- Discord, Slack and Telegram runners; read-only SQL, sub-workflow and file steps.
+- Approval lifecycle tests (pause, approve, reject, double answer).
+- Execution history with retry that resumes at the failed step, plus the detail
+  page with the step timeline.
+
+### Fixed
+- Integration credentials were encrypted but never decrypted, so they were
+  unusable.
+- Scheduler was never registered; `schedule:check` now runs every minute.
+
+## 2026-07-09 → 2026-07-16
+
+### Added
+- Initial Laravel + Next.js application, DAG engine, queue integration and the
+  first README.

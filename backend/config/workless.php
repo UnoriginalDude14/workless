@@ -10,8 +10,9 @@ return [
     | JavaScript in a sandboxed VM environment.
     |
     */
-    // Full absolute path to Node.js — avoids Windows PATH resolution issues
-    'node_path' => env('WORKLESS_NODE_PATH', 'C:\\Program Files\\nodejs\\node.exe'),
+    // Node.js binary. Defaults to `node` on PATH so the container and any
+    // Linux/macOS host work; set WORKLESS_NODE_PATH for a pinned absolute path.
+    'node_path' => env('WORKLESS_NODE_PATH', 'node'),
 
     /*
     |--------------------------------------------------------------------------

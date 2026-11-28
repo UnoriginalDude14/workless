@@ -1,0 +1,100 @@
+# Architecture
+
+Workless is two deployables: a Laravel API that owns the graph and executes it,
+and a Next.js client that edits the graph and reads executions. Nothing in the
+client is required for a run to happen.
+
+```
+client (Next.js)  ──HTTP──▶  Laravel API  ──▶  DispatcherJob (queue)
+                                   │                  │
+                                   ▼                  ▼
+                              PostgreSQL          StepRunner
+                              (graph, runs)      (one runner per type)
+```
+
+## The graph
+
+`workflows` own `steps` and `step_connections`. A connection has a `type`:
+
+- `success` — the target becomes ready when the source succeeds;
+- `error` — the target becomes ready when the source fails and its `on_error`
+  mode is `continue_error_output`.
+
+Triggers (`webhook`, `schedule`) are nodes too, but they are **never executed**:
+`DispatcherJob::TRIGGER_TYPES` are skipped when the run computes its entry
+points, and their `success` targets become the starting steps. A graph whose only
+entry point is a trigger therefore starts on the step right after it — that is
+why a cron workflow does not need a runner for its `schedule` node.
+
+A production constraint: the API refuses an edge that would close a cycle (422)
+and a duplicate edge (409). Without that, the dispatcher would keep re-queueing
+the same steps forever.
+
+## The dispatch loop
+
+`DispatcherJob` runs one execution:
+
+1. Load the workflow graph (steps + connections) into memory.
+2. Compute in-degrees over `success` edges, ignoring trigger predecessors.
+3. Seed the queue with the steps of degree zero; if a `_resume_from_step_id`
+   input is present, the queue is seeded with that single step instead and every
+   other step is marked `executed`.
+4. Pop a step, check that all of its non-trigger `success` predecessors have
+   run; if not, push it back and take the next one.
+5. Run the step through `StepRunnerService`, persist an `execution_step_results`
+   row (`status`, `input_data`, `output_data`, `started_at`, `completed_at`,
+   `attempt_number`, `error_message`), then enqueue its targets.
+6. Finish with `completed`, `failed`, `completed_with_errors` (when a step failed
+   but the run continued), `paused` (approval) or `cancelled`.
+
+Per-workflow concurrency is enforced before the loop: when
+`executions (running for that workflow) >= max_concurrent`, the job releases
+itself with `release(15)` and the execution stays `pending`.
+
+## Failure handling
+
+Three independent knobs, and they compose:
+
+| Knob | Where | Effect |
+|---|---|---|
+| `retry_on_fail`, `max_tries`, `wait_between_tries`, backoff | step config | retries the step itself, `attempt_number` incremented |
+| `on_error` = `stop` / `continue` / `continue_error_output` | step config | stops the run, continues and marks `completed_with_errors`, or routes to the `error` port |
+| `POST /executions/{id}/retry` | API | new execution that resumes at the failed step with its input; upstream steps are not replayed |
+
+The error payload carries its provenance (`step_id`, `step_type`, `attempts`,
+message) so an `error_handler` step receives an error it can describe, not a
+bare string.
+
+## Optimistic concurrency
+
+`GET /workflows/{id}` returns `data.rev`, a sha256 over the workflow row, its
+steps ordered by id and its connections. Every write (`PUT /workflows/{id}`,
+step create/update/delete) accepts `rev`; on mismatch the API answers `409` with
+the current revision. The builder chains the `rev` returned by each write, so two
+open tabs cannot silently overwrite each other.
+
+The save in the builder is a *reconcile*: create the steps that only exist on the
+canvas (their client ids look like `node_<ts>_<rand>`), update the ones that
+already exist, delete the ones removed, then diff the connection set. This is why
+a newly drawn arrow is persisted with the real step id from the create pass.
+
+## Storage
+
+| Table | Role |
+|---|---|
+| `workflows`, `steps`, `step_connections` | the graph |
+| `workflow_versions` | snapshot written on deploy |
+| `executions`, `execution_step_results`, `execution_logs` | what happened |
+| `webhook_triggers` | token + HMAC secret (encrypted at rest) |
+| `schedules` | cron rows evaluated by `schedule:check` every minute |
+| `approval_requests` | human-in-the-loop pauses |
+| `integrations` | credentials, encrypted with `APP_KEY`, never returned in plaintext |
+
+## Summary statistics
+
+`GET /analytics/summary?days=N` aggregates the executions of the caller's
+workspace over a rolling window: counts by status, success rate (succeeded /
+finished), average and median duration, a zero-filled per-day series, and the six
+most executed workflows with their own success rate. Day bucketing is portable
+(`strftime` on SQLite, `to_char` on PostgreSQL) so the same query runs in tests
+and in production.

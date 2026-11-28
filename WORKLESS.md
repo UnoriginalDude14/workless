@@ -12,11 +12,13 @@ Workless est un moteur de workflow open-source, auto-hébergé, qui permet à n'
 |-------------|-------|
 | **Laravel 13** | API REST, Jobs, Scheduling, Auth |
 | **PostgreSQL 16** | Données principales |
-| **Redis** | Queue driver + cache + WebSocket broadcasting |
-| **Laravel Reverb** | WebSocket temps réel (logs d'exécution) |
+| **Redis** | Queue driver + cache |
 | **Laravel Sanctum** | Auth + API tokens |
-| **Laravel Pennant** | Feature flags pour le multi-tenant |
-| **Docker** | Exécution sandboxée des steps code custom |
+| **Node.js (`node:vm`)** | Exécution des steps `code` (VM avec timeout, **pas** de conteneur) |
+
+Installé mais **non branché** : `laravel/reverb` est une dépendance de `composer.json`
+(aucun `config/broadcasting.php`, aucun canal, aucun client Echo) ; le builder
+interroge l'API en polling. Ne pas documenter de temps réel tant que ce n'est pas câblé.
 
 ### Frontend — Next.js 16
 | Technologie | Usage |
@@ -35,8 +37,7 @@ Workless est un moteur de workflow open-source, auto-hébergé, qui permet à n'
 | **Docker Compose** | Déploiement one-command |
 | **PostgreSQL 16** | Base de données |
 | **Redis 7** | Queue + cache |
-| **Nginx** | Reverse proxy (production) |
-| **MinIO** | Stockage fichiers (optionnel) |
+| **Nginx** | Point d'entrée HTTP devant php-fpm (`nginx.conf`) |
 
 ---
 
