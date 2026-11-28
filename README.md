@@ -16,6 +16,8 @@ Built as a real engine first: a DAG dispatcher with per-step retry, error
 branches, concurrency caps, signed webhooks and an HTTP API of 50 routes. The
 visual builder and dashboard are a Next.js app on top of that API.
 
+![Workless engine: client, Laravel API, queue, dispatcher, step runners, PostgreSQL](./docs/engine.svg)
+
 ---
 
 ## Status
