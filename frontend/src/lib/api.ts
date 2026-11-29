@@ -8,6 +8,7 @@ import type {
   JsonObject,
   AnalyticsSummary,
 } from '@/types';
+import { authHeader, clearToken } from './auth';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api';
 
@@ -19,20 +20,63 @@ export class ApiError extends Error {
 }
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
+  // The bearer header is attached by authHeader() below.
+
   const res = await fetch(`${API_BASE}${path}`, {
+    ...options,
     headers: {
       'Content-Type': 'application/json',
       'Accept': 'application/json',
+      ...authHeader(),
       ...options?.headers,
     },
-    ...options,
   });
+
+  // A revoked or expired token must not leave the user staring at empty pages.
+  // The login call itself is exempt: it answers 401 for bad credentials.
+  if (res.status === 401 && !path.startsWith('/auth/login')) {
+    clearToken();
+    if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
+      window.location.assign('/login');
+    }
+  }
+
   if (!res.ok) {
     const err = await res.json().catch(() => ({ message: res.statusText }));
     throw new ApiError(err.message || `API Error: ${res.status}`, res.status);
   }
+
+  if (res.status === 204) {
+    return undefined as T;
+  }
+
   return res.json();
 }
+
+// --- Auth ---
+export interface AuthUser {
+  id: number;
+  name: string;
+  email: string;
+}
+
+export const authApi = {
+  login: (email: string, password: string) =>
+    request<{ message: string; data: { user: AuthUser; token: string } }>('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ email, password }),
+    }),
+
+  register: (data: { name: string; email: string; password: string; workspace_name?: string }) =>
+    request<{ message: string; data: { user: AuthUser; token: string } }>('/auth/register', {
+      method: 'POST',
+      body: JSON.stringify({ ...data, password_confirmation: data.password }),
+    }),
+
+  me: () => request<{ data: AuthUser }>('/auth/me'),
+
+  logout: () => request<{ message: string }>('/auth/logout', { method: 'POST' }),
+};
 
 // --- Workflows ---
 export const workflowsApi = {

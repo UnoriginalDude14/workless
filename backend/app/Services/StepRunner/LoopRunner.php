@@ -8,7 +8,9 @@ class LoopRunner implements StepRunnerInterface
 
     public function run(array $input, array $config): array
     {
-        $maxIterations = (int) ($config['max_iterations'] ?? 3);
+        // The dispatcher owns the real ceiling (LOOP_HARD_CAP); this one only
+        // bounds the step's own declaration.
+        $maxIterations = max(1, min(50, (int) ($config['max_iterations'] ?? 3)));
         $currentIteration = (int) ($input['_loop_iteration'] ?? 1);
         $conditionField = $config['condition_field'] ?? '';
         $conditionOperator = $config['condition_operator'] ?? '';
@@ -18,7 +20,7 @@ class LoopRunner implements StepRunnerInterface
 
         // Check condition-based exit (if a condition is configured)
         if (! empty($conditionField) && $currentIteration > 1) {
-            $actualValue = $input[$conditionField] ?? null;
+            $actualValue = data_get($input, $conditionField);
             $conditionMet = false;
 
             if ($actualValue !== null) {

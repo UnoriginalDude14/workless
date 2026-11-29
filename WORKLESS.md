@@ -168,7 +168,7 @@ POST   /api/teams/members                - Inviter
 | `http_request` | URL, méthode, headers, body, timeout |
 | `condition` | Expression JS/JSON logic (if/else) |
 | `delay` | Durée (secondes/minutes/heures) |
-| `loop` | Itération sur un tableau configuré |
+| `loop` | Corps ré-exécuté à chaque passe : `max_iterations` (1-50), sortie optionnelle `condition_field`/`condition_operator`/`condition_value` ; `execution_step_results.pass` compte les passages |
 | `transform` | Transformation JSON (jq-like) |
 | `email` / `email_send` | SMTP config |
 | `discord_message` | `webhook_url`, `content` (template `{{champ}}`), `username`, `avatar_url` |

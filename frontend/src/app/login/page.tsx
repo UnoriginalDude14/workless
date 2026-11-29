@@ -2,20 +2,41 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Workflow } from "lucide-react";
+import Link from "next/link";
+import { Loader2, Workflow } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
-import Link from "next/link";
+import { ApiError, authApi } from "@/lib/api";
+import { setToken } from "@/lib/auth";
+
+const fieldClass =
+  "bg-zinc-950 border-zinc-800 text-zinc-100 placeholder:text-zinc-600";
 
 export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    router.push("/dashboard");
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setPending(true);
+    setError(null);
+
+    try {
+      const response = await authApi.login(email, password);
+      setToken(response.data.token);
+      router.replace("/dashboard");
+    } catch (err) {
+      setError(
+        err instanceof ApiError && err.status === 401
+          ? "Email ou mot de passe incorrect."
+          : "Connexion impossible. Vérifiez que l'API répond."
+      );
+      setPending(false);
+    }
   };
 
   return (
@@ -28,52 +49,59 @@ export default function LoginPage() {
             </div>
           </div>
           <h1 className="text-xl font-bold text-zinc-100">Connexion</h1>
-          <p className="text-sm text-zinc-500 mt-1">
-            Connectez-vous à Workless
-          </p>
+          <p className="text-sm text-zinc-500 mt-1">Connectez-vous à Workless</p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="text-sm font-medium text-zinc-300 block mb-1.5">
+            <label className="text-sm font-medium text-zinc-300 block mb-1.5" htmlFor="email">
               Email
             </label>
             <Input
+              id="email"
               type="email"
+              autoComplete="email"
               placeholder="vous@exemple.com"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="bg-zinc-950 border-zinc-800 text-zinc-100 placeholder:text-zinc-600"
+              onChange={(event) => setEmail(event.target.value)}
+              className={fieldClass}
               required
             />
           </div>
           <div>
-            <label className="text-sm font-medium text-zinc-300 block mb-1.5">
+            <label className="text-sm font-medium text-zinc-300 block mb-1.5" htmlFor="password">
               Mot de passe
             </label>
             <Input
+              id="password"
               type="password"
+              autoComplete="current-password"
               placeholder="••••••••"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="bg-zinc-950 border-zinc-800 text-zinc-100 placeholder:text-zinc-600"
+              onChange={(event) => setPassword(event.target.value)}
+              className={fieldClass}
               required
             />
           </div>
+
+          {error && (
+            <p role="alert" className="rounded-md border border-rose-900 bg-rose-950/40 px-3 py-2 text-sm text-rose-300">
+              {error}
+            </p>
+          )}
+
           <Button
             type="submit"
+            disabled={pending}
             className="w-full bg-violet-600 hover:bg-violet-500 text-white"
           >
-            Se connecter
+            {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Se connecter"}
           </Button>
         </form>
 
         <p className="text-center text-sm text-zinc-500 mt-6">
           Pas encore de compte ?{" "}
-          <Link
-            href="/register"
-            className="text-violet-400 hover:text-violet-300"
-          >
+          <Link href="/register" className="text-violet-400 hover:text-violet-300">
             S&apos;inscrire
           </Link>
         </p>

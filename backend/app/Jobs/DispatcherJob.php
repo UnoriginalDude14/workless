@@ -24,6 +24,12 @@ class DispatcherJob implements ShouldQueue
     /** Step types that only describe how a run started; they are never executed. */
     public const TRIGGER_TYPES = ['webhook', 'schedule'];
 
+    /** Absolute ceiling on loop passes, whatever the step config says. */
+    public const LOOP_HARD_CAP = 50;
+
+    /** @var array<int, int> passes already run, per loop step id */
+    private array $loopIterations = [];
+
     public int $executionId;
     public string $priority = 'default';
     private ?Execution $execution = null;
@@ -154,6 +160,8 @@ class DispatcherJob implements ShouldQueue
                 }
             }
             $queue = $startingStepIds;
+            /** @var array<int, int> allowed re-executions left, per step id (loop decisions) */
+            $reRuns = [];
             $inputData = $this->execution->input_data ?? [];
             $hasErrors = false;
 
@@ -161,8 +169,19 @@ class DispatcherJob implements ShouldQueue
                 $currentStepId = array_shift($queue);
                 $currentStep = $steps->get($currentStepId);
 
-                if (! $currentStep || isset($executed[$currentStepId])) {
+                if (! $currentStep) {
                     continue;
+                }
+
+                if (isset($executed[$currentStepId])) {
+                    if (empty($reRuns[$currentStepId])) {
+                        continue;
+                    }
+
+                    $reRuns[$currentStepId]--;
+                    if ($reRuns[$currentStepId] <= 0) {
+                        unset($reRuns[$currentStepId]);
+                    }
                 }
 
                 // Check dependencies (only success connections, skip trigger/ignored steps)
@@ -183,10 +202,68 @@ class DispatcherJob implements ShouldQueue
                     continue;
                 }
 
-                // Execute the step
-                $result = $this->executeStep($currentStep, $stepRunnerService, $inputData);
+                // Execute the step. A loop step receives the pass counter it
+                // must decide on; everything else gets the plain payload.
+                $stepInput = $inputData;
+                if ($currentStep->step_type === 'loop') {
+                    $stepInput['_loop_iteration'] = $this->loopIterations[$currentStepId] ?? 1;
+                }
+
+                $result = $this->executeStep($currentStep, $stepRunnerService, $stepInput);
                 $executed[$currentStepId] = true;
                 $stepResults[$currentStepId] = $result;
+
+                // Loop: when the runner says "not done", re-arm the body and run
+                // it again. The loop step is queued behind its own body, so the
+                // body finishes before the next decision.
+                if ($currentStep->step_type === 'loop') {
+                    $iteration = $this->loopIterations[$currentStepId] ?? 1;
+                    $complete = (bool) ($result['loop_complete'] ?? true);
+
+                    $body = $this->downstreamOf($currentStepId, $successConnections, $steps);
+
+                    if (! $complete && $iteration >= self::LOOP_HARD_CAP) {
+                        $this->log('warn', "Loop '{$currentStep->label}' hit the hard cap of " . self::LOOP_HARD_CAP . ' passes; stopping it.');
+                        $complete = true;
+                    }
+
+                    if (! $complete && $body === []) {
+                        $this->log('warn', "Loop '{$currentStep->label}' has nothing to repeat; completing it.");
+                        $complete = true;
+                    }
+
+                    if (! $complete) {
+                        $this->loopIterations[$currentStepId] = $iteration + 1;
+
+                        // The body must run again, so it is no longer "done"...
+                        foreach ($body as $bodyStepId) {
+                            unset($executed[$bodyStepId], $stepResults[$bodyStepId]);
+                        }
+
+                        // ...but the loop itself stays satisfied, otherwise the
+                        // body would wait on its own predecessor forever.
+                        $executed[$currentStepId] = true;
+                        $reRuns[$currentStepId] = ($reRuns[$currentStepId] ?? 0) + 1;
+
+                        // Body first, decision after: the loop must not decide
+                        // again before its body has actually run a pass.
+                        foreach ($successConnections[$currentStepId] ?? [] as $conn) {
+                            $targetId = (int) $conn->target_step_id;
+
+                            // One body pass is already pending: queueing it twice
+                            // would burn the next pass without running it.
+                            if ($steps->has($targetId) && ! in_array($targetId, $queue, true)) {
+                                $queue[] = $targetId;
+                            }
+                        }
+
+                        $queue[] = $currentStepId;
+
+                        $this->log('info', "Loop '{$currentStep->label}': pass {$iteration} done, re-running its body.");
+
+                        continue;
+                    }
+                }
 
                 // Handle pending approval — pause execution
                 if (! empty($result['approval_required'])) {
@@ -319,17 +396,21 @@ class DispatcherJob implements ShouldQueue
     {
         $this->log('info', "Starting step: {$step->label} ({$step->step_type})", ['step_id' => $step->id]);
 
-        $stepResult = ExecutionStepResult::updateOrCreate(
-            [
-                'execution_id' => $this->execution->id,
-                'step_id' => $step->id,
-            ],
-            [
-                'status' => 'running',
-                'input_data' => $inputData,
-                'started_at' => now(),
-            ]
-        );
+        // Same step, same execution, several passes: a loop body runs again
+        // with the same step id. The row keeps the latest pass and counts them.
+        $stepResult = ExecutionStepResult::firstOrNew([
+            'execution_id' => $this->execution->id,
+            'step_id' => $step->id,
+        ]);
+
+        $pass = $stepResult->exists ? (int) ($stepResult->pass ?? 1) + 1 : 1;
+
+        $stepResult->fill([
+            'status' => 'running',
+            'input_data' => $inputData,
+            'started_at' => now(),
+            'pass' => $pass,
+        ])->save();
 
         [$retryEnabled, $maxTries, $waitMs, $exponential] = $this->retryPolicy($step);
         $attempt = 0;
@@ -383,6 +464,37 @@ class DispatcherJob implements ShouldQueue
         );
 
         return $output;
+    }
+
+    /**
+     * Every step reachable from $stepId through success edges — the body a loop
+     * has to re-arm when it takes another pass.
+     *
+     * @param  \Illuminate\Support\Collection<int, \Illuminate\Support\Collection<int, StepConnection>>  $successConnections
+     * @param  \Illuminate\Support\Collection<int, Step>  $steps
+     * @return list<int>
+     */
+    private function downstreamOf(int $stepId, $successConnections, $steps): array
+    {
+        $seen = [];
+        $stack = [$stepId];
+
+        while ($stack !== []) {
+            $node = array_pop($stack);
+
+            foreach ($successConnections[$node] ?? [] as $connection) {
+                $target = (int) $connection->target_step_id;
+
+                if (isset($seen[$target]) || ! $steps->has($target)) {
+                    continue;
+                }
+
+                $seen[$target] = true;
+                $stack[] = $target;
+            }
+        }
+
+        return array_keys($seen);
     }
 
     /**

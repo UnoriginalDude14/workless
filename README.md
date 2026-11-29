@@ -31,16 +31,14 @@ Everything below is covered by the test suite, not by a mock-up.
 | Templates | 8 starter workflows, integrity-checked (no cycle, no orphan, known types) | `TemplateTest` |
 | Analytics | computed from real executions (success rate, median duration, per-day series) | `AnalyticsTest` |
 | Webhooks | HMAC signature + `Idempotency-Key`, replay-safe | `WebhookTest` |
-| Web client | **work in progress**: the Next.js app renders the dashboard and builder but does not send the API token yet | see *Known limitations* |
+| Web client | login / register / logout wired to Sanctum, every request carries the token, 401 clears it and returns to the login page | verified in a real browser against a local instance (dashboard, workflow list, logout) |
 
 ## Known limitations
 
 Stated up front so nobody discovers them at 2am:
 
-- **The web client is not authenticated yet.** `frontend/src/lib/api.ts` sends no
-  `Authorization` header, so the UI cannot drive a protected API. The backend is
-  the usable surface today; wiring Sanctum into the client is tracked in
-  [#2](https://github.com/iruzen-dono/workless/issues/2).
+- **No browser test in CI.** The client is checked by hand (login, dashboard,
+  workflow list, logout) and by `tsc` + `build`; there is no Playwright suite yet.
 - **No WebSocket stream.** The builder polls the execution endpoint; there is no
   Reverb/Echo channel in this repository.
 - **The code step is a Node VM, not a container.** User JavaScript runs in
@@ -117,7 +115,7 @@ guarantee.
 | `ai` | OpenAI-compatible, Anthropic or local Ollama; per-step key or `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` |
 | `condition` | 14 operators (`equals`, `contains`, `gte`, `in_array`, `is_empty`, …) |
 | `transform` | `json_path`, `concat`, `format`, `upper`, `lower` |
-| `loop` | Bounded iteration with an optional exit condition |
+| `loop` | Runs its body once per pass: `max_iterations` (1–50), optional `condition_field`/`condition_operator`/`condition_value` exit; each pass is counted in `execution_step_results.pass` |
 | `approval` | Human in the loop |
 | `database_query` | Single `SELECT`/`WITH` statement, DML and stacked queries refused before reaching the DB, 1000-row cap |
 | `sub_workflow` | Run another workflow, with a recursion guard (`_workflow_depth`) |

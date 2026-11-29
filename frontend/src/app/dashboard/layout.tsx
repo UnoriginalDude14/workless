@@ -6,7 +6,6 @@ import { cn } from "@/lib/utils";
 import {
   Workflow,
   PlayCircle,
-  Settings,
   Cable,
   BarChart3,
   Home,
@@ -14,8 +13,13 @@ import {
   Clock,
   Activity,
   UserCheck,
+  LogOut,
+  Loader2,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { authApi, type AuthUser } from "@/lib/api";
+import { clearToken, isAuthenticated } from "@/lib/auth";
 
 const navItems = [
   { href: "/dashboard", label: "Dashboard", icon: Home },
@@ -26,7 +30,6 @@ const navItems = [
   { href: "/dashboard/integrations", label: "Intégrations", icon: Cable },
   { href: "/dashboard/queue", label: "Queue", icon: Activity },
   { href: "/dashboard/analytics", label: "Analytics", icon: BarChart3 },
-  { href: "/dashboard/settings", label: "Paramètres", icon: Settings },
 ];
 
 export default function DashboardLayout({
@@ -35,7 +38,59 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const router = useRouter();
   const [collapsed, setCollapsed] = useState(false);
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [ready, setReady] = useState(false);
+
+  // A token is the only thing that makes the dashboard meaningful: without it
+  // every page would render empty states instead of an honest "log in".
+  useEffect(() => {
+    if (!isAuthenticated()) {
+      router.replace("/login");
+      return;
+    }
+
+    let cancelled = false;
+
+    authApi
+      .me()
+      .then((response) => {
+        if (!cancelled) {
+          setUser(response.data);
+          setReady(true);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          clearToken();
+          router.replace("/login");
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [router]);
+
+  const handleLogout = async () => {
+    try {
+      await authApi.logout();
+    } catch {
+      // The token may already be gone server-side; the local one goes anyway.
+    } finally {
+      clearToken();
+      router.replace("/login");
+    }
+  };
+
+  if (!ready) {
+    return (
+      <div className="flex h-screen items-center justify-center bg-zinc-950 text-zinc-500">
+        <Loader2 className="h-5 w-5 animate-spin" />
+      </div>
+    );
+  }
 
   return (
     <div className="flex h-screen bg-zinc-950 text-zinc-100">
@@ -82,14 +137,23 @@ export default function DashboardLayout({
         {/* User */}
         <div className="border-t border-zinc-800 p-3">
           <div className="flex items-center gap-2">
-            <div className="h-7 w-7 rounded-full bg-violet-600 flex items-center justify-center text-xs font-bold">
-              I
+            <div className="flex h-7 w-7 items-center justify-center rounded-full bg-violet-600 text-xs font-bold uppercase">
+              {user?.name?.charAt(0) ?? "?"}
             </div>
             {!collapsed && (
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium truncate">Iruzen</p>
-                <p className="text-xs text-zinc-500">Admin</p>
+                <p className="text-sm font-medium truncate">{user?.name ?? "Compte"}</p>
+                <p className="text-xs text-zinc-500 truncate">{user?.email ?? ""}</p>
               </div>
+            )}
+            {!collapsed && (
+              <button
+                onClick={handleLogout}
+                title="Se déconnecter"
+                className="rounded p-1 text-zinc-500 hover:bg-zinc-800 hover:text-zinc-200"
+              >
+                <LogOut className="h-4 w-4" />
+              </button>
             )}
           </div>
         </div>

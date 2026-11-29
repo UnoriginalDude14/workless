@@ -65,6 +65,28 @@ The error payload carries its provenance (`step_id`, `step_type`, `attempts`,
 message) so an `error_handler` step receives an error it can describe, not a
 bare string.
 
+## Loops
+
+A `loop` step owns its body: every step reachable from it through `success`
+edges. It runs, and while the runner answers `loop_complete: false` the
+dispatcher re-arms the body (clears those steps from the "already executed" set)
+and queues them again, with the loop step placed *behind* them so the decision
+always comes after a real pass.
+
+Three guards stop a runaway loop:
+
+| Guard | Where |
+|---|---|
+| `max_iterations` (default 3, clamped 1–50) | step config, read by `LoopRunner` |
+| `LOOP_HARD_CAP = 50` | `DispatcherJob`, whatever the config says |
+| an empty body | the loop completes instead of spinning on nothing |
+
+Each pass bumps `execution_step_results.pass` for the steps it executes, so the
+timeline shows that the body ran three times instead of looking like a single
+run. The exit condition (`condition_field` / `condition_operator` /
+`condition_value`) is evaluated by `LoopRunner` with `data_get`, so nested paths
+work.
+
 ## Optimistic concurrency
 
 `GET /workflows/{id}` returns `data.rev`, a sha256 over the workflow row, its

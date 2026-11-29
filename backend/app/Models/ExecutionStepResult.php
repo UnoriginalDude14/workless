@@ -16,6 +16,7 @@ class ExecutionStepResult extends Model
         'started_at',
         'completed_at',
         'attempt_number',
+        'pass',
         'error_message',
     ];
 
@@ -28,6 +29,7 @@ class ExecutionStepResult extends Model
             'started_at' => 'datetime',
             'completed_at' => 'datetime',
             'attempt_number' => 'integer',
+            'pass' => 'integer',
             'created_at' => 'datetime',
             'updated_at' => 'datetime',
         ];

@@ -3,6 +3,24 @@
 The repository has no tagged releases yet, so entries are grouped by the day they
 landed on `main`. Newest first.
 
+## 2026-11-29
+
+### Added
+- The web client authenticates: `src/lib/auth.ts` owns the token, `request()`
+  attaches it to every call, a 401 clears it and returns to `/login`, and the
+  dashboard shell loads the real user from `/auth/me` (it used to print a
+  hardcoded name). Login and register now call the API instead of redirecting
+  blindly; logout revokes the token server-side.
+- `loop` actually iterates: the dispatcher re-arms the body it reaches through
+  success edges, places the decision after each pass, and stops on
+  `max_iterations`, a 50-pass hard cap, an exit condition or an empty body.
+  `execution_step_results.pass` records how many passes ran (migration included).
+
+### Fixed
+- The client sent no `Authorization` header at all, so every dashboard page was
+  an empty state behind a fake login form (issue #2).
+- The sidebar linked to `/dashboard/settings`, a page that does not exist.
+
 ## 2026-11-28
 
 ### Fixed
