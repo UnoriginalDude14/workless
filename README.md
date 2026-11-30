@@ -19,6 +19,12 @@ visual builder and dashboard are a Next.js app on top of that API.
 
 ![Workless engine: client, Laravel API, queue, dispatcher, step runners, PostgreSQL](./docs/engine.svg)
 
+**A recorded run, not a mock-up:** log in, open a workflow, watch a run, read its
+execution, then the analytics for the week — taken from the demo workspace
+`php artisan workless:demo` creates.
+
+![Workless in use: workflow list, builder, execution detail, analytics](./docs/demo.gif)
+
 ---
 
 ## Status
@@ -27,7 +33,7 @@ Everything below is covered by the test suite, not by a mock-up.
 
 | Area | State | Evidence |
 |---|---|---|
-| Execution engine (DAG, retry, error port, approvals) | working | `backend/tests/Feature` — 165 tests, 779 assertions |
+| Execution engine (DAG, retry, error port, approvals) | working | `php artisan test` — 192 tests, 874 assertions |
 | Steps | 17 registered types (16 runners + the `email_send` alias) plus 2 trigger types, never executed | `StepRunnerService::types()` |
 | Templates | 8 starter workflows, integrity-checked (no cycle, no orphan, known types) | `TemplateTest` |
 | Analytics | computed from real executions (success rate, median duration, per-day series) | `AnalyticsTest` |
@@ -95,6 +101,11 @@ cp .env.example .env
 php -r "echo 'APP_KEY=base64:'.base64_encode(random_bytes(32)).PHP_EOL;" >> .env
 docker compose up -d          # db, redis, migrate, api, queue, scheduler, ui
 curl -s -o /dev/null -w '%{http_code}\n' localhost:8000/api/auth/me   # 401
+
+# optional: a demo workspace with a week of runs, one failure and a pending
+# approval, so the dashboard is not empty
+docker compose exec backend php artisan workless:demo
+# login demo@workless.test / demo-workless
 ```
 
 PostgreSQL, Redis, a one-shot `migrate` job, php-fpm behind nginx, a queue

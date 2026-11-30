@@ -17,6 +17,13 @@ landed on `main`. Newest first.
   no token: schedules returned 401 and an import created an empty workflow. Both
   go through the authenticated client now.
 
+### Added (demo)
+- `php artisan workless:demo` creates a demo workspace: three workflows, 23 runs
+  spread over seven days (17 completed, 3 failed, 2 partial), step results and
+  logs for each, and one approval waiting for a human. Idempotent by default,
+  `--fresh` rebuilds it. A fresh `docker compose up` used to land on an empty
+  dashboard with an analytics page full of zeroes.
+
 ### Added (live view)
 - `GET /executions/{id}/stream` streams one execution as server-sent events: a
   `snapshot` frame whenever the status, a step result or a log line changes, a
