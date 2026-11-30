@@ -1,3 +1,23 @@
+# One source of truth for the runtime environment shared by the three PHP
+# containers. Without DB_CONNECTION the app fell back to SQLite inside the
+# container, so every write hit a read-only file and every row vanished with the
+# container. Without CACHE_STORE/SESSION_DRIVER the rate limiter and sessions
+# reached for a `cache`/`sessions` table that no migration creates.
+x-app-env: &app-env
+  APP_ENV: production
+  APP_KEY: ${APP_KEY:?set APP_KEY in .env (php artisan key:generate --show)}
+  APP_DEBUG: false
+  DB_CONNECTION: pgsql
+  DB_HOST: postgres
+  DB_PORT: "5432"
+  DB_DATABASE: ${DB_DATABASE:-workless}
+  DB_USERNAME: ${DB_USERNAME:-workless}
+  DB_PASSWORD: ${DB_PASSWORD:-workless_secret}
+  REDIS_HOST: redis
+  CACHE_STORE: redis
+  SESSION_DRIVER: redis
+  QUEUE_CONNECTION: redis
+
 services:
   postgres:
     image: postgres:16-alpine
@@ -31,25 +51,31 @@ services:
       timeout: 5s
       retries: 5
 
+  # One-shot migration. A fresh `docker compose up` used to answer every write
+  # with a 500 because nothing ever created the schema; three containers running
+  # `migrate` in parallel would race instead.
+  migrate:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    container_name: workless-migrate
+    environment: *app-env
+    command: php artisan migrate --force
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
   # Backend API (production)
   backend:
     build:
       context: .
       dockerfile: Dockerfile.backend
     container_name: workless-backend
-    environment:
-      APP_ENV: production
-      APP_KEY: ${APP_KEY:?set APP_KEY in .env (php artisan key:generate --show)}
-      APP_DEBUG: false
-      DB_HOST: postgres
-      DB_PORT: 5432
-      DB_DATABASE: workless
-      DB_USERNAME: workless
-      DB_PASSWORD: workless_secret
-      REDIS_HOST: redis
+    environment: *app-env
     depends_on:
-      postgres:
-        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
       redis:
         condition: service_healthy
     restart: unless-stopped
@@ -73,18 +99,10 @@ services:
       dockerfile: Dockerfile.backend
     container_name: workless-queue
     command: php artisan queue:work redis --sleep=3 --tries=3
-    environment:
-      APP_ENV: production
-      APP_KEY: ${APP_KEY:?set APP_KEY in .env}
-      QUEUE_CONNECTION: redis
-      DB_HOST: postgres
-      REDIS_HOST: redis
-      DB_DATABASE: workless
-      DB_USERNAME: workless
-      DB_PASSWORD: workless_secret
+    environment: *app-env
     depends_on:
-      postgres:
-        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
       redis:
         condition: service_healthy
     restart: unless-stopped
@@ -96,15 +114,10 @@ services:
       dockerfile: Dockerfile.backend
     container_name: workless-scheduler
     command: php artisan schedule:work
-    environment:
-      APP_ENV: production
-      APP_KEY: ${APP_KEY:?set APP_KEY in .env}
-      QUEUE_CONNECTION: redis
-      DB_HOST: postgres
-      REDIS_HOST: redis
+    environment: *app-env
     depends_on:
-      postgres:
-        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
       redis:
         condition: service_healthy
     restart: unless-stopped

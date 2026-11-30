@@ -127,3 +127,18 @@ jobs:
       - name: Run the browser suite
         working-directory: frontend
         run: npm run test:e2e
+
+
+  docker:
+    name: docker (images build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the backend image
+        run: docker build -f Dockerfile.backend -t workless-backend:ci .
+
+      - name: Build the frontend image
+        run: docker build -f Dockerfile.frontend -t workless-frontend:ci .

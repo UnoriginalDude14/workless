@@ -17,6 +17,17 @@ landed on `main`. Newest first.
   no token: schedules returned 401 and an import created an empty workflow. Both
   go through the authenticated client now.
 
+### Fixed (Docker)
+- `docker compose up` produced a stack that could not write: no `DB_CONNECTION`
+  was passed, so Laravel fell back to SQLite inside the container and every
+  insert failed on a read-only file. `DB_CONNECTION`, `CACHE_STORE` and
+  `SESSION_DRIVER` are now defined once in a shared `x-app-env` anchor used by
+  the API, the worker and the scheduler — the scheduler had no database at all.
+- The images copied the host tree, so `COPY frontend/ ./` overwrote the Linux
+  `node_modules` and `npm run build` died with exit 127. Added `.dockerignore`.
+- Nothing created the schema, so a fresh `up` answered 500 on every write. A
+  one-shot `migrate` service runs first and the PHP services wait on it.
+
 ### Added (suite)
 - Playwright smoke test: register → template → builder renders 3 nodes → drag a
   step from the palette → save → reload → 4 nodes, and the API agrees. It runs in

@@ -45,8 +45,9 @@ Stated up front so nobody discovers them at 2am:
   Reverb/Echo channel in this repository.
 - **The code step is a Node VM, not a container.** User JavaScript runs in
   `node:vm` with a timeout, not in a Docker sandbox.
-- **Docker Compose files are provided but not exercised by CI.** No image is
-  built on every push; the local path below is the one that is tested.
+- **Docker Compose is smoke-tested, not stress-tested.** Both images build in CI
+  on every push, and the stack was verified end to end once (register → run →
+  read the execution) from an empty volume. Nothing exercises it nightly.
 
 ## Quick start (local, tested)
 
@@ -87,11 +88,22 @@ every minute, with no external dependency.
 
 ### Docker Compose
 
-`docker-compose.yml` describes PostgreSQL, Redis, php-fpm behind nginx, a queue
-worker, the scheduler and the frontend. Provide an `APP_KEY` in `.env`
-(`php artisan key:generate --show`) and run `docker compose up -d`. These files
-are reviewed but not built in CI yet — treat them as a starting point, not a
-guarantee.
+```bash
+cp .env.example .env
+php -r "echo 'APP_KEY=base64:'.base64_encode(random_bytes(32)).PHP_EOL;" >> .env
+docker compose up -d          # db, redis, migrate, api, queue, scheduler, ui
+curl -s -o /dev/null -w '%{http_code}\n' localhost:8000/api/auth/me   # 401
+```
+
+PostgreSQL, Redis, a one-shot `migrate` job, php-fpm behind nginx, a queue
+worker, the scheduler and the Next.js standalone server, on ports 8000 (API) and
+3000 (UI). `migrate` runs once and the three PHP services wait for it, so a fresh
+`docker compose up -d` is immediately usable — no manual migration step. Both
+images are built on every push in CI.
+
+Verified on 2026-11-30 from an empty volume: `migrate` exits 0, 26 tables in
+PostgreSQL, register returns 201, a workflow runs through the Redis queue, and
+the browser logs in against the containerised frontend with no console error.
 
 ## What it does
 

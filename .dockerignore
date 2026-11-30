@@ -1,0 +1,27 @@
+# Host artifacts must never reach the image: `COPY frontend/ ./` otherwise
+# overwrites the Linux node_modules npm ci just installed, and `npm run build`
+# dies with exit 127 (the `next` shim is a Windows .cmd).
+.git
+.github
+.gitignore
+.dockerignore
+
+**/node_modules
+**/.next
+frontend/test-results
+frontend/playwright-report
+
+backend/vendor
+backend/.env
+backend/storage/logs/*
+backend/database/*.sqlite
+backend/.phpunit.result.cache
+
+.env
+.env.*
+!.env.example
+
+docs
+*.md
+!README.md
+LICENSE
