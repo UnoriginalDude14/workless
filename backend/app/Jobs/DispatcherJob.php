@@ -2,18 +2,19 @@
 
 namespace App\Jobs;
 
+use App\Models\ApprovalRequest;
 use App\Models\Execution;
 use App\Models\ExecutionLog;
 use App\Models\ExecutionStepResult;
 use App\Models\Step;
 use App\Models\StepConnection;
-use App\Models\ApprovalRequest;
 use App\Services\StepRunner\StepRunnerService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -31,7 +32,9 @@ class DispatcherJob implements ShouldQueue
     private array $loopIterations = [];
 
     public int $executionId;
+
     public string $priority = 'default';
+
     private ?Execution $execution = null;
 
     public function __construct(Execution $execution)
@@ -45,6 +48,7 @@ class DispatcherJob implements ShouldQueue
 
         if (! $this->execution) {
             Log::error("DispatcherJob: Execution {$this->executionId} not found.");
+
             return;
         }
 
@@ -90,6 +94,7 @@ class DispatcherJob implements ShouldQueue
             if ($steps->isEmpty()) {
                 $this->log('warn', 'Workflow has no steps to execute.');
                 $this->completeExecution('completed');
+
                 return;
             }
 
@@ -129,6 +134,7 @@ class DispatcherJob implements ShouldQueue
 
             $startingStepIds = array_values(array_filter($startingStepIds, function ($id) use ($steps, $skippedTypes) {
                 $step = $steps->get($id);
+
                 return $step && ! in_array($step->step_type, $skippedTypes, true);
             }));
             if (empty($startingStepIds)) {
@@ -188,6 +194,7 @@ class DispatcherJob implements ShouldQueue
                 $deps = $connections->where('target_step_id', $currentStepId)->where('type', 'success')
                     ->reject(function ($conn) use ($steps) {
                         $source = $steps->get($conn->source_step_id);
+
                         return $source && in_array($source->step_type, [...self::TRIGGER_TYPES, 'error_handler'], true);
                     });
                 $allDepsExecuted = true;
@@ -199,6 +206,7 @@ class DispatcherJob implements ShouldQueue
                 }
                 if (! $allDepsExecuted) {
                     $queue[] = $currentStepId;
+
                     continue;
                 }
 
@@ -223,7 +231,7 @@ class DispatcherJob implements ShouldQueue
                     $body = $this->downstreamOf($currentStepId, $successConnections, $steps);
 
                     if (! $complete && $iteration >= self::LOOP_HARD_CAP) {
-                        $this->log('warn', "Loop '{$currentStep->label}' hit the hard cap of " . self::LOOP_HARD_CAP . ' passes; stopping it.');
+                        $this->log('warn', "Loop '{$currentStep->label}' hit the hard cap of ".self::LOOP_HARD_CAP.' passes; stopping it.');
                         $complete = true;
                     }
 
@@ -278,6 +286,7 @@ class DispatcherJob implements ShouldQueue
                     ]);
 
                     $this->completeExecution('paused');
+
                     return;
                 }
 
@@ -333,7 +342,7 @@ class DispatcherJob implements ShouldQueue
 
                     if ($onError === 'stop') {
                         throw new \RuntimeException(
-                            "Step '{$currentStep->label}' (type: {$currentStep->step_type}) failed: " . ($result['error'] ?? 'Unknown error')
+                            "Step '{$currentStep->label}' (type: {$currentStep->step_type}) failed: ".($result['error'] ?? 'Unknown error')
                         );
                     }
 
@@ -377,6 +386,7 @@ class DispatcherJob implements ShouldQueue
                             );
                             if (! $conditionMet) {
                                 $this->log('info', "Skipping step {$targetId} due to condition.");
+
                                 continue;
                             }
                         }
@@ -387,7 +397,7 @@ class DispatcherJob implements ShouldQueue
 
             $this->completeExecution($hasErrors ? 'completed_with_errors' : 'completed');
         } catch (\Exception $e) {
-            $this->log('error', 'Execution failed: ' . $e->getMessage());
+            $this->log('error', 'Execution failed: '.$e->getMessage());
             $this->completeExecution('failed', $e->getMessage());
         }
     }
@@ -475,8 +485,8 @@ class DispatcherJob implements ShouldQueue
      * Every step reachable from $stepId through success edges — the body a loop
      * has to re-arm when it takes another pass.
      *
-     * @param  \Illuminate\Support\Collection<int, \Illuminate\Support\Collection<int, StepConnection>>  $successConnections
-     * @param  \Illuminate\Support\Collection<int, Step>  $steps
+     * @param  Collection<int, Collection<int, StepConnection>>  $successConnections
+     * @param  Collection<int, Step>  $steps
      * @return list<int>
      */
     private function downstreamOf(int $stepId, $successConnections, $steps): array
@@ -595,7 +605,7 @@ class DispatcherJob implements ShouldQueue
                 ]);
             });
         } catch (\Throwable $e) {
-            Log::warning('Failed to write execution log: ' . $e->getMessage());
+            Log::warning('Failed to write execution log: '.$e->getMessage());
         }
     }
 

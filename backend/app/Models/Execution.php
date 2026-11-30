@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Execution extends Model
 {
     use HasFactory;
+
     protected $fillable = [
         'workflow_id',
         'workflow_version_id',

@@ -2,6 +2,7 @@
 
 namespace App\Services\StepRunner;
 
+use Illuminate\Mail\Mailer;
 use Illuminate\Support\Facades\Mail;
 
 class EmailRunner implements StepRunnerInterface
@@ -69,7 +70,7 @@ class EmailRunner implements StepRunnerInterface
     /**
      * @param  array<string, mixed>  $config
      */
-    private function integrationMailer(array $config): ?\Illuminate\Mail\Mailer
+    private function integrationMailer(array $config): ?Mailer
     {
         $host = trim((string) ($config['host'] ?? ''));
 

@@ -2,15 +2,14 @@
 
 namespace Tests\Feature\Api;
 
-use App\Models\User;
-use App\Models\Workspace;
+use App\Models\Execution;
+use App\Models\Step;
 use App\Models\Team;
 use App\Models\TeamMember;
+use App\Models\User;
 use App\Models\Workflow;
-use App\Models\Step;
-use App\Models\StepConnection;
 use App\Models\WorkflowVersion;
-use App\Models\Execution;
+use App\Models\Workspace;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
 use Tests\TestCase;
@@ -20,8 +19,11 @@ class WorkflowTest extends TestCase
     use RefreshDatabase;
 
     private User $user;
+
     private Workspace $workspace;
+
     private string $token;
+
     private array $authHeaders;
 
     protected function setUp(): void

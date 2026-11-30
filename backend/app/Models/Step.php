@@ -5,10 +5,12 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Step extends Model
 {
     use HasFactory;
+
     protected $fillable = [
         'workflow_id',
         'step_type',
@@ -34,7 +36,7 @@ class Step extends Model
         return $this->belongsTo(Workflow::class);
     }
 
-    public function executions(): \Illuminate\Database\Eloquent\Relations\HasMany
+    public function executions(): HasMany
     {
         return $this->hasMany(Execution::class);
     }

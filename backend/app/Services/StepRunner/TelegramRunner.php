@@ -48,7 +48,7 @@ class TelegramRunner implements StepRunnerInterface
         }
 
         if (mb_strlen($text) > self::TEXT_LIMIT) {
-            $text = mb_substr($text, 0, self::TEXT_LIMIT - 1) . '…';
+            $text = mb_substr($text, 0, self::TEXT_LIMIT - 1).'…';
         }
 
         $payload = ['chat_id' => $chatId, 'text' => $text];
@@ -57,7 +57,7 @@ class TelegramRunner implements StepRunnerInterface
             if (! in_array($config['parse_mode'], self::PARSE_MODES, true)) {
                 return [
                     'success' => false,
-                    'error' => 'Telegram parse_mode must be one of: ' . implode(', ', self::PARSE_MODES) . '.',
+                    'error' => 'Telegram parse_mode must be one of: '.implode(', ', self::PARSE_MODES).'.',
                 ];
             }
             $payload['parse_mode'] = $config['parse_mode'];
@@ -81,7 +81,7 @@ class TelegramRunner implements StepRunnerInterface
         } catch (ConnectionException $e) {
             Log::warning('TelegramRunner: connection failed', ['error' => $e->getMessage()]);
 
-            return ['success' => false, 'error' => 'Could not reach Telegram: ' . $e->getMessage()];
+            return ['success' => false, 'error' => 'Could not reach Telegram: '.$e->getMessage()];
         }
 
         $data = $response->json();

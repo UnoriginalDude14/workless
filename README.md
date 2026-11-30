@@ -14,7 +14,7 @@ instead of replaying the whole workflow and re-sending the emails that already
 went out.
 
 Built as a real engine first: a DAG dispatcher with per-step retry, error
-branches, concurrency caps, signed webhooks and an HTTP API of 50 routes. The
+branches, concurrency caps, signed webhooks and an HTTP API of 51 routes. The
 visual builder and dashboard are a Next.js app on top of that API.
 
 ![Workless engine: client, Laravel API, queue, dispatcher, step runners, PostgreSQL](./docs/engine.svg)
@@ -38,7 +38,8 @@ Everything below is covered by the test suite, not by a mock-up.
 | Templates | 8 starter workflows, integrity-checked (no cycle, no orphan, known types) | `TemplateTest` |
 | Analytics | computed from real executions (success rate, median duration, per-day series) | `AnalyticsTest` |
 | Webhooks | HMAC signature + `Idempotency-Key`, replay-safe | `WebhookTest` |
-| Web client | login / register / logout wired to Sanctum, every request carries the token, 401 clears it and returns to the login page | verified in a real browser against a local instance (dashboard, workflow list, logout) |
+| Web client | login / register / logout wired to Sanctum, every request carries the token, 401 clears it and returns to the login page | `frontend/e2e` (Playwright) + hand checks |
+| Contributor path | a fresh clone reaches a green suite with the two commands in `CONTRIBUTING.md` | verified on a clean clone: `composer install`, then `DB_CONNECTION=sqlite DB_DATABASE=:memory: php artisan test` — 192 tests in 71 s |
 
 ## Known limitations
 
@@ -168,12 +169,13 @@ sub-workflow inputs.
 
 ## API
 
-50 routes under `/api`, Sanctum-protected except `/auth/*` and `/webhook/{token}`.
+51 routes under `/api`, Sanctum-protected except `/auth/*` and `/webhook/{token}`.
 Full list: `cd backend && php artisan route:list --path=api`.
 
 ```
 GET    /analytics/summary?days=14
 GET    /executions                     GET /executions/{id}
+GET    /executions/{id}/stream         (server-sent events, live run)
 POST   /executions/{id}/retry          POST /executions/{id}/cancel
 GET    /templates                      POST /templates/{key}
 POST   /workflows/{id}/execute         GET /workflows/{id}/export
@@ -202,7 +204,20 @@ GET  /executions/1          → status: completed | duration_ms: 706
 ## Contributing
 
 Bug reports with a failing test are the most useful thing you can send. See
-[`CONTRIBUTING.md`](./CONTRIBUTING.md) and [`SECURITY.md`](./SECURITY.md).
+[`CONTRIBUTING.md`](./CONTRIBUTING.md) and [`SECURITY.md`](./SECURITY.md), and
+the [Code of Conduct](./CODE_OF_CONDUCT.md).
+
+If you have Docker, the whole loop is four commands:
+
+```bash
+make up        # db, redis, migrate, api, queue, scheduler, ui
+make demo      # a workspace with a week of runs and a pending approval
+make test      # backend suite + frontend types and lint
+make fmt       # Pint, the same formatter the backend job checks
+```
+
+Without Docker, the local path is in `CONTRIBUTING.md`; PHP 8.3, Composer and
+Node 20+ are the only requirements.
 
 ## License
 

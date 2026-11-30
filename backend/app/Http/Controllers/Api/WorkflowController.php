@@ -2,13 +2,13 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Http\Controllers\Controller;
 use App\Jobs\DispatcherJob;
-use App\Models\Workflow;
-use App\Models\WorkflowVersion;
 use App\Models\Execution;
 use App\Models\Step;
 use App\Models\StepConnection;
-use App\Http\Controllers\Controller;
+use App\Models\Workflow;
+use App\Models\WorkflowVersion;
 use App\Services\WorkflowSnapshot;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -235,7 +235,7 @@ class WorkflowController extends Controller
         // Clone the workflow
         $clone = Workflow::create([
             'workspace_id' => $workspace->id,
-            'name' => $workflow->name . ' (copy)',
+            'name' => $workflow->name.' (copy)',
             'description' => $workflow->description,
             'status' => 'draft',
             'tags' => $workflow->tags,

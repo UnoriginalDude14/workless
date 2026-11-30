@@ -63,7 +63,7 @@ class DatabaseQueryRunner implements StepRunnerInterface
             array_values($bindings)
         );
 
-        $wrapped = 'SELECT * FROM (' . rtrim(rtrim($sql), ';') . ') AS workless_query LIMIT ' . $limit;
+        $wrapped = 'SELECT * FROM ('.rtrim(rtrim($sql), ';').') AS workless_query LIMIT '.$limit;
 
         try {
             $started = microtime(true);
@@ -75,7 +75,7 @@ class DatabaseQueryRunner implements StepRunnerInterface
 
             return [
                 'success' => false,
-                'error' => 'Query failed: ' . $e->getMessage(),
+                'error' => 'Query failed: '.$e->getMessage(),
             ];
         }
 
@@ -90,7 +90,7 @@ class DatabaseQueryRunner implements StepRunnerInterface
                 'limit' => $limit,
                 'duration_ms' => $duration,
             ],
-            'message' => count($rows) . " row(s) returned.",
+            'message' => count($rows).' row(s) returned.',
         ];
     }
 

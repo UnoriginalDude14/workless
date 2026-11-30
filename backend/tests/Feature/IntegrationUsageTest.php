@@ -43,7 +43,7 @@ class IntegrationUsageTest extends TestCase
 
         Sanctum::actingAs($user);
 
-        $this->runner = new StepRunnerService();
+        $this->runner = new StepRunnerService;
     }
 
     /**

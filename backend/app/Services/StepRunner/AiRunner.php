@@ -46,7 +46,7 @@ class AiRunner implements StepRunnerInterface
             return [
                 'success' => false,
                 'error' => "Unsupported AI provider '{$provider}'. Supported providers: "
-                    . implode(', ', array_keys(self::PROVIDERS)) . '.',
+                    .implode(', ', array_keys(self::PROVIDERS)).'.',
             ];
         }
 
@@ -68,7 +68,7 @@ class AiRunner implements StepRunnerInterface
 
         $apiKey = trim((string) ($config['api_key'] ?? ''));
         if ($apiKey === '' && $settings['env_key'] !== null) {
-            $apiKey = trim((string) config('services.' . $provider . '.key', env($settings['env_key'], '')));
+            $apiKey = trim((string) config('services.'.$provider.'.key', env($settings['env_key'], '')));
         }
 
         if ($settings['env_key'] !== null && $apiKey === '') {
@@ -116,7 +116,7 @@ class AiRunner implements StepRunnerInterface
 
             return [
                 'success' => false,
-                'error' => 'AI step failed: ' . $e->getMessage(),
+                'error' => 'AI step failed: '.$e->getMessage(),
             ];
         }
     }
@@ -154,7 +154,7 @@ class AiRunner implements StepRunnerInterface
             $request = $request->withToken($apiKey);
         }
 
-        $response = $request->post($baseUrl . '/chat/completions', $payload);
+        $response = $request->post($baseUrl.'/chat/completions', $payload);
 
         if ($response->failed()) {
             return $this->httpFailure($provider, $response);
@@ -216,7 +216,7 @@ class AiRunner implements StepRunnerInterface
         $response = Http::withHeaders([
             'x-api-key' => $apiKey,
             'anthropic-version' => '2023-06-01',
-        ])->acceptJson()->asJson()->timeout($timeout)->post($baseUrl . '/messages', $payload);
+        ])->acceptJson()->asJson()->timeout($timeout)->post($baseUrl.'/messages', $payload);
 
         if ($response->failed()) {
             return $this->httpFailure('anthropic', $response);
@@ -227,7 +227,7 @@ class AiRunner implements StepRunnerInterface
 
         foreach ($data['content'] ?? [] as $block) {
             if (($block['type'] ?? null) === 'text' && isset($block['text'])) {
-                $text .= ($text === '' ? '' : "\n") . $block['text'];
+                $text .= ($text === '' ? '' : "\n").$block['text'];
             }
         }
 
@@ -275,5 +275,4 @@ class AiRunner implements StepRunnerInterface
             'error' => "{$provider} returned HTTP {$response->status()}: {$body}",
         ];
     }
-
 }

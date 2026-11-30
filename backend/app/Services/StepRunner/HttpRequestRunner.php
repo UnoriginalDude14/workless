@@ -60,7 +60,7 @@ class HttpRequestRunner implements StepRunnerInterface
         } catch (\Throwable $e) {
             return [
                 'success' => false,
-                'error' => 'HTTP request failed: ' . $e->getMessage(),
+                'error' => 'HTTP request failed: '.$e->getMessage(),
             ];
         }
 
@@ -89,7 +89,7 @@ class HttpRequestRunner implements StepRunnerInterface
         ];
 
         if (! $response->successful()) {
-            $result['error'] = "HTTP {$response->status()}: " . mb_substr($response->body(), 0, 400);
+            $result['error'] = "HTTP {$response->status()}: ".mb_substr($response->body(), 0, 400);
         }
 
         return $result;

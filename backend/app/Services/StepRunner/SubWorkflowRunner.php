@@ -94,7 +94,7 @@ class SubWorkflowRunner implements StepRunnerInterface
 
             return [
                 'success' => false,
-                'error' => 'Could not dispatch the sub-workflow: ' . $e->getMessage(),
+                'error' => 'Could not dispatch the sub-workflow: '.$e->getMessage(),
             ];
         }
 

@@ -43,6 +43,7 @@ class CheckSchedules extends Command
         foreach ($schedules as $schedule) {
             if (! $schedule->workflow) {
                 $this->warn("Schedule #{$schedule->id} has no associated workflow, skipping.");
+
                 continue;
             }
 
@@ -63,6 +64,7 @@ class CheckSchedules extends Command
 
                 if ($recentExecution) {
                     $this->line("Schedule #{$schedule->id}: workflow already triggered recently, skipping.");
+
                     continue;
                 }
 

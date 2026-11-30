@@ -1,101 +1,45 @@
-.PHONY: help up down build test shell-backend shell-frontend logs-backend logs-frontend migrate seed
+# Contributor tasks.
+#
+# Docker is the supported path: it is the only way to get PHP 8.3 with the
+# pdo_sqlite/pdo_pgsql extensions, Node and a database without installing any of
+# them. Every target below assumes `docker compose up -d` has been run once.
+
+.PHONY: help up down ps logs migrate demo test test-backend test-frontend e2e fmt fmt-check
 
 help: ## Show this help
-	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | \
-		awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-20s\033[0m %s\n", $$1, $$2}'
+	@grep -E '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
 
-# === Development ===
-
-up: ## Start all services (Docker + dev servers)
-	docker compose up -d
-	@echo "Waiting for PostgreSQL..."
-	@sleep 2
-	@cd backend && php artisan serve --port=8000 &
-	@echo "Backend: http://localhost:8000"
-	@cd frontend && npm run dev &
-	@echo "Frontend: http://localhost:3000"
-
-down: ## Stop all services
-	@-taskkill //F //IM php.exe 2>/dev/null || true
-	@-taskkill //F //IM node.exe 2>/dev/null || true
-	docker compose down
-	@echo "All services stopped"
-
-build: ## Build frontend + backend
-	@cd frontend && npm run build
-	@echo "Frontend built ✓"
-
-# === Docker ===
-
-docker-up: ## Start Docker services only
+up: ## Start the stack (db, redis, migrate, api, queue, scheduler, ui)
 	docker compose up -d
 
-docker-down: ## Stop Docker services
+down: ## Stop the stack (keeps the volumes)
 	docker compose down
 
-docker-rebuild: ## Rebuild and restart Docker services
-	docker compose up -d --build
+ps: ## Show the container status
+	docker compose ps
 
-# === Database ===
+logs: ## Follow the API and worker logs
+	docker compose logs -f --tail=50 backend queue-worker
 
-migrate: ## Run database migrations
-	cd backend && php artisan migrate
+migrate: ## Run the pending migrations
+	docker compose exec backend php artisan migrate
 
-migrate-fresh: ## Fresh migrate (drops all tables)
-	cd backend && php artisan migrate:fresh --seed
+demo: ## Seed a demo workspace (demo@workless.test / demo-workless)
+	docker compose exec backend php artisan workless:demo
 
-seed: ## Seed database
-	cd backend && php artisan db:seed
+test-backend: ## Backend suite
+	docker compose exec -T backend php artisan test
 
-# === Backend ===
+test-frontend: ## Types and lint
+	cd frontend && npx tsc --noEmit && npm run lint
 
-backend-dev: ## Start backend dev server
-	cd backend && php artisan serve --port=8000
+e2e: ## Browser smoke test (needs a free frontend build directory)
+	cd frontend && npm run test:e2e
 
-backend-queue: ## Start queue worker
-	cd backend && php artisan queue:work redis
+test: test-backend test-frontend ## What CI runs, minus the image build
 
-backend-tinker: ## Open Laravel tinker
-	cd backend && php artisan tinker
+fmt: ## Format the PHP code (same tool CI checks)
+	docker compose exec -T backend ./vendor/bin/pint
 
-backend-test: ## Run backend tests
-	cd backend && php artisan test
-
-backend-routes: ## List API routes
-	cd backend && php artisan route:list --path=api
-
-# === Frontend ===
-
-frontend-dev: ## Start frontend dev server
-	cd frontend && npm run dev
-
-frontend-build: ## Build frontend for production
-	cd frontend && npm run build
-
-frontend-lint: ## Lint frontend
-	cd frontend && npm run lint
-
-# === Quality ===
-
-test: backend-test ## Run all tests
-
-lint: frontend-lint ## Run all linters
-
-# === Git ===
-
-status: ## Show git status
-	git status
-
-log: ## Show git log
-	git log --oneline -20
-
-# === Production ===
-
-docker-build-prod: ## Build production images
-	docker build -f Dockerfile.backend -t workless-backend .
-	docker build -f Dockerfile.frontend -t workless-frontend .
-
-docker-push: ## Push to registry (placeholder)
-	@echo "Configure your registry in Makefile"
-	# docker tag workless-backend registry.example.com/workless-backend:latest
-	# docker push registry.example.com/workless-backend:latest
+fmt-check: ## Report formatting problems without writing
+	docker compose exec -T backend ./vendor/bin/pint --test

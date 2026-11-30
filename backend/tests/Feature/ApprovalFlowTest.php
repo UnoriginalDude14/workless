@@ -61,7 +61,7 @@ class ApprovalFlowTest extends TestCase
             'input_data' => ['invoice_id' => 42],
         ]);
 
-        (new DispatcherJob($execution))->handle(new StepRunnerService());
+        (new DispatcherJob($execution))->handle(new StepRunnerService);
 
         return $execution->refresh();
     }

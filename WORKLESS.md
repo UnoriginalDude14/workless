@@ -16,9 +16,12 @@ Workless est un moteur de workflow open-source, auto-hébergé, qui permet à n'
 | **Laravel Sanctum** | Auth + API tokens |
 | **Node.js (`node:vm`)** | Exécution des steps `code` (VM avec timeout, **pas** de conteneur) |
 
-Installé mais **non branché** : `laravel/reverb` est une dépendance de `composer.json`
-(aucun `config/broadcasting.php`, aucun canal, aucun client Echo) ; le builder
-interroge l'API en polling. Ne pas documenter de temps réel tant que ce n'est pas câblé.
+Temps réel : la page d'exécution consomme **`GET /executions/{id}/stream`** en
+server-sent events (un frame par changement, fermeture au statut terminal). Pas de
+WebSocket, pas de second service. `laravel/reverb` reste une dépendance de
+`composer.json` mais rien ne l'utilise : aucun `config/broadcasting.php`, aucun
+canal, aucun client Echo. Ne pas documenter de WebSocket tant que ce n'est pas
+câblé (et envisager de retirer la dépendance).
 
 ### Frontend — Next.js 16
 | Technologie | Usage |
@@ -120,7 +123,7 @@ api_keys
 
 ## 3. Architecture API
 
-**50 routes** sous `/api`, générées depuis l'application :
+**51 routes** sous `/api`, générées depuis l'application :
 
 ```bash
 cd backend && php artisan route:list --path=api
@@ -372,7 +375,7 @@ en production — sans ça, aucune planification ne se déclenche.
 - [ ] Frontend Next.js setup (layout, auth)
 - [ ] Dashboard liste workflows
 - [ ] Builder visuel basique (React Flow, add/connect steps)
-- [ ] Exécution manuelle avec logs temps réel (WebSocket)
+- [x] Exécution manuelle avec logs temps réel (SSE — `GET /executions/{id}/stream`)
 - [ ] Docker Compose dev
 
 ### PHASE 2 — Builder Visuel & Intégrations (Sprint 2)
@@ -512,15 +515,13 @@ workless/
 
 ### Backend (Composer)
 ```
-laravel/framework (11.x)
-laravel/sanctum
-laravel/reverb (WebSocket)
-laravel/pennant (feature flags)
+laravel/framework (13.8)
+laravel/sanctum (tokens API)
+laravel/reverb (installé, inutilisé — candidat à la suppression)
+laravel/tinker
 predis/predis (Redis)
 spatie/laravel-permission (rôles/permissions)
 spatie/laravel-query-builder (filtrage API)
-spatie/laravel-medialibrary (fichiers)
-spatie/laravel-activitylog (audit)
 ```
 
 ### Frontend (npm)

@@ -38,7 +38,7 @@ class AiStepExecutionTest extends TestCase
 
     private function runDispatcher(Execution $execution): void
     {
-        (new DispatcherJob($execution))->handle(new StepRunnerService());
+        (new DispatcherJob($execution))->handle(new StepRunnerService);
     }
 
     public function test_ai_step_output_is_persisted_on_the_execution(): void

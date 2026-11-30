@@ -17,6 +17,24 @@ landed on `main`. Newest first.
   no token: schedules returned 401 and an import created an empty workflow. Both
   go through the authenticated client now.
 
+### Contributor onboarding
+- The `Makefile` was written for one developer's machine: it killed `node.exe`
+  with a Windows `taskkill`, started host servers next to the containers, and its
+  `test` target only ran the backend. Rewritten around Docker (`up`, `down`,
+  `logs`, `migrate`, `demo`, `test`, `test-backend`, `test-frontend`, `e2e`,
+  `fmt`, `fmt-check`), no platform-specific command left.
+- `composer setup` installed `vite` and built a Laravel skeleton in `backend/`;
+  `composer dev` ran `pail`, `vite` and `queue:listen` — none of which is this
+  project. Both now do what they say, and `composer demo` seeds the demo data.
+  `composer.json` no longer calls itself `laravel/laravel`.
+- **Pint is now enforced**: `backend/pint.json` (Laravel preset), a
+  `pint --test` step in the backend job, and the whole backend formatted once.
+- `CODE_OF_CONDUCT.md` added (Contributor Covenant 2.1).
+- `.env.example` no longer carries the unused Reverb block; the backend one uses
+  the credentials the compose stack actually publishes.
+- CONTRIBUTING explains that `php artisan test` needs a PostgreSQL and gives the
+  SQLite override that a fresh clone was verified with (192 tests, 71 s).
+
 ### Added (demo)
 - `php artisan workless:demo` creates a demo workspace: three workflows, 23 runs
   spread over seven days (17 completed, 3 failed, 2 partial), step results and

@@ -5,11 +5,16 @@ namespace Tests\Feature;
 use App\Jobs\DispatcherJob;
 use App\Models\Execution;
 use App\Models\Step;
+use App\Models\Team;
+use App\Models\TeamMember;
+use App\Models\User;
 use App\Models\Workflow;
 use App\Models\WorkflowVersion;
+use App\Models\Workspace;
 use App\Services\StepRunner\StepRunnerService;
 use Illuminate\Contracts\Queue\Job as QueueJob;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
 use Mockery;
 use Tests\TestCase;
 
@@ -57,7 +62,7 @@ class WorkflowConcurrencyTest extends TestCase
         $queueJob->shouldReceive('release')->once()->with(15);
         $job->job = $queueJob;
 
-        $job->handle(new StepRunnerService());
+        $job->handle(new StepRunnerService);
 
         $execution->refresh();
         $this->assertSame('pending', $execution->status);
@@ -72,7 +77,7 @@ class WorkflowConcurrencyTest extends TestCase
         $workflow = $this->workflow(1);
         $execution = $this->execution($workflow);
 
-        (new DispatcherJob($execution))->handle(new StepRunnerService());
+        (new DispatcherJob($execution))->handle(new StepRunnerService);
 
         $this->assertSame('completed', $execution->fresh()->status);
     }
@@ -83,7 +88,7 @@ class WorkflowConcurrencyTest extends TestCase
         $this->execution($workflow, 'running');
         $execution = $this->execution($workflow);
 
-        (new DispatcherJob($execution))->handle(new StepRunnerService());
+        (new DispatcherJob($execution))->handle(new StepRunnerService);
 
         $this->assertSame('completed', $execution->fresh()->status);
     }
@@ -94,22 +99,22 @@ class WorkflowConcurrencyTest extends TestCase
         $this->execution($workflow, 'running');
         $execution = $this->execution($workflow);
 
-        (new DispatcherJob($execution))->handle(new StepRunnerService());
+        (new DispatcherJob($execution))->handle(new StepRunnerService);
 
         $this->assertSame('completed', $execution->fresh()->status);
     }
 
     public function test_the_api_validates_the_limit(): void
     {
-        $user = \App\Models\User::factory()->create();
-        $workspace = \App\Models\Workspace::factory()->create();
-        $team = \App\Models\Team::factory()->create(['workspace_id' => $workspace->id]);
-        \App\Models\TeamMember::factory()->create([
+        $user = User::factory()->create();
+        $workspace = Workspace::factory()->create();
+        $team = Team::factory()->create(['workspace_id' => $workspace->id]);
+        TeamMember::factory()->create([
             'team_id' => $team->id,
             'user_id' => $user->id,
             'role' => 'admin',
         ]);
-        \Laravel\Sanctum\Sanctum::actingAs($user);
+        Sanctum::actingAs($user);
 
         $this->postJson('/api/workflows', ['name' => 'Capped', 'max_concurrent' => 3])->assertCreated();
         $this->postJson('/api/workflows', ['name' => 'Bad', 'max_concurrent' => 0])->assertStatus(422);

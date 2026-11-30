@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Log;
 class CodeRunner implements StepRunnerInterface
 {
     private string $nodePath;
+
     private string $sandboxPath;
 
     public function __construct()
@@ -45,7 +46,7 @@ class CodeRunner implements StepRunnerInterface
         $escapedNode = escapeshellarg($this->nodePath);
         $command = "{$escapedNode} {$escapedSandbox} {$escapedTmp} 2>&1";
 
-        Log::debug("CodeRunner executing Node.js sandbox with temp file", ['node' => $this->nodePath]);
+        Log::debug('CodeRunner executing Node.js sandbox with temp file', ['node' => $this->nodePath]);
 
         $stdout = shell_exec($command);
 
@@ -58,6 +59,7 @@ class CodeRunner implements StepRunnerInterface
 
         if (empty($stdout)) {
             Log::warning('CodeRunner: Node process produced no output', ['command' => $command]);
+
             return [
                 'success' => false,
                 'error' => 'Sandbox process error: Empty output',
@@ -68,9 +70,10 @@ class CodeRunner implements StepRunnerInterface
 
         if (! $result || ! isset($result['success'])) {
             Log::warning('CodeRunner: Invalid sandbox output', ['stdout' => $stdout]);
+
             return [
                 'success' => false,
-                'error' => 'Invalid sandbox output: ' . substr($stdout ?: '', 0, 200),
+                'error' => 'Invalid sandbox output: '.substr($stdout ?: '', 0, 200),
             ];
         }
 
