@@ -24,7 +24,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { workflowsApi } from "@/lib/api";
+import { stepsApi, workflowsApi } from "@/lib/api";
 import type { Step } from "@/types";
 import TemplateBrowser from "@/components/workflow/TemplateBrowser";
 
@@ -117,25 +117,17 @@ export default function WorkflowsPage() {
 
       const workflowId = res.data.id;
 
-      // Import steps if present
-      const steps = data.steps || data.workflow?.steps || [];
-      for (const step of steps) {
-        await fetch(
-          `${
-            process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api"
-          }/workflows/${workflowId}/steps`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              step_type: step.step_type || step.type || "action",
-              label: step.label || "",
-              config: step.config || {},
-              position_x: step.position_x ?? step.position?.x ?? 250,
-              position_y: step.position_y ?? step.position?.y ?? 0,
-            }),
-          }
-        );
+      // Import steps through the authenticated client — a raw fetch here used
+      // to send no token at all, so imports created an empty workflow.
+      const importedSteps = data.steps || data.workflow?.steps || [];
+      for (const step of importedSteps) {
+        await stepsApi.create(workflowId, {
+          step_type: step.step_type || step.type || "action",
+          label: step.label || "",
+          config: step.config || {},
+          position_x: step.position_x ?? step.position?.x ?? 250,
+          position_y: step.position_y ?? step.position?.y ?? 0,
+        });
       }
 
       queryClient.invalidateQueries({ queryKey: ["workflows"] });

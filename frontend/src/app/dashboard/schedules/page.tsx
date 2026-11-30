@@ -22,6 +22,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { workflowsApi } from "@/lib/api";
+import { authHeader } from "@/lib/auth";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api";
 
@@ -38,7 +39,7 @@ export interface Schedule {
 }
 
 async function fetchSchedules(): Promise<{ data: Schedule[] }> {
-  const res = await fetch(`${API_BASE}/schedules`);
+  const res = await fetch(`${API_BASE}/schedules`, { headers: { ...authHeader() } });
   if (!res.ok) {
     const err = await res.json().catch(() => ({ message: res.statusText }));
     throw new Error(err.message || `API Error: ${res.status}`);
@@ -51,7 +52,7 @@ async function createSchedule(
 ): Promise<{ data: Schedule }> {
   const res = await fetch(`${API_BASE}/schedules`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...authHeader() },
     body: JSON.stringify(data),
   });
   if (!res.ok) {
@@ -67,7 +68,7 @@ async function updateSchedule(
 ): Promise<{ data: Schedule }> {
   const res = await fetch(`${API_BASE}/schedules/${id}`, {
     method: "PUT",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...authHeader() },
     body: JSON.stringify(data),
   });
   if (!res.ok) {
@@ -80,6 +81,7 @@ async function updateSchedule(
 async function deleteSchedule(id: number): Promise<{ message: string }> {
   const res = await fetch(`${API_BASE}/schedules/${id}`, {
     method: "DELETE",
+    headers: { ...authHeader() },
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({ message: res.statusText }));
