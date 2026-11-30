@@ -20,6 +20,8 @@ leaks a credential, or that escapes the code step's sandbox is in scope.
 | Area | Control |
 |---|---|
 | Multi-tenancy | Every query is scoped through `SetCurrentWorkspace`; a cross-workspace id returns 404, not 403 |
+| Roles | `EnsureRole` (`role:admin`) guards destructive, credential and queue operations; a member gets 403 |
+| Abuse | Login 5/min per email + IP, registration 10/h per IP, public webhooks 60/min per token + IP |
 | Webhooks | `X-Workless-Signature` (HMAC-SHA256) compared in constant time; `Idempotency-Key` prevents replays |
 | Credentials | `integrations.config_encrypted` is encrypted with `APP_KEY` and never serialised |
 | SQL step | `SELECT`/`WITH` only; DML, DDL, `SELECT INTO` and stacked statements are refused before the database is touched |
@@ -31,4 +33,5 @@ leaks a credential, or that escapes the code step's sandbox is in scope.
 
 - The `code` step runs JavaScript in a Node `vm` — process-level isolation, not a
   container. Do not use it for untrusted code from third parties.
-- There is no rate limiting on the public webhook endpoint yet.
+- A leaked webhook token can still drive its workflow up to the throttle (60/min)
+  until the owner rotates the secret.

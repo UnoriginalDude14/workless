@@ -17,9 +17,9 @@ use App\Http\Middleware\SetCurrentWorkspace;
 use Illuminate\Support\Facades\Route;
 
 // ========== Public Routes ==========
-Route::post('/auth/register', [AuthController::class, 'register']);
-Route::post('/auth/login', [AuthController::class, 'login']);
-Route::post('/webhook/{token}', [WebhookController::class, 'receive']);
+Route::post('/auth/register', [AuthController::class, 'register'])->middleware('throttle:register');
+Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:login');
+Route::post('/webhook/{token}', [WebhookController::class, 'receive'])->middleware('throttle:webhook');
 
 // ========== Protected Routes ==========
 Route::middleware(['auth:sanctum', SetCurrentWorkspace::class])->group(function () {
@@ -28,9 +28,10 @@ Route::middleware(['auth:sanctum', SetCurrentWorkspace::class])->group(function 
     Route::get('/auth/me', [AuthController::class, 'me']);
     Route::post('/auth/logout', [AuthController::class, 'logout'])->withoutMiddleware([SetCurrentWorkspace::class]);
 
-    // Workflows
-    Route::apiResource('workflows', WorkflowController::class);
-    Route::post('/workflows/{workflow}/deploy', [WorkflowController::class, 'deploy']);
+    // Workflows. Deleting one is admin-only; everything else is member-visible.
+    Route::apiResource('workflows', WorkflowController::class)->except(['destroy']);
+    Route::delete('/workflows/{workflow}', [WorkflowController::class, 'destroy'])->middleware('role:admin');
+    Route::post('/workflows/{workflow}/deploy', [WorkflowController::class, 'deploy'])->middleware('role:admin');
     Route::post('/workflows/{workflow}/execute', [WorkflowController::class, 'execute']);
     Route::post('/workflows/{workflow}/clone', [WorkflowController::class, 'clone']);
     Route::get('/workflows/{workflow}/export', [WorkflowController::class, 'export']);
@@ -60,7 +61,7 @@ Route::middleware(['auth:sanctum', SetCurrentWorkspace::class])->group(function 
 
     // Integrations
     Route::get('/integrations', [IntegrationController::class, 'index']);
-    Route::post('/integrations/{type}/connect', [IntegrationController::class, 'connect']);
+    Route::post('/integrations/{type}/connect', [IntegrationController::class, 'connect'])->middleware('role:admin');
 
     // Schedules
     Route::apiResource('schedules', ScheduleController::class);
@@ -68,15 +69,15 @@ Route::middleware(['auth:sanctum', SetCurrentWorkspace::class])->group(function 
     // Queue Monitor
     Route::get('/queue/stats', [QueueMonitorController::class, 'stats']);
     Route::get('/queue/failed', [QueueMonitorController::class, 'failedJobs']);
-    Route::post('/queue/failed/{id}/retry', [QueueMonitorController::class, 'retry']);
-    Route::delete('/queue/failed/{id}', [QueueMonitorController::class, 'forget']);
+    Route::post('/queue/failed/{id}/retry', [QueueMonitorController::class, 'retry'])->middleware('role:admin');
+    Route::delete('/queue/failed/{id}', [QueueMonitorController::class, 'forget'])->middleware('role:admin');
 
     // Webhooks (nested under workflows)
     Route::get('/workflows/{workflow}/webhooks', [WebhookTriggerController::class, 'index']);
     Route::post('/workflows/{workflow}/webhooks', [WebhookTriggerController::class, 'store']);
-    Route::post('/webhooks/{webhookTrigger}/regenerate', [WebhookTriggerController::class, 'regenerate']);
-    Route::post('/webhooks/{webhookTrigger}/toggle', [WebhookTriggerController::class, 'toggle']);
-    Route::delete('/webhooks/{webhookTrigger}', [WebhookTriggerController::class, 'destroy']);
+    Route::post('/webhooks/{webhookTrigger}/regenerate', [WebhookTriggerController::class, 'regenerate'])->middleware('role:admin');
+    Route::post('/webhooks/{webhookTrigger}/toggle', [WebhookTriggerController::class, 'toggle'])->middleware('role:admin');
+    Route::delete('/webhooks/{webhookTrigger}', [WebhookTriggerController::class, 'destroy'])->middleware('role:admin');
 
     // Approvals
     Route::get('/approvals', [ApprovalController::class, 'index']);

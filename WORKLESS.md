@@ -120,35 +120,37 @@ api_keys
 
 ## 3. Architecture API
 
+**50 routes** sous `/api`, générées depuis l'application :
+
+```bash
+cd backend && php artisan route:list --path=api
 ```
-GET    /api/workflows                    - Liste paginée
-POST   /api/workflows                    - Créer
-GET    /api/workflows/{id}               - Détail + DAG
-PUT    /api/workflows/{id}               - Mettre à jour
-DELETE /api/workflows/{id}               - Archiver
-POST   /api/workflows/{id}/deploy        - Activer une version
-POST   /api/workflows/{id}/execute       - Déclencher manuellement
 
-GET    /api/workflows/{id}/versions      - Historique des versions
-POST   /api/workflows/{id}/versions      - Sauvegarder version actuelle
+Vue d'ensemble (le détail vit dans [`docs/api.md`](./docs/api.md)) :
 
-GET    /api/workflows/{id}/executions    - Liste exécutions
-GET    /api/executions/{id}              - Détail exécution
-GET    /api/executions/{id}/logs         - Logs stream (WebSocket)
-POST   /api/executions/{id}/cancel       - Annuler
-
-GET    /api/steps/types                  - Types de steps disponibles (plugins)
-POST   /api/workflows/{id}/steps         - Ajouter un step
-
-GET    /api/integrations                 - Liste intégrations configurées
-POST   /api/integrations/{type}/connect  - Connecter une intégration
-
-GET    /api/webhook/{token}              - Webhook entrant (publique)
-POST   /api/webhook/{token}              - Déclencher par webhook
-
-GET    /api/teams                        - Gestion équipe
-POST   /api/teams/members                - Inviter
 ```
+Auth            POST /auth/register · /auth/login · /auth/logout   GET /auth/me
+Workflows       GET|POST /workflows · GET|PUT /workflows/{id} · DELETE (archive) · deploy · execute
+                · clone · export · import · steps · step-connections · webhooks
+Exécutions      GET /executions · GET /executions/{id} · POST cancel · POST retry
+                GET /workflows/{id}/executions
+Templates       GET /templates · POST /templates/{key}
+Analytics       GET /analytics/summary?days=N
+Approbations    GET /approvals · GET /approvals/pending · POST /approvals/{id}/respond
+Intégrations    GET /integrations · POST /integrations/{type}/connect
+Schedules       apiResource /schedules
+Queue           GET /queue/stats · GET /queue/failed · POST retry · DELETE
+Webhook entrant POST /webhook/{token}                       (public, signé, throttlé)
+```
+
+**Autorisation.** `team_members.role` vaut `admin` ou `member`. Le middleware
+`EnsureRole` (`role:admin`) garde les actions destructrices ou sensibles :
+archivage de workflow, deploy, connexion d'intégration, rotation/désactivation de
+webhook, purge/retry de la queue. Un membre lit et exécute, mais reçoit **403**
+sur le reste ; un utilisateur sans appartenance à l'espace reçoit 404.
+
+**Limites de débit.** Connexion 5/min par email + IP, inscription 10/h par IP,
+webhook public 60/min par token + IP (au-delà : **429**).
 
 ---
 

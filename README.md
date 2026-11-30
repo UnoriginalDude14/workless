@@ -26,7 +26,7 @@ Everything below is covered by the test suite, not by a mock-up.
 
 | Area | State | Evidence |
 |---|---|---|
-| Execution engine (DAG, retry, error port, approvals) | working | `backend/tests/Feature` — 152 tests, 672 assertions |
+| Execution engine (DAG, retry, error port, approvals) | working | `backend/tests/Feature` — 165 tests, 779 assertions |
 | Steps | 17 registered types (16 runners + the `email_send` alias) plus 2 trigger types, never executed | `StepRunnerService::types()` |
 | Templates | 8 starter workflows, integrity-checked (no cycle, no orphan, known types) | `TemplateTest` |
 | Analytics | computed from real executions (success rate, median duration, per-day series) | `AnalyticsTest` |
@@ -104,7 +104,9 @@ guarantee.
 | **Signed webhooks** | `X-Workless-Signature: sha256=…` per trigger, secret encrypted at rest |
 | **Approvals** | A run pauses, waits for a human decision, then resumes or fails with the reason |
 | **Retention** | `workless:purge-executions` removes finished runs older than `WORKLESS_RETENTION_DAYS` |
-| **Multi-tenant** | Workspaces, teams and roles; every query is scoped to the caller's workspace |
+| **Roles** | `admin` can delete/archive, rotate webhook secrets, connect integrations and touch the queue; `member` reads and runs. Enforced by `role:admin` on those routes |
+| **Rate limits** | Login 5/min per email+IP, registration 10/h per IP, public webhooks 60/min per token+IP |
+| **Multi-tenant** | Workspaces and teams; every query is scoped to the caller's workspace |
 
 ## Steps
 

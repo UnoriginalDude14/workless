@@ -3,6 +3,15 @@
 The repository has no tagged releases yet, so entries are grouped by the day they
 landed on `main`. Newest first.
 
+## 2026-11-30
+
+### Added
+- Workspace roles are enforced: `EnsureRole` (`role:admin`) guards workflow
+  deletion/archival, deploy, integration credentials, webhook rotation and queue
+  actions. Members keep read + run; a member hitting an admin route gets 403.
+- Rate limiting on the anonymous surface: login (5/min per email + IP),
+  registration (10/h per IP) and public webhooks (60/min per token + IP).
+
 ## 2026-11-29
 
 ### Added
