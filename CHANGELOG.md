@@ -12,6 +12,11 @@ landed on `main`. Newest first.
 - Rate limiting on the anonymous surface: login (5/min per email + IP),
   registration (10/h per IP) and public webhooks (60/min per token + IP).
 
+### Fixed
+- The Schedules page and the "Importer" flow still used raw `fetch`, so they sent
+  no token: schedules returned 401 and an import created an empty workflow. Both
+  go through the authenticated client now.
+
 ## 2026-11-29
 
 ### Added
