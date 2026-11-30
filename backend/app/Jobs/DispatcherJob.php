@@ -420,7 +420,12 @@ class DispatcherJob implements ShouldQueue
             $attempt++;
 
             try {
-                $output = $runnerService->run($step->step_type, $inputData, $step->config ?? []);
+                $output = $runnerService->run(
+                    $step->step_type,
+                    $inputData,
+                    $step->config ?? [],
+                    $this->execution->workflow?->workspace_id
+                );
             } catch (\Throwable $e) {
                 $output = ['success' => false, 'error' => $e->getMessage()];
             }

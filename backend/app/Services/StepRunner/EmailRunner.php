@@ -29,9 +29,28 @@ class EmailRunner implements StepRunnerInterface
         }
 
         try {
-            Mail::raw($body, function ($message) use ($to, $subject) {
+            $compose = function ($message) use ($to, $subject, $config) {
                 $message->to($to)->subject($subject);
-            });
+
+                if (! empty($config['from_address'])) {
+                    $message->from(
+                        (string) $config['from_address'],
+                        (string) ($config['from_name'] ?? '')
+                    );
+                }
+            };
+
+            // An `smtp` integration (host/port/username/password) becomes a
+            // dedicated mailer, so the workspace's own server is used without
+            // touching the application's default mail configuration. Without
+            // one, the application mailer is used exactly as before.
+            $mailer = $this->integrationMailer($config);
+
+            if ($mailer === null) {
+                Mail::raw($body, $compose);
+            } else {
+                $mailer->raw($body, $compose);
+            }
 
             return [
                 'success' => true,
@@ -45,5 +64,28 @@ class EmailRunner implements StepRunnerInterface
                 'error' => $e->getMessage(),
             ];
         }
+    }
+
+    /**
+     * @param  array<string, mixed>  $config
+     */
+    private function integrationMailer(array $config): ?\Illuminate\Mail\Mailer
+    {
+        $host = trim((string) ($config['host'] ?? ''));
+
+        if ($host === '') {
+            return null;
+        }
+
+        config(['mail.mailers.integration' => [
+            'transport' => 'smtp',
+            'host' => $host,
+            'port' => (int) ($config['port'] ?? 587),
+            'username' => $config['username'] ?? null,
+            'password' => $config['password'] ?? null,
+            'encryption' => $config['encryption'] ?? 'tls',
+        ]]);
+
+        return Mail::mailer('integration');
     }
 }

@@ -17,6 +17,23 @@ landed on `main`. Newest first.
   no token: schedules returned 401 and an import created an empty workflow. Both
   go through the authenticated client now.
 
+### Fixed (integrations)
+- The integrations page was **inert, then broken**. `integrations` was written by
+  its controller and read by no runner, so a user "connected" Slack and every
+  Slack step still asked for a webhook by hand; on top of that the web client
+  posted the flat body `{"webhook_url": …}` where the endpoint validates
+  `{"config": {…}}`, so every connect answered `422`. Both are fixed.
+- An `IntegrationResolver` now merges the workspace credentials under the step
+  configuration at run time, for every entry point: Slack and Discord webhooks,
+  Telegram bot token + chat id, an `smtp` integration driving a dedicated mailer
+  (so the workspace's own server is used without touching the app config), an
+  `openai`/`anthropic` key for AI steps, and any credential named by a step
+  (`"integration": "github"` becomes a bearer header). Anything the step sets
+  explicitly still wins, and a workspace never reads another workspace's
+  credentials.
+- The builder shows which integration will be used when one is connected, so the
+  empty credential fields are not a mystery.
+
 ### Fixed (versioning)
 - `Execution.workflow_version_id` named the last *deployed* version while
   `DispatcherJob` always runs the live steps: edit a deployed workflow and the

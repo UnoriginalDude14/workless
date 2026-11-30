@@ -227,10 +227,12 @@ export const integrationsApi = {
   list: () =>
     request<{ data: Integration[] }>('/integrations'),
 
+  // The endpoint validates a single `config` array; posting the fields flat
+  // used to fail every connect with a 422.
   connect: (type: string, config: Record<string, string>) =>
     request<{ data: Integration }>(`/integrations/${type}/connect`, {
       method: 'POST',
-      body: JSON.stringify(config),
+      body: JSON.stringify({ config }),
     }),
 };
 
