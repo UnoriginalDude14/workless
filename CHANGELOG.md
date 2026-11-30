@@ -17,6 +17,12 @@ landed on `main`. Newest first.
   no token: schedules returned 401 and an import created an empty workflow. Both
   go through the authenticated client now.
 
+### Security
+- Next.js 16.2.9 → 16.4.6 plus the transitive fixes `npm audit fix` could apply:
+  `npm audit` reported 2 critical, 15 high and 15 moderate advisories, including
+  a critical one in `next` itself. The tree is now at 0 vulnerabilities, with
+  `tsc`, `build` and the Playwright suite still green.
+
 ### Fixed (Docker)
 - `docker compose up` produced a stack that could not write: no `DB_CONNECTION`
   was passed, so Laravel fell back to SQLite inside the container and every
