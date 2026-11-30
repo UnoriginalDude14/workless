@@ -17,6 +17,16 @@ landed on `main`. Newest first.
   no token: schedules returned 401 and an import created an empty workflow. Both
   go through the authenticated client now.
 
+### Added (live view)
+- `GET /executions/{id}/stream` streams one execution as server-sent events: a
+  `snapshot` frame whenever the status, a step result or a log line changes, a
+  `ping` comment every 10 s, and an `end` frame when the run reaches a terminal
+  status (or after 120 s). The execution page subscribes with a plain `fetch`
+  reader — bearer header included, so no token in the URL — and shows an
+  "en direct" badge while frames arrive. nginx disables fastcgi buffering for
+  that path only; without it the events would be held until the connection
+  closed. The detail page used to render the single snapshot it fetched on load.
+
 ### Fixed (integrations)
 - The integrations page was **inert, then broken**. `integrations` was written by
   its controller and read by no runner, so a user "connected" Slack and every

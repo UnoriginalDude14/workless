@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -53,6 +54,34 @@ export default function ExecutionDetailPage() {
 
   const execution: Execution | undefined = data?.data;
 
+  // Live view: the page used to render the one snapshot it fetched on load, so
+  // a run in progress never moved. The stream pushes a full execution payload
+  // on each change and closes itself when the run reaches a terminal status.
+  const [live, setLive] = useState(false);
+
+  const status = execution?.status;
+
+  useEffect(() => {
+    if (!executionId || !status) return;
+
+    const terminal = ["completed", "completed_with_errors", "failed", "cancelled"];
+
+    // Nothing to stream once the run is over; the fetched snapshot is final.
+    if (terminal.includes(status)) return;
+
+    const stop = executionsApi.stream(
+      executionId,
+      (snapshot) => {
+        queryClient.setQueryData(["execution", executionId], { data: snapshot });
+        // The badge means "frames are arriving", not "we opened a connection".
+        setLive(!terminal.includes(snapshot.status));
+      },
+      () => setLive(false)
+    );
+
+    return () => stop();
+  }, [executionId, status, queryClient]);
+
   const retry = useMutation({
     mutationFn: () => executionsApi.retry(executionId),
     onSuccess: (result) => {
@@ -103,6 +132,11 @@ export default function ExecutionDetailPage() {
             <span>déclenché par {execution.triggered_by}</span>
             <span>· {formatDuration(execution.duration_ms)}</span>
             <span>· {new Date(execution.created_at).toLocaleString("fr-FR")}</span>
+            {live && (
+              <span className="inline-flex items-center gap-1 rounded bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-400">
+                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" /> en direct
+              </span>
+            )}
           </div>
         </div>
         <div className="flex gap-2">

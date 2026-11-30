@@ -8,6 +8,7 @@ use App\Models\Execution;
 use App\Models\Workflow;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ExecutionController extends Controller
 {
@@ -59,6 +60,86 @@ class ExecutionController extends Controller
             return response()->json(['message' => 'Not found.'], 404);
         }
 
+        return response()->json(['data' => $this->snapshot($execution)]);
+    }
+
+    /**
+     * Live view of one execution, as server-sent events.
+     *
+     * The detail page used to render the one snapshot it fetched on load, so a
+     * run in progress never moved. The stream pushes a frame each time the
+     * status, a step result or a log line changes, then closes as soon as the
+     * execution reaches a terminal status. No extra infrastructure: it reads
+     * the same tables the API already serves.
+     */
+    public function stream(Request $request, Execution $execution): StreamedResponse
+    {
+        $workspace = $request->attributes->get('workspace');
+
+        if ($execution->workflow->workspace_id !== $workspace->id) {
+            abort(404, 'Not found.');
+        }
+
+        $maxSeconds = 120;
+
+        return response()->stream(function () use ($execution, $maxSeconds) {
+            $openedAt = microtime(true);
+            $lastFrame = null;
+            $lastBeat = microtime(true);
+
+            // Back-off hint for any EventSource-style client.
+            echo "retry: 2000\n\n";
+
+            while (true) {
+                $payload = $this->snapshot($execution->refresh());
+
+                $fingerprint = hash('sha256', (string) json_encode([
+                    $payload['status'],
+                    array_map(
+                        fn (array $result) => [$result['step_id'], $result['status'], $result['pass'] ?? 1],
+                        $payload['step_results']
+                    ),
+                    count($payload['logs']),
+                ]));
+
+                if ($fingerprint !== $lastFrame) {
+                    echo "event: snapshot\n";
+                    echo 'data: '.json_encode(['data' => $payload])."\n\n";
+                    $lastFrame = $fingerprint;
+                    $lastBeat = microtime(true);
+                } elseif (microtime(true) - $lastBeat > 10) {
+                    // Keeps a proxy from closing an idle stream.
+                    echo ": ping\n\n";
+                    $lastBeat = microtime(true);
+                }
+
+                $this->flushStream();
+
+                if (in_array($payload['status'], ['completed', 'failed', 'cancelled', 'completed_with_errors'], true)) {
+                    break;
+                }
+
+                if (microtime(true) - $openedAt > $maxSeconds || connection_aborted()) {
+                    break;
+                }
+
+                usleep(500_000);
+            }
+
+            echo "event: end\ndata: {}\n\n";
+            $this->flushStream();
+        }, 200, [
+            'Content-Type' => 'text/event-stream',
+            'Cache-Control' => 'no-cache, no-transform',
+            'X-Accel-Buffering' => 'no',
+        ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function snapshot(Execution $execution): array
+    {
         $execution->load([
             'workflow',
             'workflowVersion',
@@ -73,7 +154,16 @@ class ExecutionController extends Controller
         $data['logs'] = $execution->executionLogs->toArray();
         unset($data['execution_step_results'], $data['execution_logs']);
 
-        return response()->json(['data' => $data]);
+        return $data;
+    }
+
+    private function flushStream(): void
+    {
+        if (ob_get_level() > 0) {
+            ob_flush();
+        }
+
+        flush();
     }
 
     /**

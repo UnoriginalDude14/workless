@@ -41,8 +41,10 @@ Stated up front so nobody discovers them at 2am:
 - **One browser test, not a suite.** Playwright covers login → builder → drag a
   step → save → reload → graph persisted. The rest of the client is still checked
   by `tsc`, `build` and hand.
-- **No WebSocket stream.** The builder polls the execution endpoint; there is no
-  Reverb/Echo channel in this repository.
+- **Live view is SSE, not WebSocket.** The execution detail page subscribes to
+  `GET /executions/{id}/stream` (server-sent events over the same PHP process —
+  no Reverb, no second service) and closes the connection when the run ends.
+  The global lists still refresh on navigation.
 - **The code step is a Node VM, not a container.** User JavaScript runs in
   `node:vm` with a timeout, not in a Docker sandbox.
 - **Docker Compose is smoke-tested, not stress-tested.** Both images build in CI
@@ -118,6 +120,7 @@ the browser logs in against the containerised frontend with no console error.
 | **Signed webhooks** | `X-Workless-Signature: sha256=…` per trigger, secret encrypted at rest |
 | **Approvals** | A run pauses, waits for a human decision, then resumes or fails with the reason |
 | **Retention** | `workless:purge-executions` removes finished runs older than `WORKLESS_RETENTION_DAYS` |
+| **Live execution view** | `GET /executions/{id}/stream` pushes a `snapshot` frame on every status/step/log change and closes on a terminal status; the page shows an "en direct" badge while frames arrive |
 | **Roles** | `admin` can delete/archive, rotate webhook secrets, connect integrations and touch the queue; `member` reads and runs. Enforced by `role:admin` on those routes |
 | **Rate limits** | Login 5/min per email+IP, registration 10/h per IP, public webhooks 60/min per token+IP |
 | **Multi-tenant** | Workspaces and teams; every query is scoped to the caller's workspace |
