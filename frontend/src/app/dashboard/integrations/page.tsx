@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { integrationsApi } from "@/lib/api";
+import { useIsAdmin } from "@/lib/use-current-user";
 import { X } from "lucide-react";
 
 interface IntegrationField {
@@ -77,6 +78,7 @@ const integrationDefs = [
 
 export default function IntegrationsPage() {
   const queryClient = useQueryClient();
+  const isAdmin = useIsAdmin();
   const [connectModal, setConnectModal] = useState<{ type: string; label: string; fields: IntegrationField[] } | null>(null);
   const [config, setConfig] = useState<Record<string, string>>({});
 
@@ -159,6 +161,8 @@ export default function IntegrationsPage() {
                       : "bg-violet-600 hover:bg-violet-500"
                   }
                   onClick={() => openConnectModal(def)}
+                  disabled={!isAdmin}
+                  title={isAdmin ? undefined : "Réservé aux administrateurs de l'espace"}
                 >
                   {isConnected ? (
                     <>

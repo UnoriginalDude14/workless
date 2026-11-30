@@ -295,7 +295,7 @@ class WorkflowController extends Controller
                 'connections' => $workflow->stepConnections->map(fn ($c) => [
                     'source_step_index' => $workflow->steps->search(fn ($s) => $s->id === $c->source_step_id),
                     'target_step_index' => $workflow->steps->search(fn ($s) => $s->id === $c->target_step_id),
-                    'label' => $c->label,
+                    'type' => $c->type,
                     'condition_expression' => $c->condition_expression,
                 ]),
             ],
@@ -315,10 +315,24 @@ class WorkflowController extends Controller
             'steps.*.config' => 'nullable|array',
             'steps.*.label' => 'nullable|string',
             'connections' => 'sometimes|array',
+            'connections.*.source_step_index' => 'required|integer|min:0',
+            'connections.*.target_step_index' => 'required|integer|min:0',
+            'connections.*.type' => 'sometimes|string|in:success,error',
         ]);
 
         if ($validator->fails()) {
             return response()->json(['message' => 'Validation failed.', 'errors' => $validator->errors()], 422);
+        }
+
+        // A connection that points at a step index outside the list would be
+        // silently dropped, leaving a half-imported graph: refuse it instead.
+        foreach ($request->connections ?? [] as $conn) {
+            if (! array_key_exists($conn['source_step_index'], $request->steps)
+                || ! array_key_exists($conn['target_step_index'], $request->steps)) {
+                return response()->json([
+                    'message' => 'A connection points to a step index that does not exist.',
+                ], 422);
+            }
         }
 
         // Create the workflow
@@ -353,7 +367,7 @@ class WorkflowController extends Controller
                     'workflow_id' => $workflow->id,
                     'source_step_id' => $sourceId,
                     'target_step_id' => $targetId,
-                    'label' => $conn['label'] ?? null,
+                    'type' => $conn['type'] ?? 'success',
                     'condition_expression' => $conn['condition_expression'] ?? null,
                 ]);
             }

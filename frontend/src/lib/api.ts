@@ -7,6 +7,7 @@ import type {
   Webhook,
   JsonObject,
   AnalyticsSummary,
+  CurrentUser,
 } from '@/types';
 import { authHeader, clearToken } from './auth';
 
@@ -73,7 +74,7 @@ export const authApi = {
       body: JSON.stringify({ ...data, password_confirmation: data.password }),
     }),
 
-  me: () => request<{ data: AuthUser }>('/auth/me'),
+  me: () => request<{ data: CurrentUser }>('/auth/me'),
 
   logout: () => request<{ message: string }>('/auth/logout', { method: 'POST' }),
 };
@@ -101,6 +102,17 @@ export const workflowsApi = {
   delete: (id: number) =>
     request<{ message: string }>(`/workflows/${id}`, {
       method: 'DELETE',
+    }),
+
+  import: (payload: {
+    name: string;
+    description?: string | null;
+    steps: Partial<Step>[];
+    connections?: { source_step_index: number; target_step_index: number; type?: 'success' | 'error' }[];
+  }) =>
+    request<{ message: string; data: Workflow }>('/workflows/import', {
+      method: 'POST',
+      body: JSON.stringify(payload),
     }),
 
   deploy: (id: number) =>

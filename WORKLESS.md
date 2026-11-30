@@ -159,10 +159,17 @@ webhook public 60/min par token + IP (au-delà : **429**).
 ### TRIGGERS (déclencheurs)
 | Type | Config |
 |------|--------|
-| `manual` | Aucune config — bouton "Exécuter" |
-| `webhook` | Token généré, payload validé par JSON schema |
-| `schedule` | Expression cron, timezone |
-| `webhook_response` | Répondre au webhook appelant |
+| `webhook` | Token + secret HMAC générés ; payload fusionné à la racine de l'input ; `Idempotency-Key` supporté |
+| `schedule` | Ligne `schedules` (cron + timezone) évaluée chaque minute par `schedule:check` |
+
+`manual` n'est pas un type de step : c'est `executions.triggered_by = manual`,
+produit par `POST /workflows/{id}/execute`.
+
+Un webhook est **asynchrone** : `POST /webhook/{token}` répond immédiatement
+`{"status":"accepted","execution_id":N}` (ou `duplicate` + `idempotent: true`) et
+l'exécution se suit via `GET /executions/{id}`. Il n'existe pas de step
+« répondre au webhook » : une réponse synchrone demanderait une exécution
+synchrone, ce que la queue ne fait pas.
 
 ### ACTIONS (exécutions)
 | Type | Config |

@@ -114,6 +114,8 @@ export interface ExecutionStepResult {
   started_at: string | null;
   completed_at: string | null;
   attempt_number: number;
+  /** How many times this step ran in the execution (loop bodies run once per pass). */
+  pass?: number;
   error_message: string | null;
   step?: Step;
 }
@@ -153,6 +155,15 @@ export interface Webhook {
   is_active: boolean;
   created_at: string;
   updated_at: string;
+}
+
+export interface CurrentUser {
+  id: number;
+  name: string;
+  email: string;
+  /** Role in the active workspace: `admin` may archive, connect credentials, rotate webhooks. */
+  role: 'admin' | 'member' | null;
+  workspace?: { id: number; name: string; slug: string } | null;
 }
 
 export interface AnalyticsSummary {

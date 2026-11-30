@@ -97,6 +97,15 @@ class RoleAccessTest extends TestCase
         $this->postJson("/api/workflows/{$this->workflow->id}/execute")->assertCreated();
     }
 
+    public function test_me_reports_the_role_in_the_active_workspace(): void
+    {
+        Sanctum::actingAs($this->member);
+        $this->getJson('/api/auth/me')->assertOk()->assertJsonPath('data.role', 'member');
+
+        Sanctum::actingAs($this->admin);
+        $this->getJson('/api/auth/me')->assertOk()->assertJsonPath('data.role', 'admin');
+    }
+
     public function test_an_admin_can_archive_a_workflow(): void
     {
         Sanctum::actingAs($this->admin);

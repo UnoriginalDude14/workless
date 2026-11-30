@@ -18,8 +18,9 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { authApi, type AuthUser } from "@/lib/api";
-import { clearToken, isAuthenticated } from "@/lib/auth";
+import { authApi } from "@/lib/api";
+import { clearToken } from "@/lib/auth";
+import { useCurrentUser } from "@/lib/use-current-user";
 
 const navItems = [
   { href: "/dashboard", label: "Dashboard", icon: Home },
@@ -40,38 +41,19 @@ export default function DashboardLayout({
   const pathname = usePathname();
   const router = useRouter();
   const [collapsed, setCollapsed] = useState(false);
-  const [user, setUser] = useState<AuthUser | null>(null);
-  const [ready, setReady] = useState(false);
 
-  // A token is the only thing that makes the dashboard meaningful: without it
-  // every page would render empty states instead of an honest "log in".
+  // No token means /auth/me answers 401: the API client clears it and redirects,
+  // so this component only has to wait for a user before rendering the shell.
+  const { data: me, isLoading, isError } = useCurrentUser();
+  const user = me?.data;
+  const ready = !isLoading && Boolean(user);
+
   useEffect(() => {
-    if (!isAuthenticated()) {
+    if (isError) {
+      clearToken();
       router.replace("/login");
-      return;
     }
-
-    let cancelled = false;
-
-    authApi
-      .me()
-      .then((response) => {
-        if (!cancelled) {
-          setUser(response.data);
-          setReady(true);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          clearToken();
-          router.replace("/login");
-        }
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [router]);
+  }, [isError, router]);
 
   const handleLogout = async () => {
     try {

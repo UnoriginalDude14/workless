@@ -96,8 +96,21 @@ class AuthController extends Controller
 
     public function me(Request $request): JsonResponse
     {
+        $user = $request->user()->load('teamMembers.team.workspace');
+        $workspace = $request->attributes->get('workspace');
+
+        // The client needs to know what it may show: `role:admin` routes answer
+        // 403, but a UI should not offer a button it is not allowed to press.
+        $membership = $workspace
+            ? $user->teamMembers->first(fn ($member) => $member->team?->workspace_id === $workspace->id)
+            : null;
+
         return response()->json([
-            'data' => $request->user()->load('teamMembers.team.workspace'),
+            'data' => [
+                ...$user->toArray(),
+                'role' => $membership?->role,
+                'workspace' => $workspace?->only(['id', 'name', 'slug']),
+            ],
         ]);
     }
 

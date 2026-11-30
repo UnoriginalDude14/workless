@@ -24,8 +24,9 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { stepsApi, workflowsApi } from "@/lib/api";
+import { workflowsApi } from "@/lib/api";
 import type { Step } from "@/types";
+import { useIsAdmin } from "@/lib/use-current-user";
 import TemplateBrowser from "@/components/workflow/TemplateBrowser";
 
 const statusColors: Record<string, string> = {
@@ -74,6 +75,8 @@ export default function WorkflowsPage() {
     },
   });
 
+  const isAdmin = useIsAdmin();
+
   const deleteMutation = useMutation({
     mutationFn: (id: number) => workflowsApi.delete(id),
     onSuccess: () => {
@@ -109,26 +112,29 @@ export default function WorkflowsPage() {
       const description =
         data.description || data.workflow?.description || null;
 
-      const res = await workflowsApi.create({
+      // The server owns the import: it creates the workflow, maps step indexes
+      // and recreates the connections. Doing it by hand here used to lose every
+      // edge, which left an imported workflow with no topology at all.
+      const importedSteps = (data.steps || data.workflow?.steps || []) as Record<string, unknown>[];
+
+      const res = await workflowsApi.import({
         name,
         description,
-        status: "draft",
+        steps: importedSteps.map((step) => ({
+          step_type: (step.step_type || step.type || "action") as Step["step_type"],
+          label: (step.label as string) || "",
+          config: (step.config as Record<string, unknown>) || {},
+          position_x: (step.position_x as number) ?? (step.position as { x?: number })?.x ?? 250,
+          position_y: (step.position_y as number) ?? (step.position as { y?: number })?.y ?? 0,
+        })),
+        connections: (data.connections || []) as {
+          source_step_index: number;
+          target_step_index: number;
+          type?: "success" | "error";
+        }[],
       });
 
       const workflowId = res.data.id;
-
-      // Import steps through the authenticated client — a raw fetch here used
-      // to send no token at all, so imports created an empty workflow.
-      const importedSteps = data.steps || data.workflow?.steps || [];
-      for (const step of importedSteps) {
-        await stepsApi.create(workflowId, {
-          step_type: step.step_type || step.type || "action",
-          label: step.label || "",
-          config: step.config || {},
-          position_x: step.position_x ?? step.position?.x ?? 250,
-          position_y: step.position_y ?? step.position?.y ?? 0,
-        });
-      }
 
       queryClient.invalidateQueries({ queryKey: ["workflows"] });
       toast.success("Workflow importé avec succès");
@@ -329,17 +335,19 @@ export default function WorkflowsPage() {
                             <Download className="h-3.5 w-3.5 mr-2" />
                             Exporter
                           </DropdownMenuItem>
-                          <DropdownMenuItem
-                            className="text-red-400"
-                            onClick={(e) => {
-                              e.preventDefault();
-                              if (confirm("Supprimer ce workflow ?")) {
-                                deleteMutation.mutate(wf.id);
-                              }
-                            }}
-                          >
-                            Supprimer
-                          </DropdownMenuItem>
+                          {isAdmin && (
+                            <DropdownMenuItem
+                              className="text-red-400"
+                              onClick={(e) => {
+                                e.preventDefault();
+                                if (confirm("Archiver ce workflow ?")) {
+                                  deleteMutation.mutate(wf.id);
+                                }
+                              }}
+                            >
+                              Archiver
+                            </DropdownMenuItem>
+                          )}
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </div>

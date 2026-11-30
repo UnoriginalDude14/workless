@@ -145,6 +145,7 @@ export default function ExecutionDetailPage() {
                     </p>
                     <p className="mt-1 text-xs text-zinc-500">
                       {result.attempt_number} tentative(s) · {stepDuration(result)}
+                      {result.pass && result.pass > 1 ? ` · ${result.pass} passages (boucle)` : ""}
                     </p>
                   </div>
                   <span className={`rounded px-2 py-0.5 text-xs ${STATUS_STYLES[result.status] || "bg-zinc-800 text-zinc-400"}`}>
