@@ -32,6 +32,7 @@ DB_CONNECTION=sqlite DB_DATABASE=:memory: php artisan test
 | Frontend types | `cd frontend && npx tsc --noEmit` |
 | Frontend lint | `cd frontend && npm run lint` |
 | Frontend build | `cd frontend && npm run build` |
+| Browser smoke (Playwright) | `cd frontend && npm run test:e2e` |
 
 Run them before pushing; a red CI costs a round trip.
 

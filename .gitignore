@@ -35,3 +35,8 @@ docker/pgdata/
 .env.local
 .env.production
 .env.backup
+
+# E2E
+backend/database/*.sqlite
+frontend/test-results/
+frontend/playwright-report/

@@ -1,0 +1,52 @@
+import path from "node:path";
+import { defineConfig } from "@playwright/test";
+
+const backend = path.resolve(__dirname, "../backend");
+const dbPath = path.resolve(backend, "database/e2e.sqlite");
+
+// Not a secret: it only encrypts the throwaway SQLite database this suite builds.
+const TEST_APP_KEY = "base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
+
+export default defineConfig({
+  testDir: "./e2e",
+  timeout: 60_000,
+  expect: { timeout: 15_000 },
+  retries: 0,
+  workers: 1,
+  reporter: [["list"]],
+  use: {
+    baseURL: "http://localhost:3100",
+    trace: "retain-on-failure",
+  },
+  webServer: [
+    {
+      command: "php artisan serve --port=8001",
+      cwd: backend,
+      url: "http://127.0.0.1:8001/up",
+      reuseExistingServer: false,
+      timeout: 60_000,
+      env: {
+        APP_KEY: TEST_APP_KEY,
+        APP_ENV: "testing",
+        APP_DEBUG: "true",
+        DB_CONNECTION: "sqlite",
+        DB_DATABASE: dbPath,
+        QUEUE_CONNECTION: "sync",
+        CACHE_STORE: "array",
+        SESSION_DRIVER: "array",
+      },
+    },
+    {
+      // Serve the standalone build, not `next dev`: a dev server left in this
+      // directory keeps the lock, and this also exercises the Docker artifact.
+      command: "npm run build && node e2e/serve-standalone.mjs",
+      url: "http://localhost:3100/login",
+      reuseExistingServer: false,
+      timeout: 300_000,
+      env: {
+        PORT: "3100",
+        NEXT_PUBLIC_API_URL: "http://127.0.0.1:8001/api",
+      },
+    },
+  ],
+});

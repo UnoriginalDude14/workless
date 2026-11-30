@@ -1,6 +1,7 @@
 # Workless
 
 [![CI](https://github.com/iruzen-dono/workless/actions/workflows/ci.yml/badge.svg)](https://github.com/iruzen-dono/workless/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/iruzen-dono/workless?label=release)](https://github.com/iruzen-dono/workless/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 [![PHP](https://img.shields.io/badge/php-8.3-777bb4.svg)](https://www.php.net/)
 [![Next.js](https://img.shields.io/badge/Next.js-16-black.svg)](https://nextjs.org/)
@@ -37,8 +38,9 @@ Everything below is covered by the test suite, not by a mock-up.
 
 Stated up front so nobody discovers them at 2am:
 
-- **No browser test in CI.** The client is checked by hand (login, dashboard,
-  workflow list, logout) and by `tsc` + `build`; there is no Playwright suite yet.
+- **One browser test, not a suite.** Playwright covers login → builder → drag a
+  step → save → reload → graph persisted. The rest of the client is still checked
+  by `tsc`, `build` and hand.
 - **No WebSocket stream.** The builder polls the execution endpoint; there is no
   Reverb/Echo channel in this repository.
 - **The code step is a Node VM, not a container.** User JavaScript runs in

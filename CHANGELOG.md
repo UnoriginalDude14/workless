@@ -17,6 +17,12 @@ landed on `main`. Newest first.
   no token: schedules returned 401 and an import created an empty workflow. Both
   go through the authenticated client now.
 
+### Added (suite)
+- Playwright smoke test: register → template → builder renders 3 nodes → drag a
+  step from the palette → save → reload → 4 nodes, and the API agrees. It runs in
+  CI against the standalone build the Docker image ships.
+- `v0.1.0` released with notes; the README carries a release badge.
+
 ## 2026-11-29
 
 ### Added
