@@ -134,6 +134,9 @@ curl -s localhost:8123/api/workflows        # no token, no Accept header
 # 409 {"message":"This workflow changed since you loaded it. Reload before saving.","rev":"<current rev>"}
 # retrying a run that is still going
 # 422 {"message":"Only finished executions can be retried."}
+# deploying or running a graph with no step
+# 422 {"message":"A workflow needs at least one step before it can be deployed."}
+# 422 {"message":"This workflow has no steps to run."}
 ```
 
 ## Conventions

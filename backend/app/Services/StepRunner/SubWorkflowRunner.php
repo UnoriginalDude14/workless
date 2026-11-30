@@ -5,6 +5,7 @@ namespace App\Services\StepRunner;
 use App\Jobs\DispatcherJob;
 use App\Models\Execution;
 use App\Models\Workflow;
+use App\Services\WorkflowSnapshot;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -73,7 +74,7 @@ class SubWorkflowRunner implements StepRunnerInterface
 
         $payload['_workflow_depth'] = $depth + 1;
 
-        $version = $workflow->versions()->latest('version_number')->first();
+        $version = app(WorkflowSnapshot::class)->pin($workflow);
 
         $execution = Execution::create([
             'workflow_id' => $workflow->id,

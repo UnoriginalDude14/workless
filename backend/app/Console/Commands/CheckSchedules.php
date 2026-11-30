@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Jobs\DispatcherJob;
 use App\Models\Execution;
 use App\Models\Schedule;
+use App\Services\WorkflowSnapshot;
 use Cron\CronExpression;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
@@ -65,8 +66,7 @@ class CheckSchedules extends Command
                     continue;
                 }
 
-                // Find the latest deployed version
-                $version = $schedule->workflow->versions()->latest('version_number')->first();
+                $version = app(WorkflowSnapshot::class)->pin($schedule->workflow);
 
                 $execution = Execution::create([
                     'workflow_id' => $schedule->workflow->id,

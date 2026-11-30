@@ -7,6 +7,7 @@ use App\Jobs\DispatcherJob;
 use App\Models\Execution;
 use App\Models\WebhookDelivery;
 use App\Models\WebhookTrigger;
+use App\Services\WorkflowSnapshot;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -54,7 +55,7 @@ class WebhookController extends Controller
         }
 
         $workflow = $webhookTrigger->workflow;
-        $version = $workflow->versions()->latest('version_number')->first();
+        $version = app(WorkflowSnapshot::class)->pin($workflow);
         $inputData = $request->all();
 
         try {

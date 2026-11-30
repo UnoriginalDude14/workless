@@ -105,7 +105,7 @@ a newly drawn arrow is persisted with the real step id from the create pass.
 | Table | Role |
 |---|---|
 | `workflows`, `steps`, `step_connections` | the graph |
-| `workflow_versions` | snapshot written on deploy |
+| `workflow_versions` | snapshot of the graph; written on deploy, and re-written at dispatch when the live steps no longer match the last one |
 | `executions`, `execution_step_results`, `execution_logs` | what happened |
 | `webhook_triggers` | token + HMAC secret (encrypted at rest) |
 | `schedules` | cron rows evaluated by `schedule:check` every minute |

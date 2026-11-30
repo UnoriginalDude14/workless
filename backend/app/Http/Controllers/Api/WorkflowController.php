@@ -9,6 +9,7 @@ use App\Models\Execution;
 use App\Models\Step;
 use App\Models\StepConnection;
 use App\Http\Controllers\Controller;
+use App\Services\WorkflowSnapshot;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -159,21 +160,24 @@ class WorkflowController extends Controller
             return response()->json(['message' => 'Validation failed.', 'errors' => $validator->errors()], 422);
         }
 
-        // Build definition from current steps and connections if not provided
-        $definition = $request->definition ?? [
-            'steps' => $workflow->steps->toArray(),
-            'connections' => $workflow->stepConnections->toArray(),
-        ];
+        if ($workflow->steps()->count() === 0) {
+            return response()->json(['message' => 'A workflow needs at least one step before it can be deployed.'], 422);
+        }
 
-        // Determine next version number
-        $latestVersion = $workflow->versions()->latest('version_number')->first();
-        $nextVersion = $latestVersion ? $latestVersion->version_number + 1 : 1;
+        if ($request->definition === null) {
+            // Deploying an unchanged graph again must not mint a duplicate
+            // version; pin() reuses the snapshot when nothing moved.
+            $version = app(WorkflowSnapshot::class)->pin($workflow);
+        } else {
+            $latestVersion = $workflow->versions()->latest('version_number')->first();
+            $nextVersion = $latestVersion ? $latestVersion->version_number + 1 : 1;
 
-        $version = WorkflowVersion::create([
-            'workflow_id' => $workflow->id,
-            'version_number' => $nextVersion,
-            'definition' => $definition,
-        ]);
+            $version = WorkflowVersion::create([
+                'workflow_id' => $workflow->id,
+                'version_number' => $nextVersion,
+                'definition' => $request->definition,
+            ]);
+        }
 
         // Set workflow to active
         $workflow->update(['status' => 'active']);
@@ -192,8 +196,12 @@ class WorkflowController extends Controller
             return response()->json(['message' => 'Not found.'], 404);
         }
 
-        // Find the latest active version
-        $version = $workflow->versions()->latest('version_number')->first();
+        if ($workflow->steps()->count() === 0) {
+            return response()->json(['message' => 'This workflow has no steps to run.'], 422);
+        }
+
+        // Pin the graph that is about to run, not whatever was deployed last.
+        $version = app(WorkflowSnapshot::class)->pin($workflow);
 
         $execution = Execution::create([
             'workflow_id' => $workflow->id,

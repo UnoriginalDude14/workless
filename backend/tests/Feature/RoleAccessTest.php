@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Step;
 use App\Models\Team;
 use App\Models\TeamMember;
 use App\Models\User;
@@ -94,6 +95,14 @@ class RoleAccessTest extends TestCase
 
         $this->getJson('/api/workflows')->assertOk();
         $this->getJson("/api/workflows/{$this->workflow->id}")->assertOk();
+
+        Step::factory()->create([
+            'workflow_id' => $this->workflow->id,
+            'step_type' => 'delay',
+            'label' => 'Wait',
+            'config' => ['delay_seconds' => 1],
+        ]);
+
         $this->postJson("/api/workflows/{$this->workflow->id}/execute")->assertCreated();
     }
 

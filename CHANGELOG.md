@@ -17,6 +17,18 @@ landed on `main`. Newest first.
   no token: schedules returned 401 and an import created an empty workflow. Both
   go through the authenticated client now.
 
+### Fixed (versioning)
+- `Execution.workflow_version_id` named the last *deployed* version while
+  `DispatcherJob` always runs the live steps: edit a deployed workflow and the
+  execution cited a definition it never executed. A `WorkflowSnapshot` service now
+  pins the graph at dispatch time (webhook, schedule, sub-workflow and manual
+  runs alike) and mints a version only when the steps or connections really
+  changed — moving a node or renaming a step does not. Two definitions are
+  compared through a hash that ignores layout, because Postgres reorders jsonb
+  keys and a naive comparison mints a version on every run.
+- Deploying or executing a workflow with **no steps** was accepted (`201`) and
+  produced an empty `completed` run. Both now answer `422`.
+
 ### Security
 - Next.js 16.2.9 → 16.4.6 plus the transitive fixes `npm audit fix` could apply:
   `npm audit` reported 2 critical, 15 high and 15 moderate advisories, including

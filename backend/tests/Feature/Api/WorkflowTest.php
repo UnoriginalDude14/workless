@@ -161,6 +161,13 @@ class WorkflowTest extends TestCase
             'status' => 'draft',
         ]);
 
+        Step::factory()->create([
+            'workflow_id' => $workflow->id,
+            'step_type' => 'delay',
+            'label' => 'Wait',
+            'config' => ['delay_seconds' => 1],
+        ]);
+
         $response = $this->withHeaders($this->authHeaders)
             ->postJson("/api/workflows/{$workflow->id}/deploy");
 
@@ -186,6 +193,13 @@ class WorkflowTest extends TestCase
         $workflow = Workflow::factory()->create([
             'workspace_id' => $this->workspace->id,
             'status' => 'active',
+        ]);
+
+        Step::factory()->create([
+            'workflow_id' => $workflow->id,
+            'step_type' => 'delay',
+            'label' => 'Wait',
+            'config' => ['delay_seconds' => 1],
         ]);
 
         // Create a version first
