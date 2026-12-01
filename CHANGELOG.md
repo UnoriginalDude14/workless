@@ -1,7 +1,31 @@
 # Changelog
 
-The repository has no tagged releases yet, so entries are grouped by the day they
-landed on `main`. Newest first.
+Newest first. Work in progress goes under `## [Unreleased]`; when a release is
+tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
+`[Unreleased]` is opened above it. Release notes are written from this file.
+
+## [Unreleased]
+
+Nothing yet. Add your entry under `Added`, `Changed` or `Fixed`.
+
+## [0.2.0] - 2026-12-01
+
+Audit and replay. Full notes: <https://github.com/iruzen-dono/workless/releases/tag/v0.2.0>
+
+### Added
+- `GET /executions/{id}/audit`: one file per run (pinned definition, inputs,
+  step results with attempts, logs), with no integration credential in it.
+- `POST /executions/{id}/replay`: re-runs the definition the execution used,
+  even after the workflow was edited. `retry` resumes the live graph at the
+  failed step — they answer different questions.
+- The executions list streams its active rows over SSE, so a run started from
+  the builder stops reading `pending` without a reload.
+- Healthchecks on backend, nginx and frontend; a one-shot `migrate` service.
+
+### Changed
+- `docs/cover.png` opens the README; repo description and topics describe the
+  audit angle rather than a feature list.
+- `main` is protected: four CI jobs must be green, no force push.
 
 ## 2026-11-30
 
