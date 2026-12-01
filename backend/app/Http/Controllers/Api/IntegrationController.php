@@ -7,7 +7,6 @@ use App\Models\Integration;
 use App\Services\Integrations\IntegrationResolver;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Validator;
 
 class IntegrationController extends Controller
 {
@@ -33,13 +32,24 @@ class IntegrationController extends Controller
     public function connect(Request $request, string $type): JsonResponse
     {
         $workspace = $request->attributes->get('workspace');
+        $resolver = app(IntegrationResolver::class);
 
-        $validator = Validator::make($request->all(), [
-            'config' => ['required', 'array'],
-        ]);
+        // A typo in the type must not read as "connected": only the schema'd
+        // types and the documented free-form named credentials are accepted.
+        if (! in_array($type, $resolver->knownTypes(), true)) {
+            return response()->json([
+                'message' => 'Validation failed.',
+                'errors' => [
+                    'type' => ['Unknown integration type "'.$type.'". Accepted: '.implode(', ', $resolver->knownTypes()).'.'],
+                ],
+            ], 422);
+        }
 
-        if ($validator->fails()) {
-            return response()->json(['message' => 'Validation failed.', 'errors' => $validator->errors()], 422);
+        $config = $request->input('config', []);
+        $errors = $this->validateConfig($config, $type, $resolver->schemaFor($type));
+
+        if ($errors !== []) {
+            return response()->json(['message' => 'Validation failed.', 'errors' => $errors], 422);
         }
 
         $integration = Integration::updateOrCreate(
@@ -48,7 +58,7 @@ class IntegrationController extends Controller
                 'type' => $type,
             ],
             [
-                'config_encrypted' => encrypt(json_encode($request->config)),
+                'config_encrypted' => encrypt(json_encode($config)),
             ]
         );
 
@@ -58,5 +68,41 @@ class IntegrationController extends Controller
             'message' => 'Integration connected.',
             'data' => $integration,
         ], 201);
+    }
+
+    /**
+     * @param  array{required: list<string>, allowed: list<string>}|null  $schema
+     * @return array<string, list<string>>
+     */
+    private function validateConfig(mixed $config, string $type, ?array $schema): array
+    {
+        if (! is_array($config)) {
+            return ['config' => ['The config field must be an array.']];
+        }
+
+        if ($config === []) {
+            return ['config' => ['The config field is required.']];
+        }
+
+        // Free-form named credential (e.g. `github` for an HTTP bearer token).
+        if ($schema === null) {
+            return [];
+        }
+
+        $errors = [];
+
+        foreach ($schema['required'] as $key) {
+            if (trim((string) ($config[$key] ?? '')) === '') {
+                $errors['config.'.$key] = ['The '.$key.' field is required.'];
+            }
+        }
+
+        foreach (array_keys($config) as $key) {
+            if (! in_array($key, $schema['allowed'], true)) {
+                $errors['config.'.$key] = ['The '.$key.' field is not a valid field for '.$type.'.'];
+            }
+        }
+
+        return $errors;
     }
 }
