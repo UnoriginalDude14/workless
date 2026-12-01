@@ -226,12 +226,24 @@ class SeedDemo extends Command
         }
     }
 
+    /** @var array<int, int> workflow id => pinned version id */
+    private array $versions = [];
+
+    private function versionFor(Workflow $workflow): \App\Models\WorkflowVersion
+    {
+        return $this->versions[$workflow->id] ??= app(\App\Services\WorkflowSnapshot::class)->pin($workflow);
+    }
+
     private function execution(Workflow $workflow, string $trigger, string $status, \DateTimeInterface $startedAt): Execution
     {
         $finished = ! in_array($status, ['pending', 'running', 'paused'], true);
 
         $execution = Execution::create([
             'workflow_id' => $workflow->id,
+            // Without a pinned version the demo cannot be replayed, and the
+            // "Rejeu à l'identique" button answers 422 on a run the visitor can
+            // see. Each workflow is pinned once, not once per execution.
+            'workflow_version_id' => $this->versionFor($workflow)->id,
             'triggered_by' => $trigger,
             'status' => $status,
             'input_data' => ['text' => 'Demande '.Str::upper(Str::random(4))],

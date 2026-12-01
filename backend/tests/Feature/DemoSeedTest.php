@@ -41,6 +41,10 @@ class DemoSeedTest extends TestCase
 
         // And a decision waiting on the approvals page.
         $this->assertSame(1, ApprovalRequest::where('status', 'pending')->count());
+
+        // Every run cites the definition it used, otherwise the "Rejeu à
+        // l'identique" button answers 422 on a demo the visitor is looking at.
+        $this->assertSame(0, Execution::whereNull('workflow_version_id')->count());
     }
 
     public function test_the_demo_account_can_log_in(): void
