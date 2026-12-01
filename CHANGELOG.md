@@ -30,6 +30,21 @@ landed on `main`. Newest first.
   Docker image ships (`Your Composer dependencies require >= 8.4.1`); the pin
   keeps resolution on the version we actually deploy.
 
+### Added (audit & replay)
+- `GET /executions/{id}/audit` downloads the proof of a run as one file: schema
+  `workless.execution.audit/v1`, the pinned definition, the inputs, every step
+  result with its attempts, and the logs. No integration credential is ever
+  resolved into it.
+- `POST /executions/{id}/replay` re-runs an execution **with the definition it
+  used**. `retry` resumes the live graph from the failed step; `replay` proves
+  the old run again even after the workflow was edited. The engine executes live
+  steps, so the pinned definition is materialised into a throwaway draft workflow
+  in the same workspace and the new run executes that copy.
+- The execution page gains both: a "Pack d'audit" download and a "Rejeu à
+  l'identique" action next to the existing retry.
+- The executions list now streams the runs that are still active, so a run
+  started from the builder stops reading `pending` without a reload.
+
 ### Contributor onboarding
 - The `Makefile` was written for one developer's machine: it killed `node.exe`
   with a Windows `taskkill`, started host servers next to the containers, and its

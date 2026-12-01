@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { PlayCircle, RotateCcw, XCircle } from "lucide-react";
@@ -66,6 +66,38 @@ export default function ExecutionsPage() {
 
   const executions: Execution[] = data?.data ?? [];
 
+  // Runs that are still going get their own SSE stream, so a workflow started
+  // from the builder stops saying "pending" here without a reload. Only the
+  // active rows are streamed: a finished run cannot change any more.
+  const [live, setLive] = useState<Record<number, Execution>>({});
+  const activeIds = executions
+    .filter((execution) => ["pending", "running", "paused"].includes(execution.status))
+    .map((execution) => execution.id)
+    .join(",");
+
+  useEffect(() => {
+    if (!activeIds) return;
+
+    const stops = activeIds.split(",").map((rawId) => {
+      const id = Number(rawId);
+
+      return executionsApi.stream(
+        id,
+        (snapshot) => setLive((previous) => ({ ...previous, [id]: snapshot })),
+        () =>
+          setLive((previous) => {
+            const next = { ...previous };
+            delete next[id];
+            return next;
+          })
+      );
+    });
+
+    return () => stops.forEach((stop) => stop());
+  }, [activeIds]);
+
+  const rows = executions.map((execution) => live[execution.id] ?? execution);
+
   return (
     <div className="p-6 space-y-6">
       <div className="flex items-end justify-between gap-4">
@@ -116,7 +148,7 @@ export default function ExecutionsPage() {
               </tr>
             </thead>
             <tbody>
-              {executions.map((execution) => (
+              {rows.map((execution) => (
                 <tr key={execution.id} className="border-b border-zinc-800/60 last:border-0">
                   <td className="px-4 py-3">
                     <Link

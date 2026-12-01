@@ -18,7 +18,7 @@ backend/                Laravel 13 API, owns the graph and runs it
   app/Console/Commands/       CheckSchedules, PurgeExecutions, SeedDemo
   config/templates.php        the 8 starter workflows
   database/migrations/        30 migrations
-  routes/api.php              51 routes under /api
+  routes/api.php              53 routes under /api
   tests/Feature, tests/Unit   PHPUnit; the source of truth for behaviour
 frontend/               Next.js 16 App Router client (React Flow canvas)
   src/lib/api.ts              typed client: bearer token, 401 handling, SSE reader
@@ -35,9 +35,9 @@ WORKLESS.md             the full specification
 ```bash
 # backend
 cd backend
-php artisan test                                  # 194 tests, 880 assertions
+php artisan test                                  # 199 tests, 906 assertions
 ./vendor/bin/pint                                 # format; CI runs pint --test
-php artisan route:list --path=api                 # 51 routes
+php artisan route:list --path=api                 # 53 routes
 php artisan workless:demo                         # demo workspace + run history
 
 # tests against SQLite instead of PostgreSQL
@@ -82,7 +82,13 @@ backend), docker (builds both images).
   no step; an empty run used to look like a success.
 - **The live view is SSE.** `GET /executions/{id}/stream` closes on a terminal
   status or after 120 s; `nginx.conf` disables fastcgi buffering for that path
-  only.
+  only. The executions list streams its active rows the same way.
+- **`retry` and `replay` are not the same thing.** `retry` resumes the live graph
+  at the failed step; `replay` materialises the execution's pinned definition
+  into a throwaway draft workflow and runs that copy, so the old run can be
+  proved again after the workflow was edited. The audit pack
+  (`GET /executions/{id}/audit`) is the evidence file, and it never resolves an
+  integration credential.
 - **The lockfile targets PHP 8.3.** `composer.json` pins
   `config.platform.php = 8.3.31`; resolving in a newer container produces a
   lockfile the Docker image cannot boot.

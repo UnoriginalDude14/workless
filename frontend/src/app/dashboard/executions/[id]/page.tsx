@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, RotateCcw, XCircle } from "lucide-react";
+import { ArrowLeft, Download, History, RotateCcw, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -96,6 +96,32 @@ export default function ExecutionDetailPage() {
     onError: (error: Error) => toast.error(error.message),
   });
 
+  // Replays the definition this run used, on a copy of the graph: the current
+  // workflow may have changed since, which is exactly what `retry` does not fix.
+  const replay = useMutation({
+    mutationFn: () => executionsApi.replay(executionId),
+    onSuccess: (result) => {
+      toast.success(`Rejeu à l'identique lancé (#${result.data.id})`);
+      queryClient.invalidateQueries({ queryKey: ["executions"] });
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
+
+  const downloadAudit = async () => {
+    try {
+      const blob = await executionsApi.audit(executionId);
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `workless-execution-${executionId}.audit.json`;
+      link.click();
+      URL.revokeObjectURL(url);
+      toast.success("Pack d'audit téléchargé");
+    } catch (error) {
+      toast.error((error as Error).message);
+    }
+  };
+
   const cancel = useMutation({
     mutationFn: () => executionsApi.cancel(executionId),
     onSuccess: () => {
@@ -140,10 +166,25 @@ export default function ExecutionDetailPage() {
           </div>
         </div>
         <div className="flex gap-2">
+          <Button size="sm" variant="outline" className="border-zinc-700" onClick={downloadAudit}>
+            <Download className="mr-1 h-4 w-4" /> Pack d&apos;audit
+          </Button>
           {finished && (
-            <Button size="sm" variant="outline" className="border-zinc-700" disabled={retry.isPending} onClick={() => retry.mutate()}>
-              <RotateCcw className="mr-1 h-4 w-4" /> Rejouer
-            </Button>
+            <>
+              <Button size="sm" variant="outline" className="border-zinc-700" disabled={retry.isPending} onClick={() => retry.mutate()}>
+                <RotateCcw className="mr-1 h-4 w-4" /> Rejouer
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                className="border-zinc-700"
+                disabled={replay.isPending}
+                onClick={() => replay.mutate()}
+                title="Rejoue la définition de cette exécution, même si le workflow a changé"
+              >
+                <History className="mr-1 h-4 w-4" /> Rejeu à l&apos;identique
+              </Button>
+            </>
           )}
           {active && (
             <Button size="sm" variant="outline" className="border-zinc-700" disabled={cancel.isPending} onClick={() => cancel.mutate()}>

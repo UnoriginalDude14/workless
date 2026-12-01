@@ -14,7 +14,7 @@ instead of replaying the whole workflow and re-sending the emails that already
 went out.
 
 Built as a real engine first: a DAG dispatcher with per-step retry, error
-branches, concurrency caps, signed webhooks and an HTTP API of 51 routes. The
+branches, concurrency caps, signed webhooks and an HTTP API of 53 routes. The
 visual builder and dashboard are a Next.js app on top of that API.
 
 ![Workless engine: client, Laravel API, queue, dispatcher, step runners, PostgreSQL](./docs/engine.svg)
@@ -125,6 +125,8 @@ the browser logs in against the containerised frontend with no console error.
 |---|---|
 | **DAG execution** | Steps run when their `success` predecessors are done; a step can also be wired on the `error` port |
 | **Retry that resumes** | `POST /executions/{id}/retry` restarts at the failed step with the input it had (`_resume_from_step_id`); upstream is not replayed |
+| **Replay, definition included** | `POST /executions/{id}/replay` runs the graph **as it was** on a copy of that definition, even after the workflow was edited — the run you can prove twice |
+| **Audit pack** | `GET /executions/{id}/audit` returns one JSON file: the pinned definition, inputs, every step result with its attempts, and the logs. No secret in it |
 | **Per-step retry** | `retry_on_fail`, `max_tries` (1–5), fixed or exponential backoff, `attempt_number` persisted |
 | **Error provenance** | `on_error`: stop / continue / continue on the error port, with `step_id`, `attempts` and the message carried to the handler |
 | **Optimistic concurrency** | Every write carries a graph `rev` (sha256 of workflow + steps + connections); a stale tab gets `409` instead of overwriting |
@@ -169,13 +171,15 @@ sub-workflow inputs.
 
 ## API
 
-51 routes under `/api`, Sanctum-protected except `/auth/*` and `/webhook/{token}`.
+53 routes under `/api`, Sanctum-protected except `/auth/*` and `/webhook/{token}`.
 Full list: `cd backend && php artisan route:list --path=api`.
 
 ```
 GET    /analytics/summary?days=14
 GET    /executions                     GET /executions/{id}
 GET    /executions/{id}/stream         (server-sent events, live run)
+GET    /executions/{id}/audit          (downloadable audit pack)
+POST   /executions/{id}/replay         (re-run the pinned definition)
 POST   /executions/{id}/retry          POST /executions/{id}/cancel
 GET    /templates                      POST /templates/{key}
 POST   /workflows/{id}/execute         GET /workflows/{id}/export

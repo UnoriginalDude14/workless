@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Jobs\DispatcherJob;
 use App\Models\Execution;
 use App\Models\Workflow;
+use App\Services\ExecutionReplay;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -132,6 +133,86 @@ class ExecutionController extends Controller
             'Content-Type' => 'text/event-stream',
             'Cache-Control' => 'no-cache, no-transform',
             'X-Accel-Buffering' => 'no',
+        ]);
+    }
+
+    /**
+     * Run this execution again with the definition it used, not the current one.
+     *
+     * `retry` resumes the live graph from the failed step; `replay` proves the
+     * old run again, byte for byte, even if the workflow was edited since.
+     */
+    public function replay(Request $request, Execution $execution): JsonResponse
+    {
+        $workspace = $request->attributes->get('workspace');
+
+        if ($execution->workflow->workspace_id !== $workspace->id) {
+            return response()->json(['message' => 'Not found.'], 404);
+        }
+
+        if (! in_array($execution->status, ['completed', 'completed_with_errors', 'failed', 'cancelled'], true)) {
+            return response()->json([
+                'message' => 'Only finished executions can be replayed.',
+            ], 422);
+        }
+
+        try {
+            $replayed = app(ExecutionReplay::class)->replay($execution);
+        } catch (\RuntimeException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+
+        return response()->json([
+            'message' => 'Replay started.',
+            'data' => $replayed,
+            'replayed_from' => $execution->id,
+        ], 201);
+    }
+
+    /**
+     * Everything needed to prove what happened, in one file.
+     *
+     * The execution already cites the version it ran; this assembles that
+     * definition, the inputs, every step result with its attempt count, and the
+     * logs — the artefact you hand to someone who asks "show me what ran".
+     * Nothing secret is included: integrations are never resolved here.
+     */
+    public function audit(Request $request, Execution $execution): JsonResponse
+    {
+        $workspace = $request->attributes->get('workspace');
+
+        if ($execution->workflow->workspace_id !== $workspace->id) {
+            return response()->json(['message' => 'Not found.'], 404);
+        }
+
+        $snapshot = $this->snapshot($execution);
+
+        $payload = [
+            'schema' => 'workless.execution.audit/v1',
+            'generated_at' => now()->toIso8601String(),
+            'workspace' => [
+                'id' => $workspace->id,
+                'name' => $workspace->name,
+            ],
+            'workflow' => [
+                'id' => $execution->workflow->id,
+                'name' => $execution->workflow->name,
+                'status' => $execution->workflow->status,
+            ],
+            'version' => $execution->workflowVersion ? [
+                'id' => $execution->workflowVersion->id,
+                'version_number' => $execution->workflowVersion->version_number,
+                'definition' => $execution->workflowVersion->definition,
+            ] : null,
+            'execution' => array_diff_key($snapshot, array_flip([
+                'workflow', 'workflow_version', 'step_results', 'logs',
+            ])),
+            'step_results' => $snapshot['step_results'],
+            'logs' => $snapshot['logs'],
+        ];
+
+        return response()->json($payload, 200, [
+            'Content-Disposition' => 'attachment; filename="workless-execution-'.$execution->id.'.audit.json"',
         ]);
     }
 

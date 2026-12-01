@@ -134,6 +134,17 @@ curl -s localhost:8123/api/workflows        # no token, no Accept header
 # 409 {"message":"This workflow changed since you loaded it. Reload before saving.","rev":"<current rev>"}
 # retrying a run that is still going
 # 422 {"message":"Only finished executions can be retried."}
+# replay an execution with the definition it used, even after the workflow changed
+curl -s -X POST localhost:8000/api/executions/1/replay \
+  -H "Authorization: Bearer $TOKEN"
+# 201 {"message":"Replay started.","data":{"id":7,"workflow_id":9,...},"replayed_from":1}
+# 422 {"message":"Only finished executions can be replayed."}
+# 422 {"message":"This execution has no pinned definition to replay."}
+
+# the audit pack: definition + inputs + step results + logs, as a file
+curl -sJ localhost:8000/api/executions/1/audit -H "Authorization: Bearer $TOKEN"
+# writes workless-execution-1.audit.json (schema workless.execution.audit/v1)
+
 # watch a run live: server-sent events, one `snapshot` frame per change
 curl -N -s localhost:8000/api/executions/1/stream \
   -H "Authorization: Bearer $TOKEN" -H 'Accept: text/event-stream'
