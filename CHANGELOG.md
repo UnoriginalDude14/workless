@@ -33,6 +33,10 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 - `code` steps never worked under Docker: the backend image shipped no `node`,
   so every sandbox run failed with `sh: node: not found`. The runtime image now
   bundles Node and CI smoke-tests the binary so it cannot regress (#26).
+- The SMTP integration was saved by the UI under `email_smtp` but read by the
+  resolver under `smtp`, so a connected SMTP server was silently ignored. The
+  UI now uses `smtp`, existing `email_smtp` rows are migrated, and the
+  integrations list exposes `used_by_step_types` so an orphan type is visible (#28).
 
 ### Changed
 - Pagination defaults to **20 rows on every endpoint**. Four of them used to
