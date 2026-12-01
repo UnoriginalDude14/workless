@@ -18,7 +18,7 @@ RUN composer install --no-dev --no-interaction --optimize-autoloader
 # Production stage
 FROM php:8.3-fpm-alpine
 
-RUN apk add --no-cache postgresql-dev linux-headers $PHPIZE_DEPS \
+RUN apk add --no-cache nodejs postgresql-dev linux-headers $PHPIZE_DEPS \
     && docker-php-ext-install pdo pdo_pgsql pcntl \
     && pecl install redis \
     && docker-php-ext-enable redis

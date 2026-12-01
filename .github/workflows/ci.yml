@@ -143,5 +143,8 @@ jobs:
       - name: Build the backend image
         run: docker build -f Dockerfile.backend -t workless-backend:ci .
 
+      - name: Verify the code-step interpreter is present
+        run: docker run --rm --entrypoint node workless-backend:ci -v
+
       - name: Build the frontend image
         run: docker build -f Dockerfile.frontend -t workless-frontend:ci .

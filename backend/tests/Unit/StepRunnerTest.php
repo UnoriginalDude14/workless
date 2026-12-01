@@ -215,4 +215,19 @@ class StepRunnerTest extends TestCase
         $this->assertFalse($result['success']);
         $this->assertStringContainsString('No code', $result['error']);
     }
+
+    public function test_code_runner_executes_javascript(): void
+    {
+        $node = config('workless.node_path', 'node');
+        $version = trim((string) shell_exec(escapeshellarg($node).' -v 2>/dev/null'));
+        if ($version === '') {
+            $this->markTestSkipped($node.' binary not available on this host');
+        }
+
+        $runner = new CodeRunner;
+        $result = $runner->run([], ['code' => 'return 1 + 1;']);
+
+        $this->assertTrue($result['success']);
+        $this->assertSame(2, $result['data']);
+    }
 }
