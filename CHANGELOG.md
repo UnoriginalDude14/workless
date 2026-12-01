@@ -17,6 +17,19 @@ landed on `main`. Newest first.
   no token: schedules returned 401 and an import created an empty workflow. Both
   go through the authenticated client now.
 
+### Security (PHP)
+- `composer audit` reported **42 advisories across 10 packages** —
+  `league/commonmark` (12), `guzzlehttp/guzzle` (9), `symfony/http-foundation`
+  (6), `laravel/framework` (4), `symfony/routing`, `mailer`, `http-kernel`,
+  `guzzlehttp/psr7`, `symfony/mime`, `league/flysystem`. Nothing had ever checked
+  this side: the local `composer` shim is broken, so only the npm tree was
+  audited. `composer update --with-all-dependencies` takes the tree to
+  **0 advisories** (Laravel 13.45.0).
+- `config.platform.php` is now pinned to `8.3.31`. The update first ran in a
+  PHP 8.4 container and produced a lockfile that refused to boot on the PHP the
+  Docker image ships (`Your Composer dependencies require >= 8.4.1`); the pin
+  keeps resolution on the version we actually deploy.
+
 ### Contributor onboarding
 - The `Makefile` was written for one developer's machine: it killed `node.exe`
   with a Windows `taskkill`, started host servers next to the containers, and its
