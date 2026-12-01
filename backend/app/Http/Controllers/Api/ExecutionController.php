@@ -31,7 +31,7 @@ class ExecutionController extends Controller
             $query->where('workflow_id', $request->integer('workflow_id'));
         }
 
-        return response()->json($query->paginate($request->integer('per_page', 20)));
+        return response()->json($query->paginate($this->perPage($request)));
     }
 
     public function index(Request $request, Workflow $workflow): JsonResponse
@@ -45,7 +45,7 @@ class ExecutionController extends Controller
         $executions = $workflow->executions()
             ->with('workflowVersion')
             ->latest()
-            ->paginate($request->per_page ?? 15);
+            ->paginate($this->perPage($request));
 
         return response()->json($executions);
     }

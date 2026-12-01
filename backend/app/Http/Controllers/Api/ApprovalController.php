@@ -20,7 +20,7 @@ class ApprovalController extends Controller
             $q->where('workspace_id', $workspace->id);
         })->with(['execution', 'step', 'approver'])
             ->orderBy('created_at', 'desc')
-            ->paginate($request->per_page ?? 15);
+            ->paginate($this->perPage($request));
 
         return response()->json($requests);
     }

@@ -32,7 +32,7 @@ class WorkflowController extends Controller
             $query->where('name', 'like', '%'.$request->search.'%');
         }
 
-        $workflows = $query->latest()->paginate($request->per_page ?? 15);
+        $workflows = $query->latest()->paginate($this->perPage($request));
 
         return response()->json($workflows);
     }

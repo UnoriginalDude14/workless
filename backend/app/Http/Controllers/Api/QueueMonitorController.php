@@ -56,7 +56,7 @@ class QueueMonitorController extends Controller
     {
         $jobs = DB::table('failed_jobs')
             ->orderBy('failed_at', 'desc')
-            ->paginate($request->per_page ?? 15);
+            ->paginate($this->perPage($request));
 
         return response()->json($jobs);
     }
