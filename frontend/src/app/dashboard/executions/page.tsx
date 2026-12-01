@@ -227,7 +227,7 @@ export default function ExecutionsPage() {
         )}
       </Card>
 
-      {data && (
+      {data && data.total > 0 && (
         <div className="flex items-center justify-end gap-3 text-sm text-zinc-500">
           <span>
             Page {data.current_page} / {data.last_page}

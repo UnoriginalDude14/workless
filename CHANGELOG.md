@@ -6,7 +6,10 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 
 ## [Unreleased]
 
-Nothing yet. Add your entry under `Added`, `Changed` or `Fixed`.
+### Fixed
+- The executions list showed the real total ("21 exécution(s)") but only the
+  first page was reachable. Prev/next controls now page through the runs, and
+  the pager is hidden when a filter returns nothing.
 
 ## [0.2.0] - 2026-12-01
 
