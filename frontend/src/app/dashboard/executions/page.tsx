@@ -35,11 +35,17 @@ function isFinished(execution: Execution): boolean {
 
 export default function ExecutionsPage() {
   const [status, setStatus] = useState("");
+  const [page, setPage] = useState(1);
   const queryClient = useQueryClient();
 
   const { data, isLoading } = useQuery({
-    queryKey: ["executions", status],
-    queryFn: () => executionsApi.all(status ? { status } : undefined),
+    queryKey: ["executions", status, page],
+    queryFn: () =>
+      executionsApi.all({
+        ...(status ? { status } : {}),
+        page: String(page),
+      }),
+    placeholderData: (prev) => prev,
   });
 
   const retry = useMutation({
@@ -111,7 +117,10 @@ export default function ExecutionsPage() {
           {FILTERS.map((value) => (
             <button
               key={value || "all"}
-              onClick={() => setStatus(value)}
+              onClick={() => {
+                setStatus(value);
+                setPage(1);
+              }}
               className={`rounded-md px-2.5 py-1 text-xs border ${
                 status === value
                   ? "border-zinc-600 bg-zinc-800 text-zinc-100"
@@ -217,6 +226,32 @@ export default function ExecutionsPage() {
           </table>
         )}
       </Card>
+
+      {data && (
+        <div className="flex items-center justify-end gap-3 text-sm text-zinc-500">
+          <span>
+            Page {data.current_page} / {data.last_page}
+          </span>
+          <Button
+            size="sm"
+            variant="outline"
+            className="h-7 border-zinc-700 text-zinc-300"
+            disabled={data.current_page <= 1}
+            onClick={() => setPage((p) => p - 1)}
+          >
+            Précédent
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            className="h-7 border-zinc-700 text-zinc-300"
+            disabled={data.current_page >= data.last_page}
+            onClick={() => setPage((p) => p + 1)}
+          >
+            Suivant
+          </Button>
+        </div>
+      )}
     </div>
   );
 }
