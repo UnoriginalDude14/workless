@@ -33,6 +33,11 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 - `code` steps never worked under Docker: the backend image shipped no `node`,
   so every sandbox run failed with `sh: node: not found`. The runtime image now
   bundles Node and CI smoke-tests the binary so it cannot regress (#26).
+- A step with an unknown `step_type` was accepted and stored, then failed the
+  whole run mid-flight with `No runner registered for step type: ...` — after
+  earlier steps had already run. `step_type` is now validated against the
+  runner registry (plus the two trigger types) at create, update and import,
+  and an import with an unknown type is rejected atomically (#12).
 
 ### Changed
 - Pagination defaults to **20 rows on every endpoint**. Four of them used to
