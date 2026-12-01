@@ -11,7 +11,9 @@ use App\Models\Team;
 use App\Models\TeamMember;
 use App\Models\User;
 use App\Models\Workflow;
+use App\Models\WorkflowVersion;
 use App\Models\Workspace;
+use App\Services\WorkflowSnapshot;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -229,9 +231,9 @@ class SeedDemo extends Command
     /** @var array<int, int> workflow id => pinned version id */
     private array $versions = [];
 
-    private function versionFor(Workflow $workflow): \App\Models\WorkflowVersion
+    private function versionFor(Workflow $workflow): WorkflowVersion
     {
-        return $this->versions[$workflow->id] ??= app(\App\Services\WorkflowSnapshot::class)->pin($workflow);
+        return $this->versions[$workflow->id] ??= app(WorkflowSnapshot::class)->pin($workflow);
     }
 
     private function execution(Workflow $workflow, string $trigger, string $status, \DateTimeInterface $startedAt): Execution
