@@ -18,10 +18,9 @@ Workless est un moteur de workflow open-source, auto-hébergé, qui permet à n'
 
 Temps réel : la page d'exécution consomme **`GET /executions/{id}/stream`** en
 server-sent events (un frame par changement, fermeture au statut terminal). Pas de
-WebSocket, pas de second service. `laravel/reverb` reste une dépendance de
-`composer.json` mais rien ne l'utilise : aucun `config/broadcasting.php`, aucun
-canal, aucun client Echo. Ne pas documenter de WebSocket tant que ce n'est pas
-câblé (et envisager de retirer la dépendance).
+WebSocket, pas de second service. `laravel/reverb` a été retiré : aucun
+`config/broadcasting.php`, aucun canal, aucun client Echo — ne pas documenter de
+WebSocket tant que rien n'est câblé.
 
 ### Frontend — Next.js 16
 | Technologie | Usage |
@@ -517,7 +516,6 @@ workless/
 ```
 laravel/framework (13.8)
 laravel/sanctum (tokens API)
-laravel/reverb (installé, inutilisé — candidat à la suppression)
 laravel/tinker
 predis/predis (Redis)
 spatie/laravel-permission (rôles/permissions)

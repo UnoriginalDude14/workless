@@ -12,6 +12,7 @@ use App\Models\Workspace;
 use App\Services\StepRunner\StepRunnerService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -163,6 +164,48 @@ class IntegrationUsageTest extends TestCase
 
         $this->assertTrue($result['success'], json_encode($result));
         Http::assertSent(fn ($request) => $request->hasHeader('Authorization', 'Bearer ghp_workspace_token'));
+    }
+
+    public function test_an_email_step_sends_through_the_smtp_integration(): void
+    {
+        // Port 1 is closed: the attempt has to reach the host from the
+        // integration, which is exactly what a passing test cannot hide.
+        $this->connect($this->workspace, 'smtp', [
+            'host' => '127.0.0.1',
+            'port' => 1,
+            'username' => 'mailer',
+            'password' => 'secret',
+        ]);
+
+        $result = $this->runner->run('email', [], [
+            'to' => 'ops@workless.test',
+            'subject' => 'Deploy finished',
+            'body' => 'All good.',
+        ], $this->workspace->id);
+
+        // The dedicated mailer was configured from the credential, not from the
+        // application mail settings.
+        $this->assertSame('127.0.0.1', config('mail.mailers.integration.host'));
+        $this->assertSame(1, config('mail.mailers.integration.port'));
+        $this->assertSame('mailer', config('mail.mailers.integration.username'));
+
+        // And the message went to that transport, so delivery fails here.
+        $this->assertFalse($result['success']);
+        $this->assertStringContainsString('127.0.0.1', (string) ($result['error'] ?? ''));
+    }
+
+    public function test_an_email_step_without_integration_keeps_the_application_mailer(): void
+    {
+        Mail::fake();
+
+        $result = $this->runner->run('email', [], [
+            'to' => 'ops@workless.test',
+            'subject' => 'Deploy finished',
+            'body' => 'All good.',
+        ], $this->workspace->id);
+
+        $this->assertTrue($result['success'], json_encode($result));
+        $this->assertNull(config('mail.mailers.integration'));
     }
 
     public function test_a_full_execution_resolves_the_integration_through_the_dispatcher(): void
