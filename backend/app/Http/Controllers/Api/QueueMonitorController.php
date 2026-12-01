@@ -66,6 +66,7 @@ class QueueMonitorController extends Controller
         if ($id === 'all') {
             DB::table('failed_jobs')->delete();
             \Artisan::call('queue:retry', ['id' => ['all']]);
+
             return response()->json(['message' => 'All failed jobs requeued.']);
         }
 
@@ -75,6 +76,7 @@ class QueueMonitorController extends Controller
         }
 
         \Artisan::call('queue:retry', ['id' => [$id]]);
+
         return response()->json(['message' => 'Job requeued.']);
     }
 
@@ -82,6 +84,7 @@ class QueueMonitorController extends Controller
     {
         if ($id === 'all') {
             DB::table('failed_jobs')->delete();
+
             return response()->json(['message' => 'All failed jobs removed.']);
         }
 

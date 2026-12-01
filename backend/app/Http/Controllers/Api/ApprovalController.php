@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Jobs\DispatcherJob;
 use App\Models\ApprovalRequest;
 use App\Models\Execution;
-use App\Models\Step;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -89,7 +88,7 @@ class ApprovalController extends Controller
         $execution->update([
             'status' => 'failed',
             'completed_at' => now(),
-            'error_message' => 'Step rejected: ' . ($validated['note'] ?? 'No reason provided'),
+            'error_message' => 'Step rejected: '.($validated['note'] ?? 'No reason provided'),
         ]);
 
         return response()->json([

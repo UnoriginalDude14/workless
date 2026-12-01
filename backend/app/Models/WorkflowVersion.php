@@ -5,10 +5,12 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class WorkflowVersion extends Model
 {
     use HasFactory;
+
     protected $fillable = [
         'workflow_id',
         'version_number',
@@ -30,7 +32,7 @@ class WorkflowVersion extends Model
         return $this->belongsTo(Workflow::class);
     }
 
-    public function executions(): \Illuminate\Database\Eloquent\Relations\HasMany
+    public function executions(): HasMany
     {
         return $this->hasMany(Execution::class);
     }

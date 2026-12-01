@@ -17,8 +17,8 @@ class ScheduleController extends Controller
         $schedules = Schedule::whereHas('workflow', function ($q) use ($workspace) {
             $q->where('workspace_id', $workspace->id);
         })->with('workflow:id,name,status')
-          ->orderBy('created_at', 'desc')
-          ->get();
+            ->orderBy('created_at', 'desc')
+            ->get();
 
         return response()->json(['data' => $schedules]);
     }
@@ -47,7 +47,7 @@ class ScheduleController extends Controller
         }
 
         $schedule = Schedule::create([
-            'name' => $request->name ?? $workflow->name . ' (scheduled)',
+            'name' => $request->name ?? $workflow->name.' (scheduled)',
             'description' => $request->description ?? '',
             'workflow_id' => $request->workflow_id,
             'cron_expression' => $request->cron_expression,

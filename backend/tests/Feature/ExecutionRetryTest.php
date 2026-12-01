@@ -96,7 +96,7 @@ class ExecutionRetryTest extends TestCase
     {
         $this->providerUp = false;
 
-        (new DispatcherJob($this->execution))->handle(new StepRunnerService());
+        (new DispatcherJob($this->execution))->handle(new StepRunnerService);
         $this->execution->refresh();
     }
 
@@ -114,7 +114,7 @@ class ExecutionRetryTest extends TestCase
         $this->providerUp = true;
 
         $retry = Execution::findOrFail($retryId);
-        (new DispatcherJob($retry))->handle(new StepRunnerService());
+        (new DispatcherJob($retry))->handle(new StepRunnerService);
 
         $this->assertSame('completed', $retry->fresh()->status, (string) ($retry->fresh()->error_message ?? 'no error'));
 
@@ -138,7 +138,7 @@ class ExecutionRetryTest extends TestCase
             'status' => 'pending',
             'input_data' => ['name' => 'ada'],
         ]);
-        (new DispatcherJob($retry))->handle(new StepRunnerService());
+        (new DispatcherJob($retry))->handle(new StepRunnerService);
         $this->assertSame('completed', $retry->fresh()->status, (string) ($retry->fresh()->error_message ?? 'no error'));
 
         $response = $this->postJson("/api/executions/{$retry->id}/retry")->assertCreated();

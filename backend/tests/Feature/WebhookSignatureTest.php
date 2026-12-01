@@ -3,10 +3,16 @@
 namespace Tests\Feature;
 
 use App\Models\Execution;
+use App\Models\Team;
+use App\Models\TeamMember;
+use App\Models\User;
 use App\Models\WebhookTrigger;
 use App\Models\Workflow;
+use App\Models\Workspace;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
+use Illuminate\Testing\TestResponse;
+use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class WebhookSignatureTest extends TestCase
@@ -36,7 +42,7 @@ class WebhookSignatureTest extends TestCase
         ]);
     }
 
-    private function deliver(string $body, ?string $signature): \Illuminate\Testing\TestResponse
+    private function deliver(string $body, ?string $signature): TestResponse
     {
         $headers = ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'];
 
@@ -52,7 +58,7 @@ class WebhookSignatureTest extends TestCase
         $this->trigger();
 
         $body = json_encode(['order' => 42]);
-        $signature = 'sha256=' . hash_hmac('sha256', $body, self::SECRET);
+        $signature = 'sha256='.hash_hmac('sha256', $body, self::SECRET);
 
         $this->deliver($body, $signature)->assertOk()->assertJson(['status' => 'accepted']);
         $this->assertSame(1, Execution::count());
@@ -66,7 +72,7 @@ class WebhookSignatureTest extends TestCase
 
         $this->deliver($body, null)->assertStatus(401);
         $this->deliver($body, 'sha256=deadbeef')->assertStatus(401);
-        $this->deliver($body, 'sha256=' . hash_hmac('sha256', '{"order":43}', self::SECRET))->assertStatus(401);
+        $this->deliver($body, 'sha256='.hash_hmac('sha256', '{"order":43}', self::SECRET))->assertStatus(401);
 
         $this->assertSame(0, Execution::count());
     }
@@ -81,15 +87,15 @@ class WebhookSignatureTest extends TestCase
 
     public function test_the_api_returns_the_secret_once_and_hides_it_afterwards(): void
     {
-        $user = \App\Models\User::factory()->create();
-        $workspace = \App\Models\Workspace::factory()->create();
-        $team = \App\Models\Team::factory()->create(['workspace_id' => $workspace->id]);
-        \App\Models\TeamMember::factory()->create([
+        $user = User::factory()->create();
+        $workspace = Workspace::factory()->create();
+        $team = Team::factory()->create(['workspace_id' => $workspace->id]);
+        TeamMember::factory()->create([
             'team_id' => $team->id,
             'user_id' => $user->id,
             'role' => 'admin',
         ]);
-        \Laravel\Sanctum\Sanctum::actingAs($user);
+        Sanctum::actingAs($user);
 
         $workflow = Workflow::factory()->create(['workspace_id' => $workspace->id]);
 

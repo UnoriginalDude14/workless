@@ -86,7 +86,7 @@ class TemplateTest extends TestCase
      */
     public function test_every_template_is_a_valid_runnable_graph(): void
     {
-        $runners = (new StepRunnerService())->types();
+        $runners = (new StepRunnerService)->types();
         $triggers = DispatcherJob::TRIGGER_TYPES;
 
         foreach (config('templates') as $key => $template) {
@@ -171,7 +171,7 @@ class TemplateTest extends TestCase
             'input_data' => [],
         ]);
 
-        (new DispatcherJob($execution))->handle(new StepRunnerService());
+        (new DispatcherJob($execution))->handle(new StepRunnerService);
         $execution->refresh();
 
         $this->assertSame('completed', $execution->status, (string) ($execution->error_message ?? 'no error'));

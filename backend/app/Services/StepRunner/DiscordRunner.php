@@ -42,7 +42,7 @@ class DiscordRunner implements StepRunnerInterface
         }
 
         if (mb_strlen($content) > self::CONTENT_LIMIT) {
-            $content = mb_substr($content, 0, self::CONTENT_LIMIT - 1) . '…';
+            $content = mb_substr($content, 0, self::CONTENT_LIMIT - 1).'…';
         }
 
         $payload = ['content' => $content];
@@ -57,7 +57,7 @@ class DiscordRunner implements StepRunnerInterface
             $payload['embeds'] = $config['embeds'];
         }
 
-        $endpoint = $url . (str_contains($url, '?') ? '&' : '?') . 'wait=true';
+        $endpoint = $url.(str_contains($url, '?') ? '&' : '?').'wait=true';
         $timeout = isset($config['timeout']) && is_numeric($config['timeout'])
             ? max(1, (int) $config['timeout'])
             : 15;
@@ -67,7 +67,7 @@ class DiscordRunner implements StepRunnerInterface
         } catch (ConnectionException $e) {
             Log::warning('DiscordRunner: connection failed', ['error' => $e->getMessage()]);
 
-            return ['success' => false, 'error' => 'Could not reach Discord: ' . $e->getMessage()];
+            return ['success' => false, 'error' => 'Could not reach Discord: '.$e->getMessage()];
         }
 
         if ($response->failed()) {

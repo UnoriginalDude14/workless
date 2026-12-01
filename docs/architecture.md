@@ -87,6 +87,36 @@ run. The exit condition (`condition_field` / `condition_operator` /
 `condition_value`) is evaluated by `LoopRunner` with `data_get`, so nested paths
 work.
 
+## Which definition ran
+
+`DispatcherJob` executes the **live** steps. So `Execution.workflow_version_id`
+cannot just point at the last deploy: edit a deployed workflow and the execution
+would cite a definition it never ran. `WorkflowSnapshot::pin()` runs at dispatch
+time for every entry point (manual, webhook, schedule, sub-workflow) and mints a
+version only when the steps or the connections actually changed. The fingerprint
+ignores layout and labels (moving a node is not a version) and canonicalises keys
+recursively, because PostgreSQL reorders the keys of a jsonb object on the way
+back out.
+
+## Live view
+
+`GET /executions/{id}/stream` answers `text/event-stream`: a `snapshot` frame when
+the status, a step result or the log count changes, a `ping` comment every 10 s,
+and an `end` frame when the status is terminal or after 120 s. It reads the same
+tables as `GET /executions/{id}`; the client parses it with a `fetch` reader (so
+the bearer token stays in a header) and writes the payload straight into the
+react-query cache. nginx buffers fastcgi responses by default, so `nginx.conf`
+turns buffering off for that path alone.
+
+## Workspace credentials
+
+Steps never carry a copy of a secret if the workspace already stored one. An
+`Integration` row holds an encrypted config; `IntegrationResolver` merges it under
+the step configuration at run time (Slack and Discord webhooks, Telegram token and
+chat id, an `smtp` server, an `openai`/`anthropic` key, or any credential a step
+names with `"integration": "github"`). Anything the step sets itself wins, and a
+workspace never reads another workspace's credentials.
+
 ## Optimistic concurrency
 
 `GET /workflows/{id}` returns `data.rev`, a sha256 over the workflow row, its

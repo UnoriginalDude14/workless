@@ -17,7 +17,7 @@ class TemplatingRunnersTest extends TestCase
     {
         Http::fake(['api.example.com/*' => Http::response(['ok' => true], 200)]);
 
-        $result = (new HttpRequestRunner())->run(
+        $result = (new HttpRequestRunner)->run(
             ['user' => ['id' => 42], 'token' => 'abc', 'name' => 'Ada'],
             [
                 'method' => 'POST',
@@ -40,7 +40,7 @@ class TemplatingRunnersTest extends TestCase
     {
         Http::fake(['api.example.com/*' => Http::response([], 200)]);
 
-        (new HttpRequestRunner())->run(
+        (new HttpRequestRunner)->run(
             ['token' => 'abc'],
             [
                 'url' => 'https://api.example.com/x',
@@ -55,7 +55,7 @@ class TemplatingRunnersTest extends TestCase
     {
         Http::fake(['api.example.com/*' => Http::response([], 201)]);
 
-        (new HttpRequestRunner())->run(
+        (new HttpRequestRunner)->run(
             ['order' => ['id' => 7], 'email' => 'ada@example.com'],
             [
                 'method' => 'POST',
@@ -84,7 +84,7 @@ class TemplatingRunnersTest extends TestCase
             'api.example.com/bad' => Http::response(['error' => 'nope'], 422),
         ]);
 
-        $runner = new HttpRequestRunner();
+        $runner = new HttpRequestRunner;
 
         $ok = $runner->run([], ['url' => 'https://api.example.com/ok']);
         $this->assertTrue($ok['success']);
@@ -101,7 +101,7 @@ class TemplatingRunnersTest extends TestCase
     {
         Mail::fake();
 
-        $result = (new EmailRunner())->run(
+        $result = (new EmailRunner)->run(
             ['customer' => ['email' => 'ada@example.com', 'name' => 'Ada'], 'order_id' => 7],
             [
                 'to' => '{{customer.email}}',
@@ -120,7 +120,7 @@ class TemplatingRunnersTest extends TestCase
     {
         Mail::fake();
 
-        $result = (new EmailRunner())->run(['name' => 'Ada'], ['to' => '{{name}}', 'subject' => 'x', 'body' => 'y']);
+        $result = (new EmailRunner)->run(['name' => 'Ada'], ['to' => '{{name}}', 'subject' => 'x', 'body' => 'y']);
 
         $this->assertFalse($result['success']);
         $this->assertStringContainsString('Invalid recipient', $result['error']);
@@ -128,7 +128,7 @@ class TemplatingRunnersTest extends TestCase
 
     public function test_loop_condition_value_is_interpolated(): void
     {
-        $result = (new LoopRunner())->run(
+        $result = (new LoopRunner)->run(
             ['target' => 2, 'count' => 2, '_loop_iteration' => 2],
             [
                 'condition_field' => 'count',
@@ -143,7 +143,7 @@ class TemplatingRunnersTest extends TestCase
 
     public function test_condition_expected_value_is_interpolated(): void
     {
-        $result = (new ConditionRunner())->run(
+        $result = (new ConditionRunner)->run(
             ['expected' => 'active', 'order' => ['status' => 'active']],
             [
                 'field' => 'order.status',

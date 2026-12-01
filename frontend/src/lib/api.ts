@@ -220,6 +220,82 @@ export const executionsApi = {
       `/executions/${id}/retry`,
       { method: 'POST' }
     ),
+
+  // Run this execution again with the definition it used, not the current graph.
+  replay: (id: number) =>
+    request<{ message: string; data: Execution; replayed_from: number }>(
+      `/executions/${id}/replay`,
+      { method: 'POST' }
+    ),
+
+  // The audit pack is served as a download, so it is fetched as a blob instead
+  // of going through request(), which always parses JSON.
+  audit: async (id: number): Promise<Blob> => {
+    const res = await fetch(`${API_BASE}/executions/${id}/audit`, {
+      headers: { Accept: 'application/json', ...authHeader() },
+    });
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ message: res.statusText }));
+      throw new ApiError(err.message || `API Error: ${res.status}`, res.status);
+    }
+
+    return res.blob();
+  },
+
+  // Server-sent events for one execution. Returns a stop function: the caller
+  // closes the stream once the run reached a terminal status.
+  stream: (
+    id: number,
+    onSnapshot: (execution: Execution) => void,
+    onEnd?: () => void
+  ): (() => void) => {
+    const controller = new AbortController();
+
+    void (async () => {
+      try {
+        const res = await fetch(`${API_BASE}/executions/${id}/stream`, {
+          headers: { Accept: 'text/event-stream', ...authHeader() },
+          signal: controller.signal,
+        });
+
+        if (!res.ok || !res.body) return;
+
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+
+          buffer += decoder.decode(value, { stream: true });
+          const frames = buffer.split('\n\n');
+          buffer = frames.pop() ?? '';
+
+          for (const frame of frames) {
+            const line = frame.split('\n').find((candidate) => candidate.startsWith('data:'));
+            if (!line) continue;
+
+            try {
+              const parsed = JSON.parse(line.slice(5).trim()) as { data?: Execution };
+              if (parsed?.data) onSnapshot(parsed.data);
+            } catch {
+              // A frame split across chunks; the next read completes it.
+            }
+          }
+        }
+      } catch {
+        // Aborted by the caller or the network dropped: the page keeps the last
+        // snapshot it received.
+      } finally {
+        onEnd?.();
+      }
+    })();
+
+    return () => controller.abort();
+  },
+
 };
 
 // --- Integrations ---
@@ -227,10 +303,12 @@ export const integrationsApi = {
   list: () =>
     request<{ data: Integration[] }>('/integrations'),
 
+  // The endpoint validates a single `config` array; posting the fields flat
+  // used to fail every connect with a 422.
   connect: (type: string, config: Record<string, string>) =>
     request<{ data: Integration }>(`/integrations/${type}/connect`, {
       method: 'POST',
-      body: JSON.stringify(config),
+      body: JSON.stringify({ config }),
     }),
 };
 

@@ -151,7 +151,7 @@ class LoopExecutionTest extends TestCase
             'input_data' => $input,
         ]);
 
-        (new DispatcherJob($execution))->handle(new StepRunnerService());
+        (new DispatcherJob($execution))->handle(new StepRunnerService);
 
         return $execution->fresh();
     }

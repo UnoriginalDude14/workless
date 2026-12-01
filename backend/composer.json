@@ -1,14 +1,13 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "laravel/laravel",
+    "name": "iruzen-dono/workless",
     "type": "project",
-    "description": "The skeleton application for the Laravel framework.",
-    "keywords": ["laravel", "framework"],
+    "description": "Workless — a self-hosted workflow engine that records every step.",
+    "keywords": ["workflow", "automation", "laravel", "dag"],
     "license": "MIT",
     "require": {
         "php": "^8.3",
         "laravel/framework": "^13.8",
-        "laravel/reverb": "^1.10",
         "laravel/sanctum": "^4.3",
         "laravel/tinker": "^3.0",
         "predis/predis": "^3.5",
@@ -40,14 +39,14 @@
         "setup": [
             "composer install",
             "@php -r \"file_exists('.env') || copy('.env.example', '.env');\"",
-            "@php artisan key:generate",
-            "@php artisan migrate --force",
-            "npm install --ignore-scripts",
-            "npm run build"
+            "@php artisan key:generate"
         ],
         "dev": [
             "Composer\\Config::disableProcessTimeout",
-            "npx concurrently -c \"#93c5fd,#c4b5fd,#fb7185,#fdba74\" \"php artisan serve\" \"php artisan queue:listen --tries=1 --timeout=0\" \"php artisan pail --timeout=0\" \"npm run dev\" --names=server,queue,logs,vite --kill-others"
+            "@php artisan serve --port=8000"
+        ],
+        "demo": [
+            "@php artisan workless:demo"
         ],
         "test": [
             "@php artisan config:clear --ansi @no_additional_args",
@@ -78,6 +77,9 @@
         }
     },
     "config": {
+        "platform": {
+            "php": "8.3.31"
+        },
         "optimize-autoloader": true,
         "preferred-install": "dist",
         "sort-packages": true,

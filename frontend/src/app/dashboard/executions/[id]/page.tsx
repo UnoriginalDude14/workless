@@ -1,9 +1,10 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, RotateCcw, XCircle } from "lucide-react";
+import { ArrowLeft, Download, History, RotateCcw, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -53,6 +54,34 @@ export default function ExecutionDetailPage() {
 
   const execution: Execution | undefined = data?.data;
 
+  // Live view: the page used to render the one snapshot it fetched on load, so
+  // a run in progress never moved. The stream pushes a full execution payload
+  // on each change and closes itself when the run reaches a terminal status.
+  const [live, setLive] = useState(false);
+
+  const status = execution?.status;
+
+  useEffect(() => {
+    if (!executionId || !status) return;
+
+    const terminal = ["completed", "completed_with_errors", "failed", "cancelled"];
+
+    // Nothing to stream once the run is over; the fetched snapshot is final.
+    if (terminal.includes(status)) return;
+
+    const stop = executionsApi.stream(
+      executionId,
+      (snapshot) => {
+        queryClient.setQueryData(["execution", executionId], { data: snapshot });
+        // The badge means "frames are arriving", not "we opened a connection".
+        setLive(!terminal.includes(snapshot.status));
+      },
+      () => setLive(false)
+    );
+
+    return () => stop();
+  }, [executionId, status, queryClient]);
+
   const retry = useMutation({
     mutationFn: () => executionsApi.retry(executionId),
     onSuccess: (result) => {
@@ -66,6 +95,32 @@ export default function ExecutionDetailPage() {
     },
     onError: (error: Error) => toast.error(error.message),
   });
+
+  // Replays the definition this run used, on a copy of the graph: the current
+  // workflow may have changed since, which is exactly what `retry` does not fix.
+  const replay = useMutation({
+    mutationFn: () => executionsApi.replay(executionId),
+    onSuccess: (result) => {
+      toast.success(`Rejeu à l'identique lancé (#${result.data.id})`);
+      queryClient.invalidateQueries({ queryKey: ["executions"] });
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
+
+  const downloadAudit = async () => {
+    try {
+      const blob = await executionsApi.audit(executionId);
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `workless-execution-${executionId}.audit.json`;
+      link.click();
+      URL.revokeObjectURL(url);
+      toast.success("Pack d'audit téléchargé");
+    } catch (error) {
+      toast.error((error as Error).message);
+    }
+  };
 
   const cancel = useMutation({
     mutationFn: () => executionsApi.cancel(executionId),
@@ -103,13 +158,33 @@ export default function ExecutionDetailPage() {
             <span>déclenché par {execution.triggered_by}</span>
             <span>· {formatDuration(execution.duration_ms)}</span>
             <span>· {new Date(execution.created_at).toLocaleString("fr-FR")}</span>
+            {live && (
+              <span className="inline-flex items-center gap-1 rounded bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-400">
+                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" /> en direct
+              </span>
+            )}
           </div>
         </div>
         <div className="flex gap-2">
+          <Button size="sm" variant="outline" className="border-zinc-700" onClick={downloadAudit}>
+            <Download className="mr-1 h-4 w-4" /> Pack d&apos;audit
+          </Button>
           {finished && (
-            <Button size="sm" variant="outline" className="border-zinc-700" disabled={retry.isPending} onClick={() => retry.mutate()}>
-              <RotateCcw className="mr-1 h-4 w-4" /> Rejouer
-            </Button>
+            <>
+              <Button size="sm" variant="outline" className="border-zinc-700" disabled={retry.isPending} onClick={() => retry.mutate()}>
+                <RotateCcw className="mr-1 h-4 w-4" /> Rejouer
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                className="border-zinc-700"
+                disabled={replay.isPending}
+                onClick={() => replay.mutate()}
+                title="Rejoue la définition de cette exécution, même si le workflow a changé"
+              >
+                <History className="mr-1 h-4 w-4" /> Rejeu à l&apos;identique
+              </Button>
+            </>
           )}
           {active && (
             <Button size="sm" variant="outline" className="border-zinc-700" disabled={cancel.isPending} onClick={() => cancel.mutate()}>

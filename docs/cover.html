@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1280px; height: 640px; overflow: hidden; }
+  body {
+    background: #09090B;
+    color: #FAFAFA;
+    font-family: "Segoe UI", system-ui, sans-serif;
+    display: grid;
+    grid-template-columns: 1fr 520px;
+    align-items: center;
+    padding: 0 0 0 84px;
+    position: relative;
+  }
+  /* flat separator: a solid rule, no gradient */
+  .rule {
+    position: absolute; left: 0; top: 0; width: 1280px; height: 6px;
+    background: #7C3AED;
+  }
+
+  .left { padding-top: 4px; }
+
+  .wordmark {
+    font-size: 104px;
+    font-weight: 700;
+    letter-spacing: -5px;
+    line-height: 0.92;
+  }
+  .wordmark span { color: #A78BFA; }
+
+  .tagline {
+    margin-top: 22px;
+    font-size: 29px;
+    line-height: 1.32;
+    color: #A1A1AA;
+    max-width: 620px;
+    letter-spacing: -0.4px;
+  }
+  .tagline b { color: #FAFAFA; font-weight: 600; }
+
+  .chips { margin-top: 38px; display: flex; gap: 10px; flex-wrap: wrap; }
+  .chip {
+    font-family: "Cascadia Mono", Consolas, monospace;
+    font-size: 15px;
+    color: #D4D4D8;
+    border: 1px solid #3F3F46;
+    border-radius: 7px;
+    padding: 8px 13px;
+    background: #18181B;
+  }
+  .chip.green { color: #34D399; border-color: #065F46; background: #052E2B; }
+
+  .stack {
+    margin-top: 34px;
+    font-family: "Cascadia Mono", Consolas, monospace;
+    font-size: 15px;
+    color: #71717A;
+    letter-spacing: 0.2px;
+  }
+
+  .right { position: relative; height: 640px; }
+
+  /* ---------- graph motif: flat strokes, solid fills, no shadow ---------- */
+  svg { position: absolute; right: 40px; top: 96px; }
+  .edge { stroke: #52525B; stroke-width: 2; fill: none; }
+  .edge.live { stroke: #7C3AED; stroke-width: 2.5; }
+  .node { rx: 12; stroke-width: 2; }
+  .node-v { fill: #2E1065; stroke: #8B5CF6; }
+  .node-e { fill: #022C22; stroke: #10B981; }
+  .node-a { fill: #2C1A02; stroke: #F59E0B; }
+  .node-n { fill: #18181B; stroke: #52525B; }
+  .label {
+    font-family: "Cascadia Mono", Consolas, monospace;
+    font-size: 14px; fill: #E4E4E7;
+  }
+  .label.dim { fill: #71717A; }
+  .dot { fill: #10B981; }
+</style>
+</head>
+<body>
+  <div class="rule"></div>
+
+  <div class="left">
+    <div class="wordmark">WORK<span>LESS</span></div>
+
+    <div class="tagline">
+      A self-hosted workflow engine you can <b>audit</b>:
+      every run cites the definition it used, and you can replay it.
+    </div>
+
+    <div class="chips">
+      <div class="chip green">199 tests</div>
+      <div class="chip">audit pack</div>
+      <div class="chip">replay</div>
+      <div class="chip">SSE live runs</div>
+    </div>
+
+    <div class="stack">Laravel 13 &middot; Next 16 &middot; Postgres &middot; Redis &middot; Docker</div>
+  </div>
+
+  <div class="right">
+    <svg width="470" height="440" viewBox="0 0 470 440" xmlns="http://www.w3.org/2000/svg">
+      <!-- edges first, so nodes cover the ends -->
+      <path class="edge live" d="M110 90 H250 V172" />
+      <path class="edge" d="M310 205 V270 H160 V310" />
+      <path class="edge live" d="M310 205 V300" />
+      <path class="edge" d="M370 205 V240 H420" />
+
+      <!-- webhook / trigger -->
+      <rect class="node node-n" x="40" y="55" width="140" height="70" />
+      <text class="label" x="60" y="86">webhook</text>
+      <text class="label dim" x="60" y="107">trigger</text>
+
+      <!-- transform -->
+      <rect class="node node-v" x="250" y="170" width="120" height="70" />
+      <text class="label" x="270" y="201">transform</text>
+      <text class="label dim" x="270" y="222">jq-like</text>
+
+      <!-- condition -->
+      <path class="edge" d="M370 205 H400 V370" />
+      <rect class="node node-a" x="330" y="370" width="140" height="70" />
+      <text class="label" x="350" y="401">condition</text>
+      <text class="label dim" x="350" y="422">status != 200</text>
+
+      <!-- http step -->
+      <rect class="node node-e" x="90" y="310" width="140" height="70" />
+      <text class="label" x="110" y="341">http_request</text>
+      <text class="label dim" x="110" y="362">200 OK</text>
+
+      <!-- slack -->
+      <rect class="node node-n" x="360" y="240" width="100" height="60" />
+      <text class="label" x="377" y="277">slack</text>
+
+      <!-- live badge -->
+      <rect x="40" y="236" width="120" height="34" rx="17" fill="#052E2B" stroke="#065F46" />
+      <circle class="dot" cx="62" cy="253" r="5" />
+      <text class="label" x="76" y="258" fill="#34D399">running</text>
+    </svg>
+  </div>
+</body>
+</html>

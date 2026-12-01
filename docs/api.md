@@ -134,6 +134,32 @@ curl -s localhost:8123/api/workflows        # no token, no Accept header
 # 409 {"message":"This workflow changed since you loaded it. Reload before saving.","rev":"<current rev>"}
 # retrying a run that is still going
 # 422 {"message":"Only finished executions can be retried."}
+# replay an execution with the definition it used, even after the workflow changed
+curl -s -X POST localhost:8000/api/executions/1/replay \
+  -H "Authorization: Bearer $TOKEN"
+# 201 {"message":"Replay started.","data":{"id":7,"workflow_id":9,...},"replayed_from":1}
+# 422 {"message":"Only finished executions can be replayed."}
+# 422 {"message":"This execution has no pinned definition to replay."}
+
+# the audit pack: definition + inputs + step results + logs, as a file
+curl -sJ localhost:8000/api/executions/1/audit -H "Authorization: Bearer $TOKEN"
+# writes workless-execution-1.audit.json (schema workless.execution.audit/v1)
+
+# watch a run live: server-sent events, one `snapshot` frame per change
+curl -N -s localhost:8000/api/executions/1/stream \
+  -H "Authorization: Bearer $TOKEN" -H 'Accept: text/event-stream'
+# retry: 2000
+# event: snapshot
+# data: {"data":{"id":1,"status":"running","step_results":[…],"logs":[…]}}
+# event: end          <- sent once the status is terminal, or after 120 s
+
+# integrations carry their fields inside a `config` object
+curl -s -X POST localhost:8000/api/integrations/slack/connect \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"config":{"webhook_url":"https://hooks.slack.com/services/T/B/X"}}'
+# 201 {"message":"Integration connected.","data":{"type":"slack", ...}}
+# the flat body {"webhook_url": "..."} is a 422
+
 # deploying or running a graph with no step
 # 422 {"message":"A workflow needs at least one step before it can be deployed."}
 # 422 {"message":"This workflow has no steps to run."}

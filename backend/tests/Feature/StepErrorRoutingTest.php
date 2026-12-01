@@ -67,7 +67,7 @@ class StepErrorRoutingTest extends TestCase
     {
         [$execution] = $this->makeExecution([]);
 
-        (new DispatcherJob($execution))->handle(new StepRunnerService());
+        (new DispatcherJob($execution))->handle(new StepRunnerService);
 
         $this->assertSame('failed', $execution->fresh()->status);
     }
@@ -76,7 +76,7 @@ class StepErrorRoutingTest extends TestCase
     {
         [$execution, $failing, $downstream] = $this->makeExecution(['continue_on_fail' => true]);
 
-        (new DispatcherJob($execution))->handle(new StepRunnerService());
+        (new DispatcherJob($execution))->handle(new StepRunnerService);
 
         $this->assertSame('completed_with_errors', $execution->fresh()->status);
 
@@ -95,7 +95,7 @@ class StepErrorRoutingTest extends TestCase
     {
         [$execution] = $this->makeExecution(['on_error' => 'continue']);
 
-        (new DispatcherJob($execution))->handle(new StepRunnerService());
+        (new DispatcherJob($execution))->handle(new StepRunnerService);
 
         $this->assertSame('completed_with_errors', $execution->fresh()->status);
     }
@@ -118,7 +118,7 @@ class StepErrorRoutingTest extends TestCase
             'type' => 'error',
         ]);
 
-        (new DispatcherJob($execution))->handle(new StepRunnerService());
+        (new DispatcherJob($execution))->handle(new StepRunnerService);
 
         $this->assertSame('completed_with_errors', $execution->fresh()->status);
 

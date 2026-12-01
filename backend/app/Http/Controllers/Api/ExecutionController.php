@@ -6,8 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Jobs\DispatcherJob;
 use App\Models\Execution;
 use App\Models\Workflow;
+use App\Services\ExecutionReplay;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ExecutionController extends Controller
 {
@@ -59,6 +61,166 @@ class ExecutionController extends Controller
             return response()->json(['message' => 'Not found.'], 404);
         }
 
+        return response()->json(['data' => $this->snapshot($execution)]);
+    }
+
+    /**
+     * Live view of one execution, as server-sent events.
+     *
+     * The detail page used to render the one snapshot it fetched on load, so a
+     * run in progress never moved. The stream pushes a frame each time the
+     * status, a step result or a log line changes, then closes as soon as the
+     * execution reaches a terminal status. No extra infrastructure: it reads
+     * the same tables the API already serves.
+     */
+    public function stream(Request $request, Execution $execution): StreamedResponse
+    {
+        $workspace = $request->attributes->get('workspace');
+
+        if ($execution->workflow->workspace_id !== $workspace->id) {
+            abort(404, 'Not found.');
+        }
+
+        $maxSeconds = 120;
+
+        return response()->stream(function () use ($execution, $maxSeconds) {
+            $openedAt = microtime(true);
+            $lastFrame = null;
+            $lastBeat = microtime(true);
+
+            // Back-off hint for any EventSource-style client.
+            echo "retry: 2000\n\n";
+
+            while (true) {
+                $payload = $this->snapshot($execution->refresh());
+
+                $fingerprint = hash('sha256', (string) json_encode([
+                    $payload['status'],
+                    array_map(
+                        fn (array $result) => [$result['step_id'], $result['status'], $result['pass'] ?? 1],
+                        $payload['step_results']
+                    ),
+                    count($payload['logs']),
+                ]));
+
+                if ($fingerprint !== $lastFrame) {
+                    echo "event: snapshot\n";
+                    echo 'data: '.json_encode(['data' => $payload])."\n\n";
+                    $lastFrame = $fingerprint;
+                    $lastBeat = microtime(true);
+                } elseif (microtime(true) - $lastBeat > 10) {
+                    // Keeps a proxy from closing an idle stream.
+                    echo ": ping\n\n";
+                    $lastBeat = microtime(true);
+                }
+
+                $this->flushStream();
+
+                if (in_array($payload['status'], ['completed', 'failed', 'cancelled', 'completed_with_errors'], true)) {
+                    break;
+                }
+
+                if (microtime(true) - $openedAt > $maxSeconds || connection_aborted()) {
+                    break;
+                }
+
+                usleep(500_000);
+            }
+
+            echo "event: end\ndata: {}\n\n";
+            $this->flushStream();
+        }, 200, [
+            'Content-Type' => 'text/event-stream',
+            'Cache-Control' => 'no-cache, no-transform',
+            'X-Accel-Buffering' => 'no',
+        ]);
+    }
+
+    /**
+     * Run this execution again with the definition it used, not the current one.
+     *
+     * `retry` resumes the live graph from the failed step; `replay` proves the
+     * old run again, byte for byte, even if the workflow was edited since.
+     */
+    public function replay(Request $request, Execution $execution): JsonResponse
+    {
+        $workspace = $request->attributes->get('workspace');
+
+        if ($execution->workflow->workspace_id !== $workspace->id) {
+            return response()->json(['message' => 'Not found.'], 404);
+        }
+
+        if (! in_array($execution->status, ['completed', 'completed_with_errors', 'failed', 'cancelled'], true)) {
+            return response()->json([
+                'message' => 'Only finished executions can be replayed.',
+            ], 422);
+        }
+
+        try {
+            $replayed = app(ExecutionReplay::class)->replay($execution);
+        } catch (\RuntimeException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+
+        return response()->json([
+            'message' => 'Replay started.',
+            'data' => $replayed,
+            'replayed_from' => $execution->id,
+        ], 201);
+    }
+
+    /**
+     * Everything needed to prove what happened, in one file.
+     *
+     * The execution already cites the version it ran; this assembles that
+     * definition, the inputs, every step result with its attempt count, and the
+     * logs — the artefact you hand to someone who asks "show me what ran".
+     * Nothing secret is included: integrations are never resolved here.
+     */
+    public function audit(Request $request, Execution $execution): JsonResponse
+    {
+        $workspace = $request->attributes->get('workspace');
+
+        if ($execution->workflow->workspace_id !== $workspace->id) {
+            return response()->json(['message' => 'Not found.'], 404);
+        }
+
+        $snapshot = $this->snapshot($execution);
+
+        $payload = [
+            'schema' => 'workless.execution.audit/v1',
+            'generated_at' => now()->toIso8601String(),
+            'workspace' => [
+                'id' => $workspace->id,
+                'name' => $workspace->name,
+            ],
+            'workflow' => [
+                'id' => $execution->workflow->id,
+                'name' => $execution->workflow->name,
+                'status' => $execution->workflow->status,
+            ],
+            'version' => $execution->workflowVersion ? [
+                'id' => $execution->workflowVersion->id,
+                'version_number' => $execution->workflowVersion->version_number,
+                'definition' => $execution->workflowVersion->definition,
+            ] : null,
+            'execution' => array_diff_key($snapshot, array_flip([
+                'workflow', 'workflow_version', 'step_results', 'logs',
+            ])),
+            'step_results' => $snapshot['step_results'],
+            'logs' => $snapshot['logs'],
+        ];
+
+        return response()->json($payload, 200, [
+            'Content-Disposition' => 'attachment; filename="workless-execution-'.$execution->id.'.audit.json"',
+        ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function snapshot(Execution $execution): array
+    {
         $execution->load([
             'workflow',
             'workflowVersion',
@@ -73,7 +235,16 @@ class ExecutionController extends Controller
         $data['logs'] = $execution->executionLogs->toArray();
         unset($data['execution_step_results'], $data['execution_logs']);
 
-        return response()->json(['data' => $data]);
+        return $data;
+    }
+
+    private function flushStream(): void
+    {
+        if (ob_get_level() > 0) {
+            ob_flush();
+        }
+
+        flush();
     }
 
     /**

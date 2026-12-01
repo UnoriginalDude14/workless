@@ -29,7 +29,7 @@ class UtilityRunnersTest extends TestCase
             'password' => bcrypt('secret'),
         ]);
 
-        $result = (new DatabaseQueryRunner())->run([], [
+        $result = (new DatabaseQueryRunner)->run([], [
             'query' => 'select id, name from users where name = ?',
             'bindings' => ['Ada'],
             'limit' => 10,
@@ -43,7 +43,7 @@ class UtilityRunnersTest extends TestCase
 
     public function test_database_query_clamps_the_limit(): void
     {
-        $result = (new DatabaseQueryRunner())->run([], [
+        $result = (new DatabaseQueryRunner)->run([], [
             'query' => 'select 1 as one',
             'limit' => 5000,
         ]);
@@ -54,7 +54,7 @@ class UtilityRunnersTest extends TestCase
 
     public function test_database_query_refuses_writes_and_stacked_statements(): void
     {
-        $runner = new DatabaseQueryRunner();
+        $runner = new DatabaseQueryRunner;
 
         foreach ([
             'update users set name = "x"',
@@ -71,8 +71,8 @@ class UtilityRunnersTest extends TestCase
 
     public function test_database_query_allows_keywords_inside_string_literals(): void
     {
-        $result = (new DatabaseQueryRunner())->run([], [
-            'query' => "select ? as label",
+        $result = (new DatabaseQueryRunner)->run([], [
+            'query' => 'select ? as label',
             'bindings' => ['create'],
         ]);
 
@@ -82,14 +82,14 @@ class UtilityRunnersTest extends TestCase
 
     public function test_database_query_reports_unknown_connection_and_sql_errors(): void
     {
-        $unknown = (new DatabaseQueryRunner())->run([], [
+        $unknown = (new DatabaseQueryRunner)->run([], [
             'query' => 'select 1',
             'connection' => 'nope',
         ]);
         $this->assertFalse($unknown['success']);
         $this->assertStringContainsString('Unknown database connection', $unknown['error']);
 
-        $broken = (new DatabaseQueryRunner())->run([], ['query' => 'select from missing_table']);
+        $broken = (new DatabaseQueryRunner)->run([], ['query' => 'select from missing_table']);
         $this->assertFalse($broken['success']);
         $this->assertStringContainsString('Query failed', $broken['error']);
     }
@@ -110,7 +110,7 @@ class UtilityRunnersTest extends TestCase
 
         $child = $this->workflowWithOneStep('Child');
 
-        $result = (new SubWorkflowRunner())->run(
+        $result = (new SubWorkflowRunner)->run(
             ['order_id' => 42],
             ['workflow_id' => $child->id, 'input' => ['id' => '{{order_id}}']]
         );
@@ -133,7 +133,7 @@ class UtilityRunnersTest extends TestCase
 
         $child = $this->workflowWithOneStep('Unique child name');
 
-        $result = (new SubWorkflowRunner())->run([], ['workflow' => 'Unique child name']);
+        $result = (new SubWorkflowRunner)->run([], ['workflow' => 'Unique child name']);
 
         $this->assertTrue($result['success']);
         $this->assertSame($child->id, $result['data']['workflow_id']);
@@ -145,7 +145,7 @@ class UtilityRunnersTest extends TestCase
 
         $child = $this->workflowWithOneStep();
 
-        $result = (new SubWorkflowRunner())->run(
+        $result = (new SubWorkflowRunner)->run(
             ['_workflow_depth' => 3],
             ['workflow_id' => $child->id, 'max_depth' => 3]
         );
@@ -159,12 +159,12 @@ class UtilityRunnersTest extends TestCase
     {
         Queue::fake();
 
-        $missing = (new SubWorkflowRunner())->run([], ['workflow_id' => 999999]);
+        $missing = (new SubWorkflowRunner)->run([], ['workflow_id' => 999999]);
         $this->assertFalse($missing['success']);
         $this->assertStringContainsString('not found', $missing['error']);
 
         $empty = Workflow::factory()->create(['name' => 'Empty']);
-        $noSteps = (new SubWorkflowRunner())->run([], ['workflow_id' => $empty->id]);
+        $noSteps = (new SubWorkflowRunner)->run([], ['workflow_id' => $empty->id]);
         $this->assertFalse($noSteps['success']);
         $this->assertStringContainsString('no steps', $noSteps['error']);
     }
@@ -175,7 +175,7 @@ class UtilityRunnersTest extends TestCase
     {
         Storage::fake('local');
 
-        $result = (new FileUploadRunner())->run(
+        $result = (new FileUploadRunner)->run(
             ['name' => 'Ada'],
             ['disk' => 'local', 'path' => 'reports/hello.txt', 'content' => 'Hello {{name}}']
         );
@@ -191,7 +191,7 @@ class UtilityRunnersTest extends TestCase
     {
         Storage::fake('local');
 
-        $result = (new FileUploadRunner())->run([], [
+        $result = (new FileUploadRunner)->run([], [
             'disk' => 'local',
             'path' => 'exports/',
             'filename' => 'report.txt',
@@ -206,7 +206,7 @@ class UtilityRunnersTest extends TestCase
     public function test_file_upload_decodes_base64_and_refuses_traversal(): void
     {
         Storage::fake('local');
-        $runner = new FileUploadRunner();
+        $runner = new FileUploadRunner;
 
         $ok = $runner->run([], [
             'disk' => 'local',
@@ -229,7 +229,7 @@ class UtilityRunnersTest extends TestCase
     public function test_file_upload_reports_unknown_disk_and_bad_base64(): void
     {
         Storage::fake('local');
-        $runner = new FileUploadRunner();
+        $runner = new FileUploadRunner;
 
         $unknown = $runner->run([], ['disk' => 'nope', 'path' => 'x.txt', 'content' => 'x']);
         $this->assertFalse($unknown['success']);

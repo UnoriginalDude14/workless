@@ -2,13 +2,10 @@
 
 namespace Tests\Feature\Api;
 
-use App\Models\User;
-use App\Models\Workspace;
-use App\Models\Team;
-use App\Models\TeamMember;
-use App\Models\Workflow;
 use App\Models\WebhookTrigger;
+use App\Models\Workflow;
 use App\Models\WorkflowVersion;
+use App\Models\Workspace;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
 use Tests\TestCase;
@@ -18,6 +15,7 @@ class WebhookTest extends TestCase
     use RefreshDatabase;
 
     private WebhookTrigger $activeWebhook;
+
     private WebhookTrigger $inactiveWebhook;
 
     protected function setUp(): void

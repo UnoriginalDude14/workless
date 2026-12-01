@@ -16,9 +16,11 @@ Workless est un moteur de workflow open-source, auto-hébergé, qui permet à n'
 | **Laravel Sanctum** | Auth + API tokens |
 | **Node.js (`node:vm`)** | Exécution des steps `code` (VM avec timeout, **pas** de conteneur) |
 
-Installé mais **non branché** : `laravel/reverb` est une dépendance de `composer.json`
-(aucun `config/broadcasting.php`, aucun canal, aucun client Echo) ; le builder
-interroge l'API en polling. Ne pas documenter de temps réel tant que ce n'est pas câblé.
+Temps réel : la page d'exécution consomme **`GET /executions/{id}/stream`** en
+server-sent events (un frame par changement, fermeture au statut terminal). Pas de
+WebSocket, pas de second service. `laravel/reverb` a été retiré : aucun
+`config/broadcasting.php`, aucun canal, aucun client Echo — ne pas documenter de
+WebSocket tant que rien n'est câblé.
 
 ### Frontend — Next.js 16
 | Technologie | Usage |
@@ -120,7 +122,7 @@ api_keys
 
 ## 3. Architecture API
 
-**50 routes** sous `/api`, générées depuis l'application :
+**51 routes** sous `/api`, générées depuis l'application :
 
 ```bash
 cd backend && php artisan route:list --path=api
@@ -359,49 +361,47 @@ en production — sans ça, aucune planification ne se déclenche.
 
 ## 7. Phases de développement
 
-### PHASE 1 — Core Engine (Sprint 1 : ~1 semaine)
-**Objectif :** Workflow fonctionnel en séquentiel, builder de base, exécution
-
+### PHASE 1 — Core Engine — **livrée**
 - [x] Scaffold Laravel + PostgreSQL + Redis
 - [x] Modèles de données (migrations + Eloquent)
-- [ ] API REST Workflows CRUD
-- [ ] API REST Steps CRUD + Connexions
-- [ ] Workflow Engine (DispatcherJob + StepRunnerJob)
-- [ ] Types de steps : manual, http_request, condition, delay
-- [ ] Executions + logs CRUD
-- [ ] Frontend Next.js setup (layout, auth)
-- [ ] Dashboard liste workflows
-- [ ] Builder visuel basique (React Flow, add/connect steps)
-- [ ] Exécution manuelle avec logs temps réel (WebSocket)
-- [ ] Docker Compose dev
+- [x] API REST Workflows CRUD
+- [x] API REST Steps CRUD + Connexions (409 arête dupliquée, 422 cycle)
+- [x] Workflow Engine (`DispatcherJob`, runners par type, reprise à l'étape échouée)
+- [x] Types de steps : manual, http_request, condition, delay
+- [x] Executions + logs CRUD (`GET /executions`, détail, retry, cancel)
+- [x] Frontend Next.js setup (layout, auth Sanctum, 401 → login)
+- [x] Dashboard liste workflows
+- [x] Builder visuel (React Flow, add/connect, undo/redo, mini-map, réconciliation)
+- [x] Exécution manuelle avec logs temps réel (SSE — `GET /executions/{id}/stream`)
+- [x] Docker Compose dev (7 services, `migrate` one-shot, healthchecks)
 
-### PHASE 2 — Builder Visuel & Intégrations (Sprint 2)
-**Objectif :** Builder drag & drop complet, 5+ intégrations
-
-- [ ] Builder visuel complet (drag, zoom, undo/redo, mini-map)
+### PHASE 2 — Builder Visuel & Intégrations — **livrée**
+- [x] Builder visuel complet (drag, zoom, undo/redo, mini-map)
 - [x] Types de steps : email (SMTP), discord, telegram, slack
-- [x] Gestion des intégrations (credentials chiffrés)
+- [x] Gestion des intégrations (credentials chiffrés **et réellement consommés** par les steps)
 - [x] Webhooks entrants (signature HMAC + idempotency-key)
-- [x] Schedules (cron)
+- [x] Schedules (cron, `schedule:check` chaque minute)
 - [x] Templates de workflows (8 modèles, intégrité vérifiée par test)
-- [ ] Import/export JSON
-- [ ] Validation du DAG (cycles, types compatibles)
+- [x] Import/export JSON (`POST /workflows/import`, round-trip testé)
+- [x] Validation du DAG (cycles, arêtes dupliquées, arête hors steps)
 - [x] Transform step (jq-like)
-- [x] Loop step
+- [x] Loop step (itère vraiment, compteur `pass` par étape)
 
-### PHASE 3 — Écosystème (Sprint 3)
-**Objectif :** Multi-tenant, API publique, plugins, déploiement
-
-- [ ] Multi-tenant (workspaces, teams, rôles)
-- [ ] API keys + rate limiting
-- [ ] Webhook sortant (response)
-- [ ] Code step (sandbox Docker)
-- [x] AI step (LLM) — OpenAI-compatible, Anthropic, Ollama local; prompt templating, usage accounting
+### PHASE 3 — Écosystème — **en cours**
+- [x] Multi-tenant (workspaces, teams, rôles `admin`/`member` + middleware `role`)
+- [~] Rate limiting (login 5/min, register 10/h, webhook 60/min) — le modèle `ApiKey` existe mais **aucune route ne l'expose**
+- [—] Webhook sortant / réponse synchrone — **retiré par conception** : le moteur est asynchrone, le contrat est `{"status":"accepted","execution_id":N}`
+- [ ] Code step (sandbox Docker) — aujourd'hui `node:vm` avec timeout
 - [ ] Librairie communautaire de workflows
-- [ ] Documentation complète
+- [x] Documentation (README, CONTRIBUTING, `docs/api.md` vérifié, `docs/architecture.md`, WORKLESS.md, AGENTS.md)
 - [ ] Site vitrine / landing page
-- [ ] Docker Compose production
-- [ ] Monitoring (logs, metrics, alertes)
+- [x] Docker Compose production (mêmes services, images buildées en CI)
+- [ ] Monitoring (logs, métriques, alertes)
+- [x] Replay auditable (`POST /executions/{id}/replay` sur une copie de la définition épinglée + `GET /executions/{id}/audit`)
+
+**État au 2026-12-01 :** 199 tests / 906 assertions, 53 routes `/api`, 18 types de steps,
+8 templates, CI à 4 jobs (backend, frontend, e2e, images Docker), 0 avis de sécurité
+npm **et** PHP.
 
 ---
 
@@ -512,15 +512,12 @@ workless/
 
 ### Backend (Composer)
 ```
-laravel/framework (11.x)
-laravel/sanctum
-laravel/reverb (WebSocket)
-laravel/pennant (feature flags)
+laravel/framework (13.8)
+laravel/sanctum (tokens API)
+laravel/tinker
 predis/predis (Redis)
 spatie/laravel-permission (rôles/permissions)
 spatie/laravel-query-builder (filtrage API)
-spatie/laravel-medialibrary (fichiers)
-spatie/laravel-activitylog (audit)
 ```
 
 ### Frontend (npm)

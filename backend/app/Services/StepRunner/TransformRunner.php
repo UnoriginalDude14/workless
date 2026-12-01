@@ -58,7 +58,7 @@ class TransformRunner implements StepRunnerInterface
 
                 case 'prefix_suffix':
                     $value = data_get($input, $sourceField, '');
-                    $result = $prefix . (is_string($value) ? $value : '') . $suffix;
+                    $result = $prefix.(is_string($value) ? $value : '').$suffix;
                     break;
 
                 default:

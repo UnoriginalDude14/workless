@@ -33,7 +33,7 @@ class AiRunnerTest extends TestCase
             ]),
         ]);
 
-        $result = (new AiRunner())->run(
+        $result = (new AiRunner)->run(
             ['topic' => 'billing'],
             [
                 'provider' => 'openai',
@@ -70,7 +70,7 @@ class AiRunnerTest extends TestCase
     {
         Http::fake();
 
-        $result = (new AiRunner())->run([], ['provider' => 'openai', 'api_key' => 'sk-test']);
+        $result = (new AiRunner)->run([], ['provider' => 'openai', 'api_key' => 'sk-test']);
 
         $this->assertFalse($result['success']);
         $this->assertStringContainsString('prompt is required', $result['error']);
@@ -81,7 +81,7 @@ class AiRunnerTest extends TestCase
     {
         Http::fake();
 
-        $result = (new AiRunner())->run([], ['provider' => 'openai', 'prompt' => 'Hello']);
+        $result = (new AiRunner)->run([], ['provider' => 'openai', 'prompt' => 'Hello']);
 
         $this->assertFalse($result['success']);
         $this->assertStringContainsString('Missing API key', $result['error']);
@@ -98,7 +98,7 @@ class AiRunnerTest extends TestCase
             ]),
         ]);
 
-        $result = (new AiRunner())->run([], ['provider' => 'openai', 'prompt' => 'Hello']);
+        $result = (new AiRunner)->run([], ['provider' => 'openai', 'prompt' => 'Hello']);
 
         $this->assertTrue($result['success']);
         Http::assertSent(fn (Request $request) => $request->hasHeader('Authorization', 'Bearer sk-from-config'));
@@ -117,7 +117,7 @@ class AiRunnerTest extends TestCase
             ]),
         ]);
 
-        $result = (new AiRunner())->run(
+        $result = (new AiRunner)->run(
             ['name' => 'Jules'],
             [
                 'provider' => 'anthropic',
@@ -151,7 +151,7 @@ class AiRunnerTest extends TestCase
             ]),
         ]);
 
-        $result = (new AiRunner())->run([], [
+        $result = (new AiRunner)->run([], [
             'provider' => 'ollama',
             'prompt' => 'Hello',
             'base_url' => 'http://localhost:11434',
@@ -173,7 +173,7 @@ class AiRunnerTest extends TestCase
             ),
         ]);
 
-        $result = (new AiRunner())->run([], [
+        $result = (new AiRunner)->run([], [
             'provider' => 'openai',
             'prompt' => 'Hello',
             'api_key' => 'sk-bad',
@@ -190,7 +190,7 @@ class AiRunnerTest extends TestCase
             'api.openai.com/*' => Http::response(['unexpected' => true]),
         ]);
 
-        $result = (new AiRunner())->run([], [
+        $result = (new AiRunner)->run([], [
             'provider' => 'openai',
             'prompt' => 'Hello',
             'api_key' => 'sk-test',
@@ -206,7 +206,7 @@ class AiRunnerTest extends TestCase
             throw new ConnectionException('Connection timed out');
         });
 
-        $result = (new AiRunner())->run([], [
+        $result = (new AiRunner)->run([], [
             'provider' => 'ollama',
             'prompt' => 'Hello',
         ]);
@@ -219,7 +219,7 @@ class AiRunnerTest extends TestCase
     {
         Http::fake();
 
-        $result = (new AiRunner())->run([], ['provider' => 'not-a-provider', 'prompt' => 'Hello']);
+        $result = (new AiRunner)->run([], ['provider' => 'not-a-provider', 'prompt' => 'Hello']);
 
         $this->assertFalse($result['success']);
         $this->assertStringContainsString('Unsupported AI provider', $result['error']);
@@ -234,7 +234,7 @@ class AiRunnerTest extends TestCase
             ]),
         ]);
 
-        (new AiRunner())->run(
+        (new AiRunner)->run(
             ['order' => ['id' => 42, 'total' => 9.5]],
             [
                 'provider' => 'openai',

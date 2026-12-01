@@ -1,5 +1,7 @@
 # Workless
 
+<img src="docs/cover.png" alt="Workless — a self-hosted workflow engine you can audit" width="100%">
+
 [![CI](https://github.com/iruzen-dono/workless/actions/workflows/ci.yml/badge.svg)](https://github.com/iruzen-dono/workless/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/iruzen-dono/workless?label=release)](https://github.com/iruzen-dono/workless/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
@@ -14,10 +16,16 @@ instead of replaying the whole workflow and re-sending the emails that already
 went out.
 
 Built as a real engine first: a DAG dispatcher with per-step retry, error
-branches, concurrency caps, signed webhooks and an HTTP API of 50 routes. The
+branches, concurrency caps, signed webhooks and an HTTP API of 53 routes. The
 visual builder and dashboard are a Next.js app on top of that API.
 
 ![Workless engine: client, Laravel API, queue, dispatcher, step runners, PostgreSQL](./docs/engine.svg)
+
+**A recorded run, not a mock-up:** log in, open a workflow, watch a run, read its
+execution, then the analytics for the week — taken from the demo workspace
+`php artisan workless:demo` creates.
+
+![Workless in use: workflow list, builder, execution detail, analytics](./docs/demo.gif)
 
 ---
 
@@ -27,12 +35,13 @@ Everything below is covered by the test suite, not by a mock-up.
 
 | Area | State | Evidence |
 |---|---|---|
-| Execution engine (DAG, retry, error port, approvals) | working | `backend/tests/Feature` — 165 tests, 779 assertions |
+| Execution engine (DAG, retry, error port, approvals) | working | `php artisan test` — 192 tests, 874 assertions |
 | Steps | 17 registered types (16 runners + the `email_send` alias) plus 2 trigger types, never executed | `StepRunnerService::types()` |
 | Templates | 8 starter workflows, integrity-checked (no cycle, no orphan, known types) | `TemplateTest` |
 | Analytics | computed from real executions (success rate, median duration, per-day series) | `AnalyticsTest` |
 | Webhooks | HMAC signature + `Idempotency-Key`, replay-safe | `WebhookTest` |
-| Web client | login / register / logout wired to Sanctum, every request carries the token, 401 clears it and returns to the login page | verified in a real browser against a local instance (dashboard, workflow list, logout) |
+| Web client | login / register / logout wired to Sanctum, every request carries the token, 401 clears it and returns to the login page | `frontend/e2e` (Playwright) + hand checks |
+| Contributor path | a fresh clone reaches a green suite with the two commands in `CONTRIBUTING.md` | verified on a clean clone: `composer install`, then `DB_CONNECTION=sqlite DB_DATABASE=:memory: php artisan test` — 192 tests in 71 s |
 
 ## Known limitations
 
@@ -41,8 +50,10 @@ Stated up front so nobody discovers them at 2am:
 - **One browser test, not a suite.** Playwright covers login → builder → drag a
   step → save → reload → graph persisted. The rest of the client is still checked
   by `tsc`, `build` and hand.
-- **No WebSocket stream.** The builder polls the execution endpoint; there is no
-  Reverb/Echo channel in this repository.
+- **Live view is SSE, not WebSocket.** The execution detail page subscribes to
+  `GET /executions/{id}/stream` (server-sent events over the same PHP process —
+  no Reverb, no second service) and closes the connection when the run ends.
+  The global lists still refresh on navigation.
 - **The code step is a Node VM, not a container.** User JavaScript runs in
   `node:vm` with a timeout, not in a Docker sandbox.
 - **Docker Compose is smoke-tested, not stress-tested.** Both images build in CI
@@ -93,6 +104,11 @@ cp .env.example .env
 php -r "echo 'APP_KEY=base64:'.base64_encode(random_bytes(32)).PHP_EOL;" >> .env
 docker compose up -d          # db, redis, migrate, api, queue, scheduler, ui
 curl -s -o /dev/null -w '%{http_code}\n' localhost:8000/api/auth/me   # 401
+
+# optional: a demo workspace with a week of runs, one failure and a pending
+# approval, so the dashboard is not empty
+docker compose exec backend php artisan workless:demo
+# login demo@workless.test / demo-workless
 ```
 
 PostgreSQL, Redis, a one-shot `migrate` job, php-fpm behind nginx, a queue
@@ -111,6 +127,8 @@ the browser logs in against the containerised frontend with no console error.
 |---|---|
 | **DAG execution** | Steps run when their `success` predecessors are done; a step can also be wired on the `error` port |
 | **Retry that resumes** | `POST /executions/{id}/retry` restarts at the failed step with the input it had (`_resume_from_step_id`); upstream is not replayed |
+| **Replay, definition included** | `POST /executions/{id}/replay` runs the graph **as it was** on a copy of that definition, even after the workflow was edited — the run you can prove twice |
+| **Audit pack** | `GET /executions/{id}/audit` returns one JSON file: the pinned definition, inputs, every step result with its attempts, and the logs. No secret in it |
 | **Per-step retry** | `retry_on_fail`, `max_tries` (1–5), fixed or exponential backoff, `attempt_number` persisted |
 | **Error provenance** | `on_error`: stop / continue / continue on the error port, with `step_id`, `attempts` and the message carried to the handler |
 | **Optimistic concurrency** | Every write carries a graph `rev` (sha256 of workflow + steps + connections); a stale tab gets `409` instead of overwriting |
@@ -118,9 +136,11 @@ the browser logs in against the containerised frontend with no console error.
 | **Signed webhooks** | `X-Workless-Signature: sha256=…` per trigger, secret encrypted at rest |
 | **Approvals** | A run pauses, waits for a human decision, then resumes or fails with the reason |
 | **Retention** | `workless:purge-executions` removes finished runs older than `WORKLESS_RETENTION_DAYS` |
+| **Live execution view** | `GET /executions/{id}/stream` pushes a `snapshot` frame on every status/step/log change and closes on a terminal status; the page shows an "en direct" badge while frames arrive |
 | **Roles** | `admin` can delete/archive, rotate webhook secrets, connect integrations and touch the queue; `member` reads and runs. Enforced by `role:admin` on those routes |
 | **Rate limits** | Login 5/min per email+IP, registration 10/h per IP, public webhooks 60/min per token+IP |
 | **Multi-tenant** | Workspaces and teams; every query is scoped to the caller's workspace |
+| **Integrations that are used** | A credential stored once per workspace (`POST /integrations/{type}/connect`, encrypted with `APP_KEY`) is read by the step: Slack and Discord webhooks, Telegram bot token, an `smtp` server for email, an `openai`/`anthropic` key for AI steps, or any named credential for HTTP (`"integration": "github"` → `Authorization: Bearer`). Whatever the step sets itself wins |
 
 ## Steps
 
@@ -153,12 +173,15 @@ sub-workflow inputs.
 
 ## API
 
-50 routes under `/api`, Sanctum-protected except `/auth/*` and `/webhook/{token}`.
+53 routes under `/api`, Sanctum-protected except `/auth/*` and `/webhook/{token}`.
 Full list: `cd backend && php artisan route:list --path=api`.
 
 ```
 GET    /analytics/summary?days=14
 GET    /executions                     GET /executions/{id}
+GET    /executions/{id}/stream         (server-sent events, live run)
+GET    /executions/{id}/audit          (downloadable audit pack)
+POST   /executions/{id}/replay         (re-run the pinned definition)
 POST   /executions/{id}/retry          POST /executions/{id}/cancel
 GET    /templates                      POST /templates/{key}
 POST   /workflows/{id}/execute         GET /workflows/{id}/export
@@ -187,7 +210,20 @@ GET  /executions/1          → status: completed | duration_ms: 706
 ## Contributing
 
 Bug reports with a failing test are the most useful thing you can send. See
-[`CONTRIBUTING.md`](./CONTRIBUTING.md) and [`SECURITY.md`](./SECURITY.md).
+[`CONTRIBUTING.md`](./CONTRIBUTING.md) and [`SECURITY.md`](./SECURITY.md), and
+the [Code of Conduct](./CODE_OF_CONDUCT.md).
+
+If you have Docker, the whole loop is four commands:
+
+```bash
+make up        # db, redis, migrate, api, queue, scheduler, ui
+make demo      # a workspace with a week of runs and a pending approval
+make test      # backend suite + frontend types and lint
+make fmt       # Pint, the same formatter the backend job checks
+```
+
+Without Docker, the local path is in `CONTRIBUTING.md`; PHP 8.3, Composer and
+Node 20+ are the only requirements.
 
 ## License
 

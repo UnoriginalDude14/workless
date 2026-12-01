@@ -7,7 +7,7 @@ use App\Models\WorkflowVersion;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
- * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\WorkflowVersion>
+ * @extends Factory<WorkflowVersion>
  */
 class WorkflowVersionFactory extends Factory
 {

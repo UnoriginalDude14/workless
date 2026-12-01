@@ -2,16 +2,15 @@
 
 namespace Tests\Unit;
 
-use App\Services\StepRunner\HttpRequestRunner;
+use App\Services\StepRunner\ApprovalRunner;
+use App\Services\StepRunner\CodeRunner;
 use App\Services\StepRunner\ConditionRunner;
 use App\Services\StepRunner\DelayRunner;
-use App\Services\StepRunner\TransformRunner;
 use App\Services\StepRunner\ErrorHandlerRunner;
-use App\Services\StepRunner\CodeRunner;
-use App\Services\StepRunner\ApprovalRunner;
 use App\Services\StepRunner\LoopRunner;
-use App\Services\StepRunner\StepRunnerService;
 use App\Services\StepRunner\StepRunnerInterface;
+use App\Services\StepRunner\StepRunnerService;
+use App\Services\StepRunner\TransformRunner;
 use Tests\TestCase;
 
 class StepRunnerTest extends TestCase
@@ -21,12 +20,12 @@ class StepRunnerTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->stepRunnerService = new StepRunnerService();
+        $this->stepRunnerService = new StepRunnerService;
     }
 
     public function test_condition_runner_equal(): void
     {
-        $runner = new ConditionRunner();
+        $runner = new ConditionRunner;
         $config = [
             'field' => 'data.status',
             'operator' => '==',
@@ -41,7 +40,7 @@ class StepRunnerTest extends TestCase
 
     public function test_condition_runner_not_equal(): void
     {
-        $runner = new ConditionRunner();
+        $runner = new ConditionRunner;
         $config = [
             'field' => 'data.status',
             'operator' => '!=',
@@ -56,7 +55,7 @@ class StepRunnerTest extends TestCase
 
     public function test_condition_runner_no_match(): void
     {
-        $runner = new ConditionRunner();
+        $runner = new ConditionRunner;
         $config = [
             'field' => 'data.status',
             'operator' => '==',
@@ -71,7 +70,7 @@ class StepRunnerTest extends TestCase
 
     public function test_delay_runner_returns_correct_seconds(): void
     {
-        $runner = new DelayRunner();
+        $runner = new DelayRunner;
         $config = ['delay_seconds' => 0]; // test with 0 to avoid sleeping
         $input = [];
 
@@ -82,7 +81,7 @@ class StepRunnerTest extends TestCase
 
     public function test_delay_runner_defaults_to_zero(): void
     {
-        $runner = new DelayRunner();
+        $runner = new DelayRunner;
         $config = [];
         $input = [];
 
@@ -93,7 +92,7 @@ class StepRunnerTest extends TestCase
 
     public function test_transform_runner_json_path(): void
     {
-        $runner = new TransformRunner();
+        $runner = new TransformRunner;
         $config = [
             'operation' => 'json_path',
             'source_field' => 'user.name',
@@ -107,7 +106,7 @@ class StepRunnerTest extends TestCase
 
     public function test_transform_runner_format(): void
     {
-        $runner = new TransformRunner();
+        $runner = new TransformRunner;
         $config = [
             'operation' => 'format',
             'template' => 'Hello {{name}}!',
@@ -121,7 +120,7 @@ class StepRunnerTest extends TestCase
 
     public function test_error_handler_catches_error(): void
     {
-        $runner = new ErrorHandlerRunner();
+        $runner = new ErrorHandlerRunner;
         $input = ['_error' => ['message' => 'Something went wrong', 'step_label' => 'HTTP Step', 'step_type' => 'http_request']];
 
         $result = $runner->run($input, $config = []);
@@ -132,7 +131,7 @@ class StepRunnerTest extends TestCase
 
     public function test_approval_runner_requires_approval(): void
     {
-        $runner = new ApprovalRunner();
+        $runner = new ApprovalRunner;
         $config = [
             'message' => 'Approve this step?',
             'approval_options' => 'single',
@@ -146,7 +145,7 @@ class StepRunnerTest extends TestCase
 
     public function test_loop_runner_continues_within_max(): void
     {
-        $runner = new LoopRunner();
+        $runner = new LoopRunner;
         $config = ['max_iterations' => 3];
         $input = ['_loop_iteration' => 1];
 
@@ -158,7 +157,7 @@ class StepRunnerTest extends TestCase
 
     public function test_loop_runner_completes_at_max(): void
     {
-        $runner = new LoopRunner();
+        $runner = new LoopRunner;
         $config = ['max_iterations' => 3];
         $input = ['_loop_iteration' => 4];
 
@@ -170,7 +169,7 @@ class StepRunnerTest extends TestCase
 
     public function test_loop_runner_condition_met(): void
     {
-        $runner = new LoopRunner();
+        $runner = new LoopRunner;
         $config = [
             'max_iterations' => 10,
             'condition_field' => 'status',
@@ -193,7 +192,8 @@ class StepRunnerTest extends TestCase
 
     public function test_step_runner_service_registers_new_runner(): void
     {
-        $mockRunner = new class implements StepRunnerInterface {
+        $mockRunner = new class implements StepRunnerInterface
+        {
             public function run(array $input, array $config): array
             {
                 return ['success' => true, 'custom' => true];
@@ -209,7 +209,7 @@ class StepRunnerTest extends TestCase
 
     public function test_code_runner_requires_code(): void
     {
-        $runner = new CodeRunner();
+        $runner = new CodeRunner;
         $result = $runner->run([], []);
 
         $this->assertFalse($result['success']);

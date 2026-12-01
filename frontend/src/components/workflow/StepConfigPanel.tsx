@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import type { Node } from "@xyflow/react";
 import { useParams } from "next/navigation";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { webhooksApi } from "@/lib/api";
+import { integrationsApi, webhooksApi } from "@/lib/api";
 import { toast } from "sonner";
 
 interface ConfigField {
@@ -293,6 +293,30 @@ export default function StepConfigPanel({
     },
   });
 
+  // Mirrors IntegrationResolver on the server: the step can leave its
+  // credential fields empty when the workspace connected the matching service.
+  const INTEGRATION_FOR_STEP: Record<string, string> = {
+    slack_message: "slack",
+    discord_message: "discord",
+    telegram_message: "telegram",
+    email: "smtp",
+    email_send: "smtp",
+  };
+  const integrationType =
+    stepType === "ai"
+      ? String((config.provider as string) || "openai")
+      : INTEGRATION_FOR_STEP[stepType];
+
+  const { data: integrationsData } = useQuery({
+    queryKey: ["integrations"],
+    queryFn: () => integrationsApi.list(),
+    enabled: !!integrationType,
+  });
+
+  const connectedIntegration = integrationType
+    ? (integrationsData?.data || []).find((item) => item.type === integrationType)
+    : undefined;
+
   const baseUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
   const webhookUrl = webhook ? `${baseUrl.replace(/\/api$/, "")}/api/webhook/${webhook.token}` : "";
 
@@ -347,6 +371,12 @@ export default function StepConfigPanel({
 
       {/* Fields */}
       <div className="flex-1 overflow-y-auto p-4 space-y-4">
+        {connectedIntegration && (
+          <div className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-200">
+            Intégration <span className="font-semibold">{connectedIntegration.type}</span> connectée —
+            laisse les champs d&apos;identifiants vides pour l&apos;utiliser.
+          </div>
+        )}
         {fields.map((field) => (
           <div key={field.key}>
             <label className="block text-xs font-medium text-zinc-400 mb-1.5">

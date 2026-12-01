@@ -9,19 +9,24 @@ commit.
 ```
 backend/                Laravel 13 API, owns the graph and runs it
   app/Http/Controllers/Api/   one controller per resource (13 files)
-  app/Http/Middleware/         SetCurrentWorkspace
-  app/Jobs/DispatcherJob.php   the dispatch loop
-  app/Models/                  17 Eloquent models
-  app/Services/StepRunner/     one runner per step type + StepRunnerService
-  config/templates.php         the 8 starter workflows
-  database/migrations/         29 migrations
-  routes/api.php               50 routes under /api
-  tests/Feature, tests/Unit    PHPUnit; the source of truth for behaviour
+  app/Http/Middleware/        SetCurrentWorkspace, EnsureRole (role:admin)
+  app/Jobs/DispatcherJob.php  the dispatch loop
+  app/Models/                 17 Eloquent models
+  app/Services/StepRunner/    one runner per step type + StepRunnerService
+  app/Services/Integrations/  IntegrationResolver (workspace credentials → step config)
+  app/Services/WorkflowSnapshot.php  pins the definition an execution runs
+  app/Console/Commands/       CheckSchedules, PurgeExecutions, SeedDemo
+  config/templates.php        the 8 starter workflows
+  database/migrations/        30 migrations
+  routes/api.php              53 routes under /api
+  tests/Feature, tests/Unit   PHPUnit; the source of truth for behaviour
 frontend/               Next.js 16 App Router client (React Flow canvas)
-  src/lib/api.ts              typed API client (and the auth gap, see below)
+  src/lib/api.ts              typed client: bearer token, 401 handling, SSE reader
   src/store/workflowStore.ts  Zustand canvas store
-  src/app/dashboard/          pages: workflows, executions, analytics, queue, schedules
-docs/                   architecture.md, api.md
+  src/app/dashboard/          pages: workflows, executions, analytics, queue, schedules,
+                              approvals, integrations
+  e2e/                        Playwright smoke test
+docs/                   architecture.md, api.md, demo.gif, engine.svg
 WORKLESS.md             the full specification
 ```
 
@@ -30,22 +35,27 @@ WORKLESS.md             the full specification
 ```bash
 # backend
 cd backend
-php artisan test                                  # 152 tests, 672 assertions
-php artisan route:list --path=api                 # 50 routes
-php artisan migrate
+php artisan test                                  # 199 tests, 906 assertions
+./vendor/bin/pint                                 # format; CI runs pint --test
+php artisan route:list --path=api                 # 53 routes
+php artisan workless:demo                         # demo workspace + run history
 
 # tests against SQLite instead of PostgreSQL
 DB_CONNECTION=sqlite DB_DATABASE=:memory: php artisan test
 
 # frontend
 cd frontend
-npm run lint        # ESLint: errors fail CI, the 5 existing warnings do not
+npm run lint        # ESLint: errors fail CI
 npx tsc --noEmit
 npm run build       # must keep output: "standalone" for the Docker image
+npm run test:e2e    # serves the standalone build on :3100, no dev server needed
 ```
 
-CI (`.github/workflows/ci.yml`) runs the backend suite against a real PostgreSQL
-service and builds the frontend. It does not build Docker images.
+With Docker: `make up`, `make test`, `make fmt`, `make demo`.
+
+CI (`.github/workflows/ci.yml`) has four jobs: backend (PostgreSQL service, Pint
+then PHPUnit), frontend (lint, types, build), e2e (Playwright against a real
+backend), docker (builds both images).
 
 ## Rules that keep the engine honest
 
@@ -62,17 +72,38 @@ service and builds the frontend. It does not build Docker images.
 - **Every write can be guarded by `rev`.** `Workflow::revision()` is a sha256 over
   workflow + steps + connections; a mismatch is a 409, never an overwrite.
 - **Secrets never enter logs or API responses.** `Integration` exposes decrypted
-  config only through its accessor and hides `config_encrypted`.
+  config only through its accessor and hides `config_encrypted`; a step gets the
+  workspace credentials filled in by `IntegrationResolver` (step config wins).
+- **An execution cites the graph it ran.** `WorkflowSnapshot::pin()` runs at every
+  entry point (manual, webhook, schedule, sub-workflow) and mints a version only
+  when steps or connections changed. It ignores layout and canonicalises keys,
+  because PostgreSQL reorders jsonb objects.
+- **Empty graphs are refused.** Deploy and execute answer 422 when a workflow has
+  no step; an empty run used to look like a success.
+- **The live view is SSE.** `GET /executions/{id}/stream` closes on a terminal
+  status or after 120 s; `nginx.conf` disables fastcgi buffering for that path
+  only. The executions list streams its active rows the same way.
+- **`retry` and `replay` are not the same thing.** `retry` resumes the live graph
+  at the failed step; `replay` materialises the execution's pinned definition
+  into a throwaway draft workflow and runs that copy, so the old run can be
+  proved again after the workflow was edited. The audit pack
+  (`GET /executions/{id}/audit`) is the evidence file, and it never resolves an
+  integration credential.
+- **The lockfile targets PHP 8.3.** `composer.json` pins
+  `config.platform.php = 8.3.31`; resolving in a newer container produces a
+  lockfile the Docker image cannot boot.
 
 ## Frontend reality
 
-`frontend/src/lib/api.ts` does **not** send an `Authorization` header, so the UI
-cannot call the protected API yet. Do not write docs or demos that imply
-otherwise. The builder's save is a reconcile (create/update/delete steps, then
-diff connections) — keep it that way, it is what makes new nodes persist.
+`src/lib/api.ts` attaches the Sanctum bearer token, clears it and redirects on
+401, and reads the execution SSE stream with `fetch` (not `EventSource`, so the
+token stays in a header). The builder's save is a reconcile (create/update/delete
+steps, then diff connections) — keep it that way, it is what makes new nodes
+persist.
 
 ## Known gaps
 
-- Client authentication (Sanctum token storage + a login page).
-- No WebSocket layer: the builder polls `GET /executions/{id}`.
-- Docker images are defined but not built in CI.
+- One Playwright test, not a suite: it covers the builder save path only.
+- The `code` step runs in a `node:vm` sandbox, not a container.
+- Execution lists refresh on navigation; only the detail page is live.
+- No i18n: the client is French, the API messages are English.

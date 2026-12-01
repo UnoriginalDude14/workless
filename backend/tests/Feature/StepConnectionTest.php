@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Models\Workflow;
 use App\Models\Workspace;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -88,7 +89,7 @@ class StepConnectionTest extends TestCase
         $this->assertSame(2, StepConnection::where('workflow_id', $this->workflow->id)->count());
     }
 
-    private function connect(string $from, string $to): \Illuminate\Testing\TestResponse
+    private function connect(string $from, string $to): TestResponse
     {
         return $this->postJson("/api/workflows/{$this->workflow->id}/step-connections", [
             'source_step_id' => $this->steps[$from]->id,

@@ -40,7 +40,7 @@ class SlackRunner implements StepRunnerInterface
         }
 
         if (mb_strlen($text) > self::TEXT_LIMIT) {
-            $text = mb_substr($text, 0, self::TEXT_LIMIT - 1) . '…';
+            $text = mb_substr($text, 0, self::TEXT_LIMIT - 1).'…';
         }
 
         $payload = ['text' => $text];
@@ -66,7 +66,7 @@ class SlackRunner implements StepRunnerInterface
         } catch (ConnectionException $e) {
             Log::warning('SlackRunner: connection failed', ['error' => $e->getMessage()]);
 
-            return ['success' => false, 'error' => 'Could not reach Slack: ' . $e->getMessage()];
+            return ['success' => false, 'error' => 'Could not reach Slack: '.$e->getMessage()];
         }
 
         if ($response->failed()) {

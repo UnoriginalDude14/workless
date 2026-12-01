@@ -1,7 +1,31 @@
 # Changelog
 
-The repository has no tagged releases yet, so entries are grouped by the day they
-landed on `main`. Newest first.
+Newest first. Work in progress goes under `## [Unreleased]`; when a release is
+tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
+`[Unreleased]` is opened above it. Release notes are written from this file.
+
+## [Unreleased]
+
+Nothing yet. Add your entry under `Added`, `Changed` or `Fixed`.
+
+## [0.2.0] - 2026-12-01
+
+Audit and replay. Full notes: <https://github.com/iruzen-dono/workless/releases/tag/v0.2.0>
+
+### Added
+- `GET /executions/{id}/audit`: one file per run (pinned definition, inputs,
+  step results with attempts, logs), with no integration credential in it.
+- `POST /executions/{id}/replay`: re-runs the definition the execution used,
+  even after the workflow was edited. `retry` resumes the live graph at the
+  failed step — they answer different questions.
+- The executions list streams its active rows over SSE, so a run started from
+  the builder stops reading `pending` without a reload.
+- Healthchecks on backend, nginx and frontend; a one-shot `migrate` service.
+
+### Changed
+- `docs/cover.png` opens the README; repo description and topics describe the
+  audit angle rather than a feature list.
+- `main` is protected: four CI jobs must be green, no force push.
 
 ## 2026-11-30
 
@@ -16,6 +40,86 @@ landed on `main`. Newest first.
 - The Schedules page and the "Importer" flow still used raw `fetch`, so they sent
   no token: schedules returned 401 and an import created an empty workflow. Both
   go through the authenticated client now.
+
+### Security (PHP)
+- `composer audit` reported **42 advisories across 10 packages** —
+  `league/commonmark` (12), `guzzlehttp/guzzle` (9), `symfony/http-foundation`
+  (6), `laravel/framework` (4), `symfony/routing`, `mailer`, `http-kernel`,
+  `guzzlehttp/psr7`, `symfony/mime`, `league/flysystem`. Nothing had ever checked
+  this side: the local `composer` shim is broken, so only the npm tree was
+  audited. `composer update --with-all-dependencies` takes the tree to
+  **0 advisories** (Laravel 13.45.0).
+- `config.platform.php` is now pinned to `8.3.31`. The update first ran in a
+  PHP 8.4 container and produced a lockfile that refused to boot on the PHP the
+  Docker image ships (`Your Composer dependencies require >= 8.4.1`); the pin
+  keeps resolution on the version we actually deploy.
+
+### Added (audit & replay)
+- `GET /executions/{id}/audit` downloads the proof of a run as one file: schema
+  `workless.execution.audit/v1`, the pinned definition, the inputs, every step
+  result with its attempts, and the logs. No integration credential is ever
+  resolved into it.
+- `POST /executions/{id}/replay` re-runs an execution **with the definition it
+  used**. `retry` resumes the live graph from the failed step; `replay` proves
+  the old run again even after the workflow was edited. The engine executes live
+  steps, so the pinned definition is materialised into a throwaway draft workflow
+  in the same workspace and the new run executes that copy.
+- The execution page gains both: a "Pack d'audit" download and a "Rejeu à
+  l'identique" action next to the existing retry.
+- The executions list now streams the runs that are still active, so a run
+  started from the builder stops reading `pending` without a reload.
+
+### Contributor onboarding
+- The `Makefile` was written for one developer's machine: it killed `node.exe`
+  with a Windows `taskkill`, started host servers next to the containers, and its
+  `test` target only ran the backend. Rewritten around Docker (`up`, `down`,
+  `logs`, `migrate`, `demo`, `test`, `test-backend`, `test-frontend`, `e2e`,
+  `fmt`, `fmt-check`), no platform-specific command left.
+- `composer setup` installed `vite` and built a Laravel skeleton in `backend/`;
+  `composer dev` ran `pail`, `vite` and `queue:listen` — none of which is this
+  project. Both now do what they say, and `composer demo` seeds the demo data.
+  `composer.json` no longer calls itself `laravel/laravel`.
+- **Pint is now enforced**: `backend/pint.json` (Laravel preset), a
+  `pint --test` step in the backend job, and the whole backend formatted once.
+- `CODE_OF_CONDUCT.md` added (Contributor Covenant 2.1).
+- `.env.example` no longer carries the unused Reverb block; the backend one uses
+  the credentials the compose stack actually publishes.
+- CONTRIBUTING explains that `php artisan test` needs a PostgreSQL and gives the
+  SQLite override that a fresh clone was verified with (192 tests, 71 s).
+
+### Added (demo)
+- `php artisan workless:demo` creates a demo workspace: three workflows, 23 runs
+  spread over seven days (17 completed, 3 failed, 2 partial), step results and
+  logs for each, and one approval waiting for a human. Idempotent by default,
+  `--fresh` rebuilds it. A fresh `docker compose up` used to land on an empty
+  dashboard with an analytics page full of zeroes.
+
+### Added (live view)
+- `GET /executions/{id}/stream` streams one execution as server-sent events: a
+  `snapshot` frame whenever the status, a step result or a log line changes, a
+  `ping` comment every 10 s, and an `end` frame when the run reaches a terminal
+  status (or after 120 s). The execution page subscribes with a plain `fetch`
+  reader — bearer header included, so no token in the URL — and shows an
+  "en direct" badge while frames arrive. nginx disables fastcgi buffering for
+  that path only; without it the events would be held until the connection
+  closed. The detail page used to render the single snapshot it fetched on load.
+
+### Fixed (integrations)
+- The integrations page was **inert, then broken**. `integrations` was written by
+  its controller and read by no runner, so a user "connected" Slack and every
+  Slack step still asked for a webhook by hand; on top of that the web client
+  posted the flat body `{"webhook_url": …}` where the endpoint validates
+  `{"config": {…}}`, so every connect answered `422`. Both are fixed.
+- An `IntegrationResolver` now merges the workspace credentials under the step
+  configuration at run time, for every entry point: Slack and Discord webhooks,
+  Telegram bot token + chat id, an `smtp` integration driving a dedicated mailer
+  (so the workspace's own server is used without touching the app config), an
+  `openai`/`anthropic` key for AI steps, and any credential named by a step
+  (`"integration": "github"` becomes a bearer header). Anything the step sets
+  explicitly still wins, and a workspace never reads another workspace's
+  credentials.
+- The builder shows which integration will be used when one is connected, so the
+  empty credential fields are not a mystery.
 
 ### Fixed (versioning)
 - `Execution.workflow_version_id` named the last *deployed* version while

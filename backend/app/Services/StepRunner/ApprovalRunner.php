@@ -2,7 +2,6 @@
 
 namespace App\Services\StepRunner;
 
-use App\Models\ApprovalRequest;
 use Illuminate\Support\Facades\Log;
 
 class ApprovalRunner implements StepRunnerInterface

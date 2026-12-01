@@ -26,20 +26,42 @@ DB_CONNECTION=sqlite DB_DATABASE=:memory: php artisan test
 
 ## The checks CI runs
 
-| Check | Command |
-|---|---|
-| Backend suite (PostgreSQL) | `cd backend && php artisan test` |
-| Frontend types | `cd frontend && npx tsc --noEmit` |
-| Frontend lint | `cd frontend && npm run lint` |
-| Frontend build | `cd frontend && npm run build` |
-| Browser smoke (Playwright) | `cd frontend && npm run test:e2e` |
+| Check | Command | Needs |
+|---|---|---|
+| PHP formatting | `cd backend && ./vendor/bin/pint --test` | nothing, `vendor/` is enough |
+| Backend suite | `cd backend && php artisan test` | a PostgreSQL, or the SQLite override below |
+| Frontend types | `cd frontend && npx tsc --noEmit` | `npm ci` |
+| Frontend lint | `cd frontend && npm run lint` | `npm ci` |
+| Frontend build | `cd frontend && npm run build` | `npm ci` |
+| Browser smoke (Playwright) | `cd frontend && npm run test:e2e` | `npx playwright install chromium` |
+
+`phpunit.xml` points at PostgreSQL (`workless_test` / `workless` /
+`workless_secret`). CI starts that database as a service; locally the fastest
+equivalent is to let the compose stack provide it:
+
+```bash
+docker compose up -d postgres
+cd backend && php artisan test
+```
+
+Or skip the database entirely — this override wins over `phpunit.xml` and is the
+path a fresh clone was verified with:
+
+```bash
+cd backend && DB_CONNECTION=sqlite DB_DATABASE=:memory: php artisan test
+```
+
+With Docker, `make test` runs the suite and the frontend checks; `make fmt`
+applies Pint and `make fmt-check` only reports.
 
 Run them before pushing; a red CI costs a round trip.
 
 ## Style
 
-- PHP: Laravel conventions, no facades in models, no business logic in
-  controllers beyond validation and shaping the response.
+- PHP: Laravel conventions, enforced by **Pint** (`backend/pint.json`, Laravel
+  preset). Run `make fmt` or `cd backend && ./vendor/bin/pint` — the backend job
+  fails on `pint --test`. No facades in models, no business logic in controllers
+  beyond validation and shaping the response.
 - TypeScript: no `any` (CI is clean of it), components stay small, API calls go
   through `src/lib/api.ts`.
 - Commits: `type(scope): imperative summary`, one topic per commit, body explains
@@ -47,11 +69,27 @@ Run them before pushing; a red CI costs a round trip.
 - Migrations: portable between PostgreSQL and SQLite — no `USING` clauses, no
   driver-specific casts outside `DB::connection()->getDriverName()` branches.
 
+## Try the app before you change it
+
+```bash
+docker compose up -d
+docker compose exec backend php artisan workless:demo
+# http://localhost:3000 — demo@workless.test / demo-workless
+```
+
+The demo workspace has three workflows and a week of runs, including a failure
+and an approval waiting for a decision, so every page has something in it.
+
 ## Pull requests
 
 - One concern per PR. If you touch the engine and the UI, split it.
 - Describe the failure mode you fixed, not the files you touched.
 - Link the issue, and paste the test output that proves it.
+- Add a line to `CHANGELOG.md` under `## [Unreleased]`, in the right section
+  (`Fixed`, `Added`, `Changed`). Release notes are written from that file, so a
+  fix that is not in it does not reach the release.
+- `main` is protected: your PR cannot merge until the four CI jobs are green, and
+  the branch cannot be force-pushed.
 
 ## Reporting a security issue
 

@@ -33,7 +33,7 @@ class FileUploadRunner implements StepRunnerInterface
             $filename = trim((string) ($config['filename'] ?? ''));
 
             if ($filename === '') {
-                $filename = 'upload-' . now()->format('Ymd-His') . '-' . bin2hex(random_bytes(4)) . '.txt';
+                $filename = 'upload-'.now()->format('Ymd-His').'-'.bin2hex(random_bytes(4)).'.txt';
             }
 
             $path .= $this->interpolate($filename, $input);
@@ -77,7 +77,7 @@ class FileUploadRunner implements StepRunnerInterface
                 'error' => $e->getMessage(),
             ]);
 
-            return ['success' => false, 'error' => 'Could not write the file: ' . $e->getMessage()];
+            return ['success' => false, 'error' => 'Could not write the file: '.$e->getMessage()];
         }
 
         if (! $written) {

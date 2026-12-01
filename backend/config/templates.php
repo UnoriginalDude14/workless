@@ -51,7 +51,7 @@ return [
                 'key' => 'notify', 'type' => 'discord_message', 'label' => 'Prévenir Discord',
                 'config' => [
                     'webhook_url' => '',
-                    'content' => "Ticket classé : {{response}}",
+                    'content' => 'Ticket classé : {{response}}',
                 ], 'x' => 560, 'y' => 120,
             ],
         ],
@@ -158,7 +158,7 @@ return [
                 'config' => [
                     'to' => '',
                     'subject' => 'Résumé automatique',
-                    'body' => "{{response}}",
+                    'body' => '{{response}}',
                 ], 'x' => 560, 'y' => 140,
             ],
         ],
@@ -199,7 +199,7 @@ return [
                 'config' => [
                     'to' => '',
                     'subject' => 'Digest quotidien',
-                    'body' => "{{response}}",
+                    'body' => '{{response}}',
                 ], 'x' => 840, 'y' => 160,
             ],
         ],
@@ -308,4 +308,3 @@ return [
         ],
     ],
 ];
-

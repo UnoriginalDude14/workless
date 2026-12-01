@@ -56,7 +56,7 @@ class DispatcherRetryTest extends TestCase
             'wait_between_tries' => 0,
         ]);
 
-        (new DispatcherJob($execution))->handle(new StepRunnerService());
+        (new DispatcherJob($execution))->handle(new StepRunnerService);
 
         $this->assertSame('completed', $execution->fresh()->status);
 
@@ -82,7 +82,7 @@ class DispatcherRetryTest extends TestCase
             'wait_between_tries' => 0,
         ]);
 
-        (new DispatcherJob($execution))->handle(new StepRunnerService());
+        (new DispatcherJob($execution))->handle(new StepRunnerService);
 
         $this->assertSame('failed', $execution->fresh()->status);
 
@@ -105,7 +105,7 @@ class DispatcherRetryTest extends TestCase
 
         [$execution, $step] = $this->executionWithAiStep(['max_tries' => 3]);
 
-        (new DispatcherJob($execution))->handle(new StepRunnerService());
+        (new DispatcherJob($execution))->handle(new StepRunnerService);
 
         $this->assertSame('failed', $execution->fresh()->status);
         $this->assertSame(1, ExecutionStepResult::where('step_id', $step->id)->firstOrFail()->attempt_number);
@@ -128,7 +128,7 @@ class DispatcherRetryTest extends TestCase
             'wait_between_tries' => 0,
         ]);
 
-        (new DispatcherJob($execution))->handle(new StepRunnerService());
+        (new DispatcherJob($execution))->handle(new StepRunnerService);
 
         $this->assertSame(5, ExecutionStepResult::where('step_id', $step->id)->firstOrFail()->attempt_number);
         Http::assertSentCount(5);

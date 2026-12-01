@@ -38,7 +38,7 @@ class MessagingRunnerTest extends TestCase
             ]),
         ]);
 
-        $result = (new DiscordRunner())->run(
+        $result = (new DiscordRunner)->run(
             ['status' => 'done', 'env' => 'prod'],
             $this->discordConfig(['username' => 'Workless'])
         );
@@ -58,11 +58,11 @@ class MessagingRunnerTest extends TestCase
     {
         Http::fake();
 
-        $missing = (new DiscordRunner())->run([], ['content' => 'hi']);
+        $missing = (new DiscordRunner)->run([], ['content' => 'hi']);
         $this->assertFalse($missing['success']);
         $this->assertStringContainsString('webhook_url is required', $missing['error']);
 
-        $foreign = (new DiscordRunner())->run([], [
+        $foreign = (new DiscordRunner)->run([], [
             'webhook_url' => 'https://evil.example.com/api/webhooks/1/x',
             'content' => 'hi',
         ]);
@@ -76,7 +76,7 @@ class MessagingRunnerTest extends TestCase
     {
         Http::fake(['discord.com/*' => Http::response(['id' => '1'])]);
 
-        (new DiscordRunner())->run([], $this->discordConfig(['content' => str_repeat('a', 2500)]));
+        (new DiscordRunner)->run([], $this->discordConfig(['content' => str_repeat('a', 2500)]));
 
         Http::assertSent(fn (Request $request) => mb_strlen($request->data()['content']) === 2000);
     }
@@ -85,7 +85,7 @@ class MessagingRunnerTest extends TestCase
     {
         Http::fake(['discord.com/*' => Http::response(['message' => 'Unknown Webhook'], 404)]);
 
-        $result = (new DiscordRunner())->run([], $this->discordConfig());
+        $result = (new DiscordRunner)->run([], $this->discordConfig());
 
         $this->assertFalse($result['success']);
         $this->assertSame(404, $result['status']);
@@ -98,7 +98,7 @@ class MessagingRunnerTest extends TestCase
             'hooks.slack.com/services/*' => Http::response('ok'),
         ]);
 
-        $result = (new SlackRunner())->run(
+        $result = (new SlackRunner)->run(
             ['name' => 'Ada'],
             [
                 'webhook_url' => 'https://hooks.slack.com/services/T000/B000/XXXX',
@@ -121,13 +121,13 @@ class MessagingRunnerTest extends TestCase
     {
         Http::fake(['hooks.slack.com/*' => Http::response('invalid_payload', 400)]);
 
-        $foreign = (new SlackRunner())->run([], [
+        $foreign = (new SlackRunner)->run([], [
             'webhook_url' => 'https://example.com/services/x',
             'text' => 'hi',
         ]);
         $this->assertFalse($foreign['success']);
 
-        $error = (new SlackRunner())->run([], [
+        $error = (new SlackRunner)->run([], [
             'webhook_url' => 'https://hooks.slack.com/services/T/B/X',
             'text' => 'hi',
         ]);
@@ -145,7 +145,7 @@ class MessagingRunnerTest extends TestCase
             ]),
         ]);
 
-        $result = (new TelegramRunner())->run(
+        $result = (new TelegramRunner)->run(
             ['build' => 42],
             [
                 'bot_token' => '123:abc',
@@ -171,7 +171,7 @@ class MessagingRunnerTest extends TestCase
     {
         Http::fake(['api.telegram.org/*' => Http::response(['ok' => true, 'result' => ['message_id' => 1]])]);
 
-        $result = (new TelegramRunner())->run(
+        $result = (new TelegramRunner)->run(
             ['chat' => ['id' => 555]],
             ['bot_token' => '123:abc', 'chat_id' => '{{chat.id}}', 'text' => 'hi']
         );
@@ -184,7 +184,7 @@ class MessagingRunnerTest extends TestCase
     {
         Http::fake();
 
-        $result = (new TelegramRunner())->run([], ['chat_id' => '1', 'text' => 'hi']);
+        $result = (new TelegramRunner)->run([], ['chat_id' => '1', 'text' => 'hi']);
 
         $this->assertFalse($result['success']);
         $this->assertStringContainsString('TELEGRAM_BOT_TOKEN', $result['error']);
@@ -196,7 +196,7 @@ class MessagingRunnerTest extends TestCase
         config(['services.telegram.token' => '999:env']);
         Http::fake(['api.telegram.org/*' => Http::response(['ok' => true, 'result' => ['message_id' => 2]])]);
 
-        $result = (new TelegramRunner())->run([], ['chat_id' => '1', 'text' => 'hi']);
+        $result = (new TelegramRunner)->run([], ['chat_id' => '1', 'text' => 'hi']);
 
         $this->assertTrue($result['success']);
         Http::assertSent(fn (Request $request) => str_contains($request->url(), 'bot999:env'));
@@ -211,7 +211,7 @@ class MessagingRunnerTest extends TestCase
             ], 400),
         ]);
 
-        $result = (new TelegramRunner())->run([], [
+        $result = (new TelegramRunner)->run([], [
             'bot_token' => '123:abc',
             'chat_id' => '404',
             'text' => 'hi',
@@ -226,7 +226,7 @@ class MessagingRunnerTest extends TestCase
     {
         Http::fake();
 
-        $result = (new TelegramRunner())->run([], [
+        $result = (new TelegramRunner)->run([], [
             'bot_token' => '123:abc',
             'chat_id' => '1',
             'text' => 'hi',
@@ -244,12 +244,12 @@ class MessagingRunnerTest extends TestCase
             throw new ConnectionException('Connection timed out');
         });
 
-        $discord = (new DiscordRunner())->run([], $this->discordConfig());
-        $slack = (new SlackRunner())->run([], [
+        $discord = (new DiscordRunner)->run([], $this->discordConfig());
+        $slack = (new SlackRunner)->run([], [
             'webhook_url' => 'https://hooks.slack.com/services/T/B/X',
             'text' => 'hi',
         ]);
-        $telegram = (new TelegramRunner())->run([], [
+        $telegram = (new TelegramRunner)->run([], [
             'bot_token' => '123:abc',
             'chat_id' => '1',
             'text' => 'hi',
@@ -264,7 +264,7 @@ class MessagingRunnerTest extends TestCase
     {
         Http::fake(['hooks.slack.com/*' => Http::response('ok')]);
 
-        $service = new StepRunnerService();
+        $service = new StepRunnerService;
 
         $result = $service->run('slack_message', [], [
             'webhook_url' => 'https://hooks.slack.com/services/T/B/X',
