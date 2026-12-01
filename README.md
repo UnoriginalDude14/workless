@@ -1,5 +1,7 @@
 # Workless
 
+<img src="docs/cover.png" alt="Workless — a self-hosted workflow engine you can audit" width="100%">
+
 [![CI](https://github.com/iruzen-dono/workless/actions/workflows/ci.yml/badge.svg)](https://github.com/iruzen-dono/workless/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/iruzen-dono/workless?label=release)](https://github.com/iruzen-dono/workless/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
