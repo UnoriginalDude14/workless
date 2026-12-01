@@ -245,4 +245,20 @@ class WorkflowTest extends TestCase
                 'data',
             ]);
     }
+
+    public function test_per_page_is_clamped_and_defaults_to_20(): void
+    {
+        Workflow::factory()->count(150)->create([
+            'workspace_id' => $this->workspace->id,
+        ]);
+
+        $this->withHeaders($this->authHeaders)->getJson('/api/workflows?per_page=5000')
+            ->assertOk()->assertJsonPath('per_page', 100)->assertJsonCount(100, 'data');
+
+        $this->withHeaders($this->authHeaders)->getJson('/api/workflows?per_page=0')
+            ->assertOk()->assertJsonPath('per_page', 20)->assertJsonCount(20, 'data');
+
+        $this->withHeaders($this->authHeaders)->getJson('/api/workflows?per_page=-1')
+            ->assertOk()->assertJsonPath('per_page', 20)->assertJsonCount(20, 'data');
+    }
 }
