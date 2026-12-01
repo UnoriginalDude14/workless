@@ -227,7 +227,9 @@ export default function ExecutionsPage() {
         )}
       </Card>
 
-      {data && (
+      {/* A pager with two dead buttons above an empty table is noise: #11 asked
+          for no pager at zero results, so the count line carries the state. */}
+      {data && data.total > 0 && (
         <div className="flex items-center justify-end gap-3 text-sm text-zinc-500">
           <span>
             Page {data.current_page} / {data.last_page}

@@ -6,7 +6,19 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 
 ## [Unreleased]
 
-Nothing yet. Add your entry under `Added`, `Changed` or `Fixed`.
+### Fixed
+- The executions list paginated in the API but not in the UI: it showed the real
+  total and rendered only the first page, so runs past the twentieth were
+  unreachable. Prev/next follow `current_page`/`last_page`, keep the active
+  filter, and reset to page 1 when the filter changes (#21).
+- `per_page` was accepted unbounded on five endpoints: `?per_page=1000000` asked
+  the database for every row. A shared `perPage()` helper clamps it to 1-100 and
+  falls back to the default on 0 or negative values (#23).
+
+### Changed
+- Pagination defaults to **20 rows on every endpoint**. Four of them used to
+  return 15; one page size is the simpler contract, and those defaults were
+  arbitrary (#23).
 
 ## [0.2.0] - 2026-12-01
 
