@@ -33,6 +33,10 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 - `code` steps never worked under Docker: the backend image shipped no `node`,
   so every sandbox run failed with `sh: node: not found`. The runtime image now
   bundles Node and CI smoke-tests the binary so it cannot regress (#26).
+- A schedule with an unparseable `cron_expression` or an unknown `timezone` was
+  accepted and listed as active, then failed silently on every tick. Both are
+  now validated at write time (422), and `schedule:check` records the error on
+  the schedule and exits non-zero instead of swallowing it (#27).
 
 ### Changed
 - Pagination defaults to **20 rows on every endpoint**. Four of them used to

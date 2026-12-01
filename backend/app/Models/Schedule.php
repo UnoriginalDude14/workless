@@ -15,6 +15,7 @@ class Schedule extends Model
         'timezone',
         'is_active',
         'last_run_at',
+        'last_error',
     ];
 
     protected function casts(): array
