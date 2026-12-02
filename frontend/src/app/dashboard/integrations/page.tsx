@@ -52,7 +52,7 @@ const integrationDefs = [
     ],
   },
   {
-    type: "email_smtp",
+    type: "smtp",
     label: "Email (SMTP)",
     description: "Serveur SMTP pour envoi d'emails",
     icon: Mail,

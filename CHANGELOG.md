@@ -44,6 +44,10 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
   grow the queue without bound. Every authenticated route is now throttled
   (120/min per user) and the four work-creating writes are capped at 60/min
   (#31).
+- The SMTP integration was saved by the UI under `email_smtp` but read by the
+  resolver under `smtp`, so a connected SMTP server was silently ignored. The
+  UI now uses `smtp`, existing `email_smtp` rows are migrated, and the
+  integrations list exposes `used_by_step_types` so an orphan type is visible (#28).
 - A schedule with an unparseable `cron_expression` or an unknown `timezone` was
   accepted and listed as active, then failed silently on every tick. Both are
   now validated at write time (422), and `schedule:check` records the error on
