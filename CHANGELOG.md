@@ -30,6 +30,11 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 - `.github/dependabot.yml` opens small weekly PRs for npm, Composer and GitHub
   Actions — minor and patch grouped, majors on their own — instead of one
   hand-audited dependency bump before a release, and CI runs on each one (#17).
+- `php artisan workless:demo` now seeds the rows the graphs implied: a daily
+  `Schedule` on "Rapport du matin", a `WebhookTrigger` on "Triage des demandes"
+  and a Slack `Integration`. The schedules, integrations and webhook panel were
+  empty on a fresh install although the seeded graphs opened on a trigger node;
+  `DemoSeedTest` asserts all three (#35).
 
 ### Fixed
 - The executions list paginated in the API but not in the UI: it showed the real
