@@ -44,12 +44,6 @@ final class IntegrationResolver
         'anthropic' => ['required' => ['api_key'], 'allowed' => ['api_key']],
     ];
 
-    /**
-     * Named credentials an HTTP step consumes by name (via the `integration`
-     * key), with no fixed shape.
-     */
-    private const FREE_FORM = ['github', 'http'];
-
     /** @var array<string, array<string, mixed>> */
     private array $cache = [];
 
@@ -131,14 +125,6 @@ final class IntegrationResolver
     public function schemaFor(string $type): ?array
     {
         return self::SCHEMAS[$type] ?? null;
-    }
-
-    /**
-     * @return list<string>
-     */
-    public function knownTypes(): array
-    {
-        return [...array_keys(self::SCHEMAS), ...self::FREE_FORM];
     }
 
     /**

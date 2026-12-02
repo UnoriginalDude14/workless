@@ -34,17 +34,10 @@ class IntegrationController extends Controller
         $workspace = $request->attributes->get('workspace');
         $resolver = app(IntegrationResolver::class);
 
-        // A typo in the type must not read as "connected": only the schema'd
-        // types and the documented free-form named credentials are accepted.
-        if (! in_array($type, $resolver->knownTypes(), true)) {
-            return response()->json([
-                'message' => 'Validation failed.',
-                'errors' => [
-                    'type' => ['Unknown integration type "'.$type.'". Accepted: '.implode(', ', $resolver->knownTypes()).'.'],
-                ],
-            ], 422);
-        }
-
+        // A known type is validated against its schema; any other name is a
+        // free-form named credential, the shape `http_request` resolves by
+        // name. Rejecting unknown names would contradict that contract, so an
+        // orphan is surfaced by `used_by_step_types: []` instead.
         $config = $request->input('config', []);
         $errors = $this->validateConfig($config, $type, $resolver->schemaFor($type));
 
@@ -92,14 +85,24 @@ class IntegrationController extends Controller
         $errors = [];
 
         foreach ($schema['required'] as $key) {
-            if (trim((string) ($config[$key] ?? '')) === '') {
+            $value = $config[$key] ?? null;
+
+            // A non-scalar (array, object) used to reach trim() and turn the
+            // 422 this method builds into a 500 "Array to string conversion".
+            if (! is_scalar($value) || trim((string) $value) === '') {
                 $errors['config.'.$key] = ['The '.$key.' field is required.'];
             }
         }
 
-        foreach (array_keys($config) as $key) {
+        foreach ($config as $key => $value) {
             if (! in_array($key, $schema['allowed'], true)) {
                 $errors['config.'.$key] = ['The '.$key.' field is not a valid field for '.$type.'.'];
+
+                continue;
+            }
+
+            if ($value !== null && ! is_scalar($value)) {
+                $errors['config.'.$key] = ['The '.$key.' field must be a scalar value.'];
             }
         }
 
