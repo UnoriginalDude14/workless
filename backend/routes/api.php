@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\TemplateController;
 use App\Http\Controllers\Api\WebhookController;
 use App\Http\Controllers\Api\WebhookTriggerController;
 use App\Http\Controllers\Api\WorkflowController;
+use App\Http\Controllers\Api\WorkflowVersionController;
 use App\Http\Controllers\MetricsController;
 use App\Http\Middleware\SetCurrentWorkspace;
 use Illuminate\Support\Facades\Route;
@@ -40,6 +41,11 @@ Route::middleware(['auth:sanctum', SetCurrentWorkspace::class, 'throttle:api'])-
     Route::post('/workflows/{workflow}/execute', [WorkflowController::class, 'execute'])->middleware('throttle:api-write');
     Route::post('/workflows/{workflow}/clone', [WorkflowController::class, 'clone']);
     Route::get('/workflows/{workflow}/export', [WorkflowController::class, 'export']);
+
+    // Version history: what the workflow was, and going back to it.
+    Route::get('/workflows/{workflow}/versions', [WorkflowVersionController::class, 'index']);
+    Route::get('/workflows/{workflow}/versions/{version}', [WorkflowVersionController::class, 'show']);
+    Route::post('/workflows/{workflow}/versions/{version}/restore', [WorkflowVersionController::class, 'restore'])->middleware('throttle:api-write');
     Route::post('/workflows/import', [WorkflowController::class, 'import'])->middleware('throttle:api-write');
 
     // Steps (nested under workflows)

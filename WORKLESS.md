@@ -391,17 +391,20 @@ en production — sans ça, aucune planification ne se déclenche.
 - [x] Multi-tenant (workspaces, teams, rôles `admin`/`member` + middleware `role`)
 - [~] Rate limiting (login 5/min, register 10/h, webhook 60/min) — le modèle `ApiKey` existe mais **aucune route ne l'expose**
 - [—] Webhook sortant / réponse synchrone — **retiré par conception** : le moteur est asynchrone, le contrat est `{"status":"accepted","execution_id":N}`
-- [ ] Code step (sandbox Docker) — aujourd'hui `node:vm` avec timeout
+- [~] Code step — `node:vm` **derrière `WORKLESS_CODE_STEP_ENABLED`** (opt-in, refus explicite au run) ; sandbox conteneur encore à faire
 - [ ] Librairie communautaire de workflows
 - [x] Documentation (README, CONTRIBUTING, `docs/api.md` vérifié, `docs/architecture.md`, WORKLESS.md, AGENTS.md)
 - [ ] Site vitrine / landing page
 - [x] Docker Compose production (mêmes services, images buildées en CI)
-- [ ] Monitoring (logs, métriques, alertes)
+- [~] Monitoring — `GET /api/metrics` (Prometheus, agrégats seuls) ; pas encore d'alertes
 - [x] Replay auditable (`POST /executions/{id}/replay` sur une copie de la définition épinglée + `GET /executions/{id}/audit`)
+- [x] Comparaison de deux exécutions (`GET /executions/{id}/compare` — première divergence, étape par étape)
 
-**État au 2026-12-01 :** 199 tests / 906 assertions, 53 routes `/api`, 18 types de steps,
-8 templates, CI à 4 jobs (backend, frontend, e2e, images Docker), 0 avis de sécurité
-npm **et** PHP.
+**État au 2026-12-02 (mesuré, pas estimé) :** 225 tests / 1 015 assertions
+(224 passés, 1 skip expliqué), **55 routes `/api`**, 18 types de steps, 8 templates,
+CI à 4 jobs (backend, frontend, e2e, images Docker), 0 avis de sécurité npm **et** PHP,
+4 specs Playwright. Les chiffres de cette ligne sont re-mesurés à chaque release —
+voir [[docs/RELEASING]] pour la procédure et les portes à franchir.
 
 ---
 

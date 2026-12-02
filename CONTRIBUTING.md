@@ -34,6 +34,7 @@ DB_CONNECTION=sqlite DB_DATABASE=:memory: php artisan test
 | Frontend lint | `cd frontend && npm run lint` | `npm ci` |
 | Frontend build | `cd frontend && npm run build` | `npm ci` |
 | Browser smoke (Playwright) | `cd frontend && npm run test:e2e` | `npx playwright install chromium` |
+| Accessibility (axe on login, schedules, integrations) | `cd frontend && npx playwright test e2e/a11y.spec.ts` | `npx playwright install chromium` |
 
 `phpunit.xml` points at PostgreSQL (`workless_test` / `workless` /
 `workless_secret`). CI starts that database as a service; locally the fastest
@@ -96,6 +97,13 @@ and an approval waiting for a decision, so every page has something in it.
   fix that is not in it does not reach the release.
 - `main` is protected: your PR cannot merge until the four CI jobs are green, and
   the branch cannot be force-pushed.
+
+## Releasing
+
+Maintainers follow [`docs/RELEASING.md`](./docs/RELEASING.md): a version is
+tagged only on a commit whose CI is green and whose gates (backend suite, Pint,
+`tsc`, lint, `next build`, the browser suite, the real Docker stack) were run and
+observed — not inferred from a previous run.
 
 ## Reporting a security issue
 
