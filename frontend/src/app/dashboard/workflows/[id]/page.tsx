@@ -830,12 +830,13 @@ export default function WorkflowBuilderPage() {
                 {workflowMeta.status}
               </span>
             )}
-            <label className="flex items-center gap-1 text-xs text-zinc-500">
+            <span className="flex items-center gap-1 text-xs text-zinc-500">
               max
               <input
                 type="number"
                 min={1}
                 max={100}
+                aria-label="Exécutions simultanées maximum (vide = illimité)"
                 title="Exécutions simultanées maximum (vide = illimité)"
                 value={workflowMeta?.max_concurrent ?? ""}
                 onChange={(e) => {
@@ -846,7 +847,7 @@ export default function WorkflowBuilderPage() {
                 className="w-14 rounded border border-zinc-700 bg-zinc-800 px-1 py-0.5 text-zinc-200"
               />
               /run
-            </label>
+            </span>
             {isDirty && (
               <span className="text-xs text-amber-500">• Modifications non sauvegardées</span>
             )}

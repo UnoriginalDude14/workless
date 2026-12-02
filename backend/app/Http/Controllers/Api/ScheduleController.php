@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Schedule;
 use App\Models\Workflow;
+use App\Rules\ValidCronExpression;
+use App\Rules\ValidTimezone;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 
@@ -31,8 +33,8 @@ class ScheduleController extends Controller
             'name' => 'nullable|string|max:255',
             'description' => 'nullable|string',
             'workflow_id' => 'required|exists:workflows,id',
-            'cron_expression' => 'required|string|max:255',
-            'timezone' => 'nullable|string|max:64',
+            'cron_expression' => ['required', 'string', 'max:255', new ValidCronExpression],
+            'timezone' => ['nullable', 'string', 'max:64', new ValidTimezone],
             'is_active' => 'boolean',
         ]);
 
@@ -86,8 +88,8 @@ class ScheduleController extends Controller
             'name' => 'nullable|string|max:255',
             'description' => 'nullable|string',
             'workflow_id' => 'sometimes|exists:workflows,id',
-            'cron_expression' => 'nullable|string|max:255',
-            'timezone' => 'nullable|string|max:64',
+            'cron_expression' => ['nullable', 'string', 'max:255', new ValidCronExpression],
+            'timezone' => ['nullable', 'string', 'max:64', new ValidTimezone],
             'is_active' => 'boolean',
         ]);
 

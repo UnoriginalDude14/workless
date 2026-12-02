@@ -52,7 +52,7 @@ const integrationDefs = [
     ],
   },
   {
-    type: "email_smtp",
+    type: "smtp",
     label: "Email (SMTP)",
     description: "Serveur SMTP pour envoi d'emails",
     icon: Mail,
@@ -197,10 +197,11 @@ export default function IntegrationsPage() {
             <div className="space-y-4">
               {connectModal.fields.map((field) => (
                 <div key={field.key}>
-                  <label className="block text-sm font-medium text-zinc-400 mb-1">
+                  <label className="block text-sm font-medium text-zinc-400 mb-1" htmlFor={`integration-${field.key}`}>
                     {field.label}
                   </label>
                   <Input
+                    id={`integration-${field.key}`}
                     type={field.type || "text"}
                     className="bg-zinc-800 border-zinc-700 text-zinc-100 placeholder:text-zinc-500"
                     placeholder={field.placeholder}

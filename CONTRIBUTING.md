@@ -34,6 +34,7 @@ DB_CONNECTION=sqlite DB_DATABASE=:memory: php artisan test
 | Frontend lint | `cd frontend && npm run lint` | `npm ci` |
 | Frontend build | `cd frontend && npm run build` | `npm ci` |
 | Browser smoke (Playwright) | `cd frontend && npm run test:e2e` | `npx playwright install chromium` |
+| Accessibility (axe on login, schedules, integrations) | `cd frontend && npx playwright test e2e/a11y.spec.ts` | `npx playwright install chromium` |
 
 `phpunit.xml` points at PostgreSQL (`workless_test` / `workless` /
 `workless_secret`). CI starts that database as a service; locally the fastest

@@ -103,6 +103,27 @@ Only one step result: the `schedule` node was used as an entry point and never
 executed. That is the documented behaviour, and it is asserted in
 `TemplateTest::test_a_schedule_trigger_does_not_execute_as_a_step`.
 
+### The audit pack
+
+```bash
+curl -s localhost:8123/api/executions/1/audit -H "Authorization: Bearer ***" -o pack.json
+```
+
+`GET /api/executions/{id}/audit` is the artefact you hand to someone who asks
+"show me what ran": the pinned definition, the execution row, every step result
+with its attempt count, and the logs. Nothing secret is included — integrations
+are never resolved. It is served as a download
+(`Content-Disposition: attachment`).
+
+The shape is published as [`audit.schema.json`](audit.schema.json) (JSON Schema
+draft-07), so a downstream tool validates the pack instead of reverse-engineering
+it. `AuditSchemaTest` generates a real pack and fails when the two drift; bumping
+the `schema` string without publishing a new file fails it too.
+
+`POST /api/executions/{id}/replay` runs the pinned definition again, not the
+current graph — edit the workflow and the replay still executes what the source
+run executed.
+
 ### Numbers
 
 ```bash
@@ -179,3 +200,4 @@ curl -s -X POST localhost:8000/api/integrations/slack/connect \
 - Errors are JSON on any `/api/*` path, whatever the `Accept` header.
 - Lists are paginated: `{"data":[…],"current_page":1,"last_page":1,"total":n}`.
 - A workflow read returns `rev`; send it back on writes you want to guard.
+- Authenticated routes are throttled (`120/min` per user); the four work-creating writes (`execute`, `retry`, `replay`, `import`) are capped at `60/min`. A `429` carries a `Retry-After` header.
