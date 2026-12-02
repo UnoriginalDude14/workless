@@ -27,6 +27,9 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
   depth, schedule activity and whether the code step is enabled. Aggregate only
   — no workspace names, no workflow names, no payloads. `WORKLESS_METRICS_ENABLED=false`
   disables it.
+- `.github/dependabot.yml` opens small weekly PRs for npm, Composer and GitHub
+  Actions — minor and patch grouped, majors on their own — instead of one
+  hand-audited dependency bump before a release, and CI runs on each one (#17).
 
 ### Fixed
 - The executions list paginated in the API but not in the UI: it showed the real
