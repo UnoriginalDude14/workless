@@ -39,6 +39,11 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 - `code` steps never worked under Docker: the backend image shipped no `node`,
   so every sandbox run failed with `sh: node: not found`. The runtime image now
   bundles Node and CI smoke-tests the binary so it cannot regress (#26).
+- The docs contradicted themselves: `docs/api.md` said 50 routes while the
+  README said 53 and the app serves 55, and the README quoted a test count that
+  no longer matched a fresh run. The route count is stated once (55) and checked
+  by `DocumentationTest`; the volatile test counts are gone rather than drifting
+  (#34).
 
 ### Changed
 - Pagination defaults to **20 rows on every endpoint**. Four of them used to

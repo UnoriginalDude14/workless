@@ -16,7 +16,7 @@ instead of replaying the whole workflow and re-sending the emails that already
 went out.
 
 Built as a real engine first: a DAG dispatcher with per-step retry, error
-branches, concurrency caps, signed webhooks and an HTTP API of 53 routes. The
+branches, concurrency caps, signed webhooks and an HTTP API of 55 routes. The
 visual builder and dashboard are a Next.js app on top of that API.
 
 ![Workless engine: client, Laravel API, queue, dispatcher, step runners, PostgreSQL](./docs/engine.svg)
@@ -35,13 +35,13 @@ Everything below is covered by the test suite, not by a mock-up.
 
 | Area | State | Evidence |
 |---|---|---|
-| Execution engine (DAG, retry, error port, approvals) | working | `php artisan test` — 192 tests, 874 assertions |
+| Execution engine (DAG, retry, error port, approvals) | working | `php artisan test` — the suite passes |
 | Steps | 17 registered types (16 runners + the `email_send` alias) plus 2 trigger types, never executed | `StepRunnerService::types()` |
 | Templates | 8 starter workflows, integrity-checked (no cycle, no orphan, known types) | `TemplateTest` |
 | Analytics | computed from real executions (success rate, median duration, per-day series) | `AnalyticsTest` |
 | Webhooks | HMAC signature + `Idempotency-Key`, replay-safe | `WebhookTest` |
 | Web client | login / register / logout wired to Sanctum, every request carries the token, 401 clears it and returns to the login page | `frontend/e2e` (Playwright) + hand checks |
-| Contributor path | a fresh clone reaches a green suite with the two commands in `CONTRIBUTING.md` | verified on a clean clone: `composer install`, then `DB_CONNECTION=sqlite DB_DATABASE=:memory: php artisan test` — 192 tests in 71 s |
+| Contributor path | a fresh clone reaches a green suite with the two commands in `CONTRIBUTING.md` | verified on a clean clone: `composer install`, then `DB_CONNECTION=sqlite DB_DATABASE=:memory: php artisan test` |
 
 ## Known limitations
 
@@ -185,7 +185,7 @@ sub-workflow inputs.
 
 ## API
 
-53 routes under `/api`, Sanctum-protected except `/auth/*` and `/webhook/{token}`.
+55 routes under `/api`, Sanctum-protected except `/auth/*` and `/webhook/{token}`.
 Full list: `cd backend && php artisan route:list --path=api`.
 
 ```

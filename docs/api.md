@@ -6,7 +6,7 @@ All routes are under `/api`. Everything except `POST /auth/register`,
 Full list, generated from the app itself:
 
 ```bash
-cd backend && php artisan route:list --path=api      # 50 routes
+cd backend && php artisan route:list --path=api      # 55 routes
 ```
 
 ## A real session
