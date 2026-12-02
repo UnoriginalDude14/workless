@@ -54,8 +54,14 @@ Stated up front so nobody discovers them at 2am:
   `GET /executions/{id}/stream` (server-sent events over the same PHP process —
   no Reverb, no second service) and closes the connection when the run ends.
   The global lists still refresh on navigation.
-- **The code step is a Node VM, not a container.** User JavaScript runs in
-  `node:vm` with a timeout, not in a Docker sandbox.
+- **The `code` step is off by default, and that is deliberate.** It runs user
+  JavaScript in a `node:vm` context — which Node's own documentation calls a
+  module-loading context, *not* a security boundary — inside a process that
+  shares the container's filesystem and network. On an instance with more than
+  one workspace, that means a workflow could read another workspace's encrypted
+  credentials. Enable it with `WORKLESS_CODE_STEP_ENABLED=true` only when you
+  trust every workflow author. A real sandbox (one container per execution) is
+  the intended next step.
 - **The `code` step needs a `node` binary.** The shipped backend image bundles
   Node, so the step works under `docker compose` and on a local checkout with
   Node 20+ on `PATH`; a custom image built without Node fails the step with
@@ -139,7 +145,8 @@ the browser logs in against the containerised frontend with no console error.
 | **Concurrency cap** | `max_concurrent` per workflow; excess runs are released back to the queue, never run in parallel |
 | **Signed webhooks** | `X-Workless-Signature: sha256=…` per trigger, secret encrypted at rest |
 | **Approvals** | A run pauses, waits for a human decision, then resumes or fails with the reason |
-| **Retention** | `workless:purge-executions` removes finished runs older than `WORKLESS_RETENTION_DAYS` |
+| **Retention** | `workless:purge-executions` removes finished runs older than `WORKLESS_RETENTION_DAYS`, scheduled daily at 03:15 |
+| **Metrics** | `GET /api/metrics` in Prometheus text format: counts per status, queue depth, whether the code step is enabled. Aggregate only — no names, no payloads |
 | **Live execution view** | `GET /executions/{id}/stream` pushes a `snapshot` frame on every status/step/log change and closes on a terminal status; the page shows an "en direct" badge while frames arrive |
 | **Roles** | `admin` can delete/archive, rotate webhook secrets, connect integrations and touch the queue; `member` reads and runs. Enforced by `role:admin` on those routes |
 | **Rate limits** | Login 5/min per email+IP, registration 10/h per IP, public webhooks 60/min per token+IP |

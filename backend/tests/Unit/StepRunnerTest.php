@@ -207,8 +207,22 @@ class StepRunnerTest extends TestCase
         $this->assertTrue($result['custom']);
     }
 
+    public function test_the_code_step_is_disabled_by_default(): void
+    {
+        // No config override: the shipped default must be "off", because the
+        // sandbox is a vm context, not a security boundary.
+        $runner = new CodeRunner;
+        $result = $runner->run([], ['code' => 'return 1 + 1;']);
+
+        $this->assertFalse($result['success']);
+        $this->assertStringContainsString('disabled', $result['error']);
+        $this->assertStringContainsString('WORKLESS_CODE_STEP_ENABLED', $result['error']);
+    }
+
     public function test_code_runner_requires_code(): void
     {
+        config(['workless.code_step.enabled' => true]);
+
         $runner = new CodeRunner;
         $result = $runner->run([], []);
 
@@ -218,6 +232,8 @@ class StepRunnerTest extends TestCase
 
     public function test_code_runner_executes_javascript(): void
     {
+        config(['workless.code_step.enabled' => true]);
+
         $node = config('workless.node_path', 'node');
         $version = trim((string) shell_exec(escapeshellarg($node).' -v 2>/dev/null'));
         if ($version === '') {

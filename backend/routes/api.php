@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\TemplateController;
 use App\Http\Controllers\Api\WebhookController;
 use App\Http\Controllers\Api\WebhookTriggerController;
 use App\Http\Controllers\Api\WorkflowController;
+use App\Http\Controllers\MetricsController;
 use App\Http\Middleware\SetCurrentWorkspace;
 use Illuminate\Support\Facades\Route;
 
@@ -20,6 +21,10 @@ use Illuminate\Support\Facades\Route;
 Route::post('/auth/register', [AuthController::class, 'register'])->middleware('throttle:register');
 Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:login');
 Route::post('/webhook/{token}', [WebhookController::class, 'receive'])->middleware('throttle:webhook');
+
+// Prometheus scrape target: aggregate counts only, no token needed (see the
+// controller). Disabled with WORKLESS_METRICS_ENABLED=false.
+Route::get('/metrics', MetricsController::class);
 
 // ========== Protected Routes ==========
 Route::middleware(['auth:sanctum', SetCurrentWorkspace::class])->group(function () {

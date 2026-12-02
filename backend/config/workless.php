@@ -35,4 +35,37 @@ return [
     |
     */
     'retention_days' => (int) env('WORKLESS_RETENTION_DAYS', 30),
+
+    /*
+    |--------------------------------------------------------------------------
+    | The `code` step
+    |--------------------------------------------------------------------------
+    |
+    | Off by default, and deliberately so: a code step runs arbitrary
+    | JavaScript in a Node process that shares the container's filesystem and
+    | network. `vm` is a module-loading context, not a security boundary
+    | (Node's own documentation says so), so on an instance with more than one
+    | workspace a workflow could read another workspace's encrypted credentials.
+    |
+    | Turn it on for a single-tenant install where you trust every workflow
+    | author, or run Workless in a container that has nothing else in it.
+    |
+    */
+    'code_step' => [
+        'enabled' => (bool) env('WORKLESS_CODE_STEP_ENABLED', false),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Metrics
+    |--------------------------------------------------------------------------
+    |
+    | `GET /api/metrics` returns Prometheus text: counts per status, queue depth,
+    | and whether the code step is enabled. Aggregate only — no names, no
+    | payloads. Set to false to make the endpoint answer 404.
+    |
+    */
+    'metrics' => [
+        'enabled' => (bool) env('WORKLESS_METRICS_ENABLED', true),
+    ],
 ];
