@@ -33,6 +33,11 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 - `code` steps never worked under Docker: the backend image shipped no `node`,
   so every sandbox run failed with `sh: node: not found`. The runtime image now
   bundles Node and CI smoke-tests the binary so it cannot regress (#26).
+- 50 of 53 API routes had no rate limit: only login, register and the public
+  webhook were throttled, so an authenticated client could loop `execute` and
+  grow the queue without bound. Every authenticated route is now throttled
+  (120/min per user) and the four work-creating writes are capped at 60/min
+  (#31).
 
 ### Changed
 - Pagination defaults to **20 rows on every endpoint**. Four of them used to

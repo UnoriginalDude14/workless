@@ -27,7 +27,7 @@ Route::post('/webhook/{token}', [WebhookController::class, 'receive'])->middlewa
 Route::get('/metrics', MetricsController::class);
 
 // ========== Protected Routes ==========
-Route::middleware(['auth:sanctum', SetCurrentWorkspace::class])->group(function () {
+Route::middleware(['auth:sanctum', SetCurrentWorkspace::class, 'throttle:api'])->group(function () {
 
     // Auth
     Route::get('/auth/me', [AuthController::class, 'me']);
@@ -37,10 +37,10 @@ Route::middleware(['auth:sanctum', SetCurrentWorkspace::class])->group(function 
     Route::apiResource('workflows', WorkflowController::class)->except(['destroy']);
     Route::delete('/workflows/{workflow}', [WorkflowController::class, 'destroy'])->middleware('role:admin');
     Route::post('/workflows/{workflow}/deploy', [WorkflowController::class, 'deploy'])->middleware('role:admin');
-    Route::post('/workflows/{workflow}/execute', [WorkflowController::class, 'execute']);
+    Route::post('/workflows/{workflow}/execute', [WorkflowController::class, 'execute'])->middleware('throttle:api-write');
     Route::post('/workflows/{workflow}/clone', [WorkflowController::class, 'clone']);
     Route::get('/workflows/{workflow}/export', [WorkflowController::class, 'export']);
-    Route::post('/workflows/import', [WorkflowController::class, 'import']);
+    Route::post('/workflows/import', [WorkflowController::class, 'import'])->middleware('throttle:api-write');
 
     // Steps (nested under workflows)
     Route::apiResource('workflows.steps', StepController::class);
@@ -64,8 +64,8 @@ Route::middleware(['auth:sanctum', SetCurrentWorkspace::class])->group(function 
     Route::get('/executions/{execution}/audit', [ExecutionController::class, 'audit']);
     Route::get('/executions/{execution}', [ExecutionController::class, 'show']);
     Route::post('/executions/{execution}/cancel', [ExecutionController::class, 'cancel']);
-    Route::post('/executions/{execution}/retry', [ExecutionController::class, 'retry']);
-    Route::post('/executions/{execution}/replay', [ExecutionController::class, 'replay']);
+    Route::post('/executions/{execution}/retry', [ExecutionController::class, 'retry'])->middleware('throttle:api-write');
+    Route::post('/executions/{execution}/replay', [ExecutionController::class, 'replay'])->middleware('throttle:api-write');
 
     // Integrations
     Route::get('/integrations', [IntegrationController::class, 'index']);
