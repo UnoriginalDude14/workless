@@ -98,6 +98,13 @@ and an approval waiting for a decision, so every page has something in it.
 - `main` is protected: your PR cannot merge until the four CI jobs are green, and
   the branch cannot be force-pushed.
 
+## Releasing
+
+Maintainers follow [`docs/RELEASING.md`](./docs/RELEASING.md): a version is
+tagged only on a commit whose CI is green and whose gates (backend suite, Pint,
+`tsc`, lint, `next build`, the browser suite, the real Docker stack) were run and
+observed — not inferred from a previous run.
+
 ## Reporting a security issue
 
 Do not open a public issue — see [`SECURITY.md`](./SECURITY.md).

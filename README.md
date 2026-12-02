@@ -140,6 +140,10 @@ services wait for it, so a fresh `docker compose up -d` is immediately usable â€
 no manual migration step and no empty dashboard. Both
 images are built on every push in CI.
 
+Releases follow [`docs/RELEASING.md`](docs/RELEASING.md) â€” a checklist whose every
+line has a command that decides, so a tag means "this commit is what the README
+describes", not "it seemed fine".
+
 Verified on 2026-11-30 from an empty volume: `migrate` exits 0, 26 tables in
 PostgreSQL, register returns 201, a workflow runs through the Redis queue, and
 the browser logs in against the containerised frontend with no console error.
