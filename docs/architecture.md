@@ -36,7 +36,7 @@ the same steps forever.
 
 1. Load the workflow graph (steps + connections) into memory.
 2. Compute in-degrees over `success` edges, ignoring trigger predecessors.
-3. Seed the queue with the steps of degree zero; if a `_resume_from_step_id`
+3. Seed the queue with the steps of degree zero; if a `resume_step_id`
    input is present, the queue is seeded with that single step instead and every
    other step is marked `executed`.
 4. Pop a step, check that all of its non-trigger `success` predecessors have

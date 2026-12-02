@@ -439,9 +439,7 @@ class ExecutionController extends Controller
         $input = $execution->input_data ?? [];
 
         if ($failed) {
-            $input = array_merge($failed->input_data ?? [], [
-                '_resume_from_step_id' => $failed->step_id,
-            ]);
+            $input = $failed->input_data ?? [];
         }
 
         $input['_retry_of'] = $execution->id;
@@ -449,6 +447,9 @@ class ExecutionController extends Controller
         $retry = Execution::create([
             'workflow_id' => $execution->workflow_id,
             'workflow_version_id' => $execution->workflow_version_id,
+            // The cursor is dispatcher state, not an input: it lives in its own
+            // column so the payload stays the payload.
+            'resume_step_id' => $failed?->step_id,
             'triggered_by' => 'manual',
             'status' => 'pending',
             'input_data' => $input,

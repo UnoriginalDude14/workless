@@ -7,14 +7,19 @@ use App\Models\Execution;
 use App\Models\ExecutionStepResult;
 use App\Models\Step;
 use App\Models\StepConnection;
+use App\Models\Team;
+use App\Models\TeamMember;
+use App\Models\User;
 use App\Models\Workflow;
 use App\Models\WorkflowVersion;
+use App\Models\Workspace;
 use App\Services\StepRunner\StepRunnerService;
 use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Queue\Worker;
 use Illuminate\Queue\WorkerOptions;
 use Illuminate\Support\Facades\Http;
+use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class DispatcherRetryTest extends TestCase
@@ -333,5 +338,156 @@ class DispatcherRetryTest extends TestCase
 
         $this->assertSame('completed', $execution->fresh()->status);
         $this->assertSame(5, $attempts);
+    }
+
+    public function test_a_sync_delayed_retry_completes_instead_of_hanging(): void
+    {
+        // The repo's .env default is QUEUE_CONNECTION=sync: SyncJob::release()
+        // is a no-op, so a delayed retry used to leave the run `running` for
+        // ever with no worker to pick it up.
+        Http::fakeSequence('api.openai.com/*')
+            ->push(['error' => ['message' => 'down']], 500)
+            ->push(['choices' => [['message' => ['content' => 'ok']]]], 200);
+
+        [$execution, $step] = $this->executionWithAiStep([
+            'retry_on_fail' => true,
+            'max_tries' => 2,
+            'wait_between_tries' => 100,
+        ]);
+
+        dispatch_sync(new DispatcherJob($execution));
+
+        $this->assertSame('completed', $execution->fresh()->status);
+        $this->assertSame(2, ExecutionStepResult::where('step_id', $step->id)->firstOrFail()->attempt_number);
+        Http::assertSentCount(2);
+    }
+
+    public function test_a_retry_of_a_finished_run_starts_from_the_first_step(): void
+    {
+        $user = User::factory()->create();
+        $workspace = Workspace::factory()->create();
+        $team = Team::factory()->create(['workspace_id' => $workspace->id]);
+        TeamMember::factory()->create(['team_id' => $team->id, 'user_id' => $user->id, 'role' => 'admin']);
+        Sanctum::actingAs($user);
+
+        $workflow = Workflow::factory()->create(['workspace_id' => $workspace->id, 'status' => 'active']);
+        $version = WorkflowVersion::factory()->create(['workflow_id' => $workflow->id]);
+
+        $first = Step::factory()->create([
+            'workflow_id' => $workflow->id,
+            'step_type' => 'delay',
+            'label' => 'First',
+            'config' => ['delay_seconds' => 0],
+        ]);
+        $second = Step::factory()->create([
+            'workflow_id' => $workflow->id,
+            'step_type' => 'delay',
+            'label' => 'Second',
+            'config' => ['delay_seconds' => 0],
+        ]);
+        $third = Step::factory()->create([
+            'workflow_id' => $workflow->id,
+            'step_type' => 'delay',
+            'label' => 'Third',
+            'config' => ['delay_seconds' => 0],
+        ]);
+
+        foreach ([[$first, $second], [$second, $third]] as [$from, $to]) {
+            StepConnection::create([
+                'workflow_id' => $workflow->id,
+                'source_step_id' => $from->id,
+                'target_step_id' => $to->id,
+                'type' => 'success',
+            ]);
+        }
+
+        $source = Execution::factory()->create([
+            'workflow_id' => $workflow->id,
+            'workflow_version_id' => $version->id,
+            'triggered_by' => 'manual',
+            'status' => 'completed',
+            'input_data' => ['hello' => 'world'],
+        ]);
+
+        $retryId = $this->postJson("/api/executions/{$source->id}/retry")
+            ->assertStatus(201)
+            ->json('data.id');
+
+        $retry = Execution::findOrFail($retryId);
+
+        // No failed step: the run starts from the beginning, and the resume
+        // cursor is not smuggled into the payload it carries.
+        $this->assertNull($retry->resume_step_id);
+        $this->assertSame('world', $retry->input_data['hello']);
+        $this->assertSame($source->id, $retry->input_data['_retry_of']);
+        $this->assertArrayNotHasKey('_resume_from_step_id', $retry->input_data);
+
+        (new DispatcherJob($retry))->handle(new StepRunnerService);
+
+        $this->assertSame('completed', $retry->fresh()->status);
+        $this->assertCount(3, ExecutionStepResult::where('execution_id', $retry->id)->get());
+        $this->assertSame(1, ExecutionStepResult::where('execution_id', $retry->id)
+            ->where('step_id', $first->id)->where('status', 'completed')->count());
+    }
+
+    public function test_the_job_budget_covers_every_steps_retries(): void
+    {
+        $workflow = Workflow::factory()->create(['status' => 'active']);
+
+        for ($i = 0; $i < 8; $i++) {
+            Step::factory()->create([
+                'workflow_id' => $workflow->id,
+                'step_type' => 'delay',
+                'label' => "Step {$i}",
+                'config' => ['delay_seconds' => 0, 'retry_on_fail' => true, 'max_tries' => 4],
+            ]);
+        }
+
+        $execution = Execution::factory()->create(['workflow_id' => $workflow->id]);
+
+        // 1 initial attempt + 8 steps x 3 releases + a 10-requeue margin: a
+        // fixed ceiling would kill this graph mid-workflow.
+        $this->assertSame(1 + (8 * 3) + 10, (new DispatcherJob($execution))->tries);
+    }
+
+    public function test_a_requeued_retry_does_not_inflate_the_pass_counter(): void
+    {
+        Http::fake(['api.openai.com/*' => Http::response(['error' => ['message' => 'down']], 500)]);
+
+        [$execution, $step] = $this->executionWithAiStep([
+            'retry_on_fail' => true,
+            'max_tries' => 2,
+            'wait_between_tries' => 2000,
+        ]);
+
+        // First run: attempt 1 fails and yields for the backoff window.
+        (new DispatcherJob($execution))->handle(new StepRunnerService);
+
+        $result = ExecutionStepResult::where('execution_id', $execution->id)
+            ->where('step_id', $step->id)->firstOrFail();
+        $this->assertSame(1, $result->pass);
+        $this->assertSame(1, $result->attempt_number);
+
+        // Second run: same pass, next attempt — a retry is not a new DAG pass.
+        (new DispatcherJob($execution))->handle(new StepRunnerService);
+
+        $result->refresh();
+        $this->assertSame(1, $result->pass);
+        $this->assertSame(2, $result->attempt_number);
+    }
+
+    public function test_failed_marks_a_running_execution_failed(): void
+    {
+        [$execution] = $this->executionWithAiStep([]);
+
+        $execution->update(['status' => 'running']);
+
+        (new DispatcherJob($execution))->failed(new \RuntimeException('worker killed'));
+
+        $failed = $execution->fresh();
+
+        $this->assertSame('failed', $failed->status);
+        $this->assertStringContainsString('worker killed', (string) $failed->error_message);
+        $this->assertNotNull($failed->completed_at);
     }
 }
