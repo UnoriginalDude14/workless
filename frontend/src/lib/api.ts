@@ -9,6 +9,8 @@ import type {
   AnalyticsSummary,
   CurrentUser,
   ExecutionComparison,
+  WorkflowVersionRow,
+  WorkflowVersionDetail,
 } from '@/types';
 import { authHeader, clearToken } from './auth';
 
@@ -87,6 +89,19 @@ export const workflowsApi = {
 
   get: (id: number) =>
     request<{ data: Workflow }>(`/workflows/${id}`),
+
+  // Version history: what the workflow was, and going back to it.
+  versions: (id: number) =>
+    request<{ data: WorkflowVersionRow[] }>(`/workflows/${id}/versions`),
+
+  version: (id: number, versionId: number) =>
+    request<{ data: WorkflowVersionDetail }>(`/workflows/${id}/versions/${versionId}`),
+
+  restoreVersion: (id: number, versionId: number) =>
+    request<{
+      message: string;
+      data: { restored_from: number; version: number; version_id: number; steps: number; connections: number };
+    }>(`/workflows/${id}/versions/${versionId}/restore`, { method: 'POST' }),
 
   create: (data: Partial<Workflow>) =>
     request<{ data: Workflow }>('/workflows', {

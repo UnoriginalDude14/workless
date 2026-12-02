@@ -374,10 +374,11 @@ export default function WorkflowsPage() {
             </h2>
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-zinc-400 mb-1">
+                <label className="block text-sm font-medium text-zinc-400 mb-1" htmlFor="workflow-name">
                   Nom
                 </label>
                 <Input
+                  id="workflow-name"
                   className="bg-zinc-800 border-zinc-700 text-zinc-100"
                   placeholder="Mon workflow"
                   value={newName}
@@ -386,10 +387,11 @@ export default function WorkflowsPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-zinc-400 mb-1">
+                <label className="block text-sm font-medium text-zinc-400 mb-1" htmlFor="workflow-description">
                   Description (optionnelle)
                 </label>
                 <textarea
+                  id="workflow-description"
                   className="w-full rounded-md border border-zinc-700 bg-zinc-800 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:ring-1 focus:ring-violet-500 min-h-[60px] resize-y"
                   placeholder="Description..."
                   value={newDescription}

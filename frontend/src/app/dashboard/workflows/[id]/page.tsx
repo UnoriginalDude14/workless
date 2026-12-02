@@ -19,6 +19,7 @@ import {
   Play,
   Save,
   ArrowLeft,
+  History,
   Zap,
   GitBranch,
   Clock,
@@ -830,12 +831,13 @@ export default function WorkflowBuilderPage() {
                 {workflowMeta.status}
               </span>
             )}
-            <label className="flex items-center gap-1 text-xs text-zinc-500">
+            <span className="flex items-center gap-1 text-xs text-zinc-500">
               max
               <input
                 type="number"
                 min={1}
                 max={100}
+                aria-label="Exécutions simultanées maximum (vide = illimité)"
                 title="Exécutions simultanées maximum (vide = illimité)"
                 value={workflowMeta?.max_concurrent ?? ""}
                 onChange={(e) => {
@@ -846,10 +848,17 @@ export default function WorkflowBuilderPage() {
                 className="w-14 rounded border border-zinc-700 bg-zinc-800 px-1 py-0.5 text-zinc-200"
               />
               /run
-            </label>
+            </span>
             {isDirty && (
               <span className="text-xs text-amber-500">• Modifications non sauvegardées</span>
             )}
+            <Link
+              href={`/dashboard/workflows/${workflowId}/history`}
+              className="inline-flex items-center gap-1 rounded border border-zinc-700 px-2 py-0.5 text-xs text-zinc-400 transition-colors hover:bg-zinc-800 hover:text-zinc-200"
+              title="Historique des versions — restauration sans perte de l'historique"
+            >
+              <History className="h-3.5 w-3.5" /> Historique
+            </Link>
           </div>
         </div>
         <div className="flex items-center gap-1.5">

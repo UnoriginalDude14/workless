@@ -6,6 +6,19 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 
 ## [Unreleased]
 
+### Added
+- **Version history, and going back to it.** `GET /workflows/{id}/versions` lists
+  the pinned definitions newest first with what each one contains, how many
+  executions cite it, and which one is the live graph; `GET .../versions/{id}`
+  returns the snapshot; `POST .../versions/{id}/restore` rebuilds the live graph
+  from a past definition. Restoring never rewrites history: it pins the old
+  definition again as a **new** version, so "v7 is v3 again" stays visible. It is
+  refused with **409** while an execution is running, because a run walks the
+  live steps and swapping them mid-flight would leave it half-old with no record
+  of which. The workflow page now has a "Historique" action.
+
+## [0.3.0] - 2026-12-02
+
 ### Changed
 - **The `code` step is now opt-in.** It runs user JavaScript in a `node:vm`
   context, which Node's own docs describe as a module-loading context and not a
@@ -27,6 +40,18 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
   depth, schedule activity and whether the code step is enabled. Aggregate only
   — no workspace names, no workflow names, no payloads. `WORKLESS_METRICS_ENABLED=false`
   disables it.
+- `.github/dependabot.yml` opens small weekly PRs for npm, Composer and GitHub
+  Actions — minor and patch grouped, majors on their own — instead of one
+  hand-audited dependency bump before a release, and CI runs on each one (#17).
+- `php artisan workless:demo` now seeds the rows the graphs implied: a daily
+  `Schedule` on "Rapport du matin", a `WebhookTrigger` on "Triage des demandes"
+  and a Slack `Integration`. The schedules, integrations and webhook panel were
+  empty on a fresh install although the seeded graphs opened on a trigger node;
+  `DemoSeedTest` asserts all three (#35).
+- `docs/audit.schema.json` publishes the `workless.execution.audit/v1` pack as a
+  JSON Schema, and `AuditSchemaTest` validates a real pack against it. A tool can
+  now parse the audit export without reverse-engineering it, and bumping the
+  `schema` string without publishing a new file fails the suite (#16).
 
 ### Fixed
 - The executions list paginated in the API but not in the UI: it showed the real
@@ -57,6 +82,17 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
   earlier steps had already run. `step_type` is now validated against the
   runner registry (plus the two trigger types) at create, update and import,
   and an import with an unknown type is rejected atomically (#12).
+- The page was declared `lang="en"` while the whole interface is in French, so
+  a screen reader read every label with English phonetics; it is `fr` now. The
+  schedule, workflow and integration dialogs also had `<label>` elements with
+  no matching `id`, leaving eight inputs without an accessible name. Each label
+  is now bound to its control, and an axe Playwright test on `/login`,
+  `/dashboard/schedules` and `/dashboard/integrations` guards both (#33).
+- The docs contradicted themselves: `docs/api.md` said 50 routes while the
+  README said 53 and the app serves 55, and the README quoted a test count that
+  no longer matched a fresh run. The route count is stated once (55) and checked
+  by `DocumentationTest`; the volatile test counts are gone rather than drifting
+  (#34).
 - Connecting an integration validated nothing: any non-empty JSON object was
   accepted, encrypted and listed as connected, then failed at run time. The
   `connect` endpoint now validates the per-type schema for the types it knows

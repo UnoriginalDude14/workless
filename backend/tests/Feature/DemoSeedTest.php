@@ -4,7 +4,10 @@ namespace Tests\Feature;
 
 use App\Models\ApprovalRequest;
 use App\Models\Execution;
+use App\Models\Integration;
+use App\Models\Schedule;
 use App\Models\User;
+use App\Models\WebhookTrigger;
 use App\Models\Workflow;
 use App\Models\Workspace;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -41,6 +44,20 @@ class DemoSeedTest extends TestCase
 
         // And a decision waiting on the approvals page.
         $this->assertSame(1, ApprovalRequest::where('status', 'pending')->count());
+
+        // The three pages that stayed empty although the seeded graphs had the
+        // matching trigger nodes: schedules, integrations, the webhook panel.
+        $this->assertSame(1, Schedule::count());
+        $this->assertSame(1, WebhookTrigger::count());
+        $this->assertSame(1, Integration::count());
+
+        $schedule = Schedule::firstOrFail();
+        $this->assertTrue($schedule->is_active);
+        $this->assertSame('0 7 * * *', $schedule->cron_expression);
+        $this->assertSame('Rapport du matin', $schedule->workflow->name);
+
+        $this->assertSame('demo-triage', WebhookTrigger::firstOrFail()->token);
+        $this->assertTrue(Integration::firstOrFail()->hasConfig());
 
         // Every run cites the definition it used, otherwise the "Rejeu à
         // l'identique" button answers 422 on a demo the visitor is looking at.
@@ -79,5 +96,10 @@ class DemoSeedTest extends TestCase
         $this->assertSame(1, Workspace::count());
         $this->assertSame(3, Workflow::count());
         $this->assertSame(23, Execution::count());
+
+        // The rebuild must not leave the trigger rows behind or duplicate them.
+        $this->assertSame(1, Schedule::count());
+        $this->assertSame(1, WebhookTrigger::count());
+        $this->assertSame(1, Integration::count());
     }
 }
