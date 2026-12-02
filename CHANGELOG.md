@@ -57,6 +57,10 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
   earlier steps had already run. `step_type` is now validated against the
   runner registry (plus the two trigger types) at create, update and import,
   and an import with an unknown type is rejected atomically (#12).
+- Per-step retry backoff used `usleep()` inside the queue worker, pinning one
+  worker for up to 65 s per failing step. The backoff now releases the job to
+  the queue with the attempt counter persisted, so the worker stays free
+  between attempts (#30).
 
 ### Changed
 - Pagination defaults to **20 rows on every endpoint**. Four of them used to

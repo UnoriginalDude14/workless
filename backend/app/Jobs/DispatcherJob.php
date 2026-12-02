@@ -396,6 +396,11 @@ class DispatcherJob implements ShouldQueue
             }
 
             $this->completeExecution($hasErrors ? 'completed_with_errors' : 'completed');
+        } catch (RetryLater $e) {
+            // A delayed retry yielded: release the job for the backoff window
+            // and leave the execution running. The next run resumes at the
+            // failed step via _resume_from_step_id, counter already persisted.
+            $this->release((int) ceil($e->delayMs / 1000));
         } catch (\Exception $e) {
             $this->log('error', 'Execution failed: '.$e->getMessage());
             $this->completeExecution('failed', $e->getMessage());
@@ -423,7 +428,8 @@ class DispatcherJob implements ShouldQueue
         ])->save();
 
         [$retryEnabled, $maxTries, $waitMs, $exponential] = $this->retryPolicy($step);
-        $attempt = 0;
+        // Resume the attempt counter after a delayed retry was requeued.
+        $attempt = (int) ($stepResult->attempt_number ?? 0);
         $output = ['success' => false, 'error' => 'Step did not run.'];
 
         while (true) {
@@ -450,15 +456,36 @@ class DispatcherJob implements ShouldQueue
                 ? min(30000, $waitMs * (2 ** ($attempt - 1)))
                 : $waitMs;
 
+            if ($delay > 0) {
+                // Yield instead of sleeping: persist the counter and the resume
+                // marker, release the job for the backoff window, and stop this
+                // run. The next run resumes this step with the counter intact.
+                $stepResult->update([
+                    'status' => 'running',
+                    'attempt_number' => $attempt,
+                    'output_data' => $output,
+                ]);
+
+                $this->execution->update([
+                    'input_data' => array_merge($this->execution->input_data ?? [], [
+                        '_resume_from_step_id' => $step->id,
+                    ]),
+                ]);
+
+                $this->log(
+                    'warn',
+                    "Step {$step->label} failed (attempt {$attempt}/{$maxTries}); requeueing in {$delay} ms.",
+                    ['step_id' => $step->id, 'output' => $output]
+                );
+
+                throw new RetryLater($delay);
+            }
+
             $this->log(
                 'warn',
-                "Step {$step->label} failed (attempt {$attempt}/{$maxTries}); retrying in {$delay} ms.",
+                "Step {$step->label} failed (attempt {$attempt}/{$maxTries}); retrying immediately.",
                 ['step_id' => $step->id, 'output' => $output]
             );
-
-            if ($delay > 0) {
-                usleep($delay * 1000);
-            }
         }
 
         $status = ($output['success'] ?? false) ? 'completed' : 'failed';

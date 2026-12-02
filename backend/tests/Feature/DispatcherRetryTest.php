@@ -153,4 +153,69 @@ class DispatcherRetryTest extends TestCase
         $this->assertSame(5000, $wait);
         $this->assertTrue($exponential);
     }
+
+    public function test_a_delayed_retry_releases_the_job_instead_of_sleeping(): void
+    {
+        Http::fake(['api.openai.com/*' => Http::response(['error' => ['message' => 'down']], 500)]);
+
+        [$execution, $step] = $this->executionWithAiStep([
+            'retry_on_fail' => true,
+            'max_tries' => 2,
+            'wait_between_tries' => 2000,
+        ]);
+
+        $job = new DispatcherJob($execution);
+        $job->withFakeQueueInteractions();
+
+        $started = microtime(true);
+        $job->handle(new StepRunnerService);
+        $elapsed = microtime(true) - $started;
+
+        // Released (not slept): handle() returns immediately instead of pinning
+        // the worker for the backoff window.
+        $job->assertReleased(2);
+        $this->assertLessThan(2.0, $elapsed, 'A delayed retry must not sleep in the worker.');
+
+        $this->assertSame('running', $execution->fresh()->status);
+
+        $result = ExecutionStepResult::where('execution_id', $execution->id)
+            ->where('step_id', $step->id)->firstOrFail();
+        $this->assertSame(1, $result->attempt_number);
+
+        Http::assertSentCount(1);
+    }
+
+    public function test_requeued_retries_resume_the_counter_and_fail_at_max_tries(): void
+    {
+        Http::fake(['api.openai.com/*' => Http::response(['error' => ['message' => 'down']], 500)]);
+
+        [$execution, $step] = $this->executionWithAiStep([
+            'retry_on_fail' => true,
+            'max_tries' => 3,
+            'wait_between_tries' => 2000,
+        ]);
+
+        // Simulate the queue re-dispatching the job after each release.
+        for ($expected = 1; $expected <= 3; $expected++) {
+            $job = new DispatcherJob($execution);
+            $job->withFakeQueueInteractions();
+            $job->handle(new StepRunnerService);
+
+            $result = ExecutionStepResult::where('execution_id', $execution->id)
+                ->where('step_id', $step->id)->firstOrFail();
+
+            if ($expected < 3) {
+                $job->assertReleased(2);
+                $this->assertSame('running', $execution->fresh()->status);
+                $this->assertSame($expected, $result->attempt_number);
+            } else {
+                $job->assertNotReleased();
+                $this->assertSame('failed', $execution->fresh()->status);
+                $this->assertSame(3, $result->attempt_number);
+                $this->assertSame(3, $result->output_data['attempts']);
+            }
+        }
+
+        Http::assertSentCount(3);
+    }
 }
