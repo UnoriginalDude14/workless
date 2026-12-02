@@ -14,6 +14,7 @@ class Execution extends Model
     protected $fillable = [
         'workflow_id',
         'workflow_version_id',
+        'resume_step_id',
         'triggered_by',
         'status',
         'started_at',

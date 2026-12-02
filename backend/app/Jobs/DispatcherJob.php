@@ -13,6 +13,7 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\Jobs\SyncJob;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -35,11 +36,32 @@ class DispatcherJob implements ShouldQueue
 
     public string $priority = 'default';
 
+    /**
+     * The number of times the job may be attempted before the queue gives up.
+     *
+     * `release()` consumes a JOB attempt, not a step attempt, and the worker
+     * runs `--tries=3` (docker-compose.yml) — a fixed ceiling either kills a
+     * workflow with several retrying steps or caps the whole run at a handful
+     * of releases. The budget is derived from the graph instead: every step's
+     * worst case, plus a margin for the concurrency requeues, which are waits
+     * and not retries. The queue reads `maxTries` from the payload, so it is
+     * set here rather than as a constant.
+     */
+    public int $tries = 1;
+
     private ?Execution $execution = null;
 
     public function __construct(Execution $execution)
     {
         $this->executionId = $execution->id;
+
+        $releases = 0;
+        foreach ($execution->workflow?->steps()->get() ?? [] as $step) {
+            $releases += max(0, $this->retryPolicy($step)[1] - 1);
+        }
+
+        // 1 initial attempt + every retry release + 10 concurrency requeues.
+        $this->tries = 1 + $releases + 10;
     }
 
     public function handle(StepRunnerService $stepRunnerService): void
@@ -78,7 +100,9 @@ class DispatcherJob implements ShouldQueue
 
         $this->execution->update([
             'status' => 'running',
-            'started_at' => now(),
+            // Set the start time on the first transition to running; a
+            // requeued retry resumes with the original start time intact.
+            ...($this->execution->status !== 'running' ? ['started_at' => now()] : []),
         ]);
 
         try {
@@ -148,7 +172,7 @@ class DispatcherJob implements ShouldQueue
 
             // Retry support: start at the failed step and treat everything else
             // as already executed so dependency checks don't block it.
-            $resumeStepId = $this->execution->input_data['_resume_from_step_id'] ?? null;
+            $resumeStepId = $this->execution->resume_step_id;
 
             if ($resumeStepId !== null && $steps->has((int) $resumeStepId)) {
                 $startingStepIds = [(int) $resumeStepId];
@@ -159,10 +183,11 @@ class DispatcherJob implements ShouldQueue
             $executed = [];
             $stepResults = [];
             if ($resumeStepId !== null && $steps->has((int) $resumeStepId)) {
-                foreach ($steps->keys() as $stepId) {
-                    if ((int) $stepId !== (int) $resumeStepId) {
-                        $executed[$stepId] = true;
-                    }
+                // Mark only the steps upstream of the resume point as already
+                // run, so the resume step's dependency checks pass but its
+                // downstream still executes.
+                foreach ($this->ancestorsOf((int) $resumeStepId, $successConnections, $steps) as $ancestorId) {
+                    $executed[$ancestorId] = true;
                 }
             }
             $queue = $startingStepIds;
@@ -396,10 +421,55 @@ class DispatcherJob implements ShouldQueue
             }
 
             $this->completeExecution($hasErrors ? 'completed_with_errors' : 'completed');
+        } catch (RetryLater $e) {
+            // A delayed retry yielded. A real queue can requeue the job and
+            // leave the execution running; the sync queue and dispatchSync()
+            // drop the release silently, which used to leave the run `running`
+            // for ever. There is no worker to hand the backoff to, so sleep
+            // and resume here, the way the dispatcher did before #30.
+            if (! $this->job instanceof SyncJob) {
+                $this->release((int) ceil($e->delayMs / 1000));
+
+                return;
+            }
+
+            usleep($e->delayMs * 1000);
+            $this->handle($stepRunnerService);
         } catch (\Exception $e) {
             $this->log('error', 'Execution failed: '.$e->getMessage());
             $this->completeExecution('failed', $e->getMessage());
         }
+    }
+
+    /**
+     * The queue gave up on the job — budget exhausted, worker killed, a fatal
+     * error outside the try block. The run must not stay `running` for ever
+     * with nobody left to move it.
+     */
+    public function failed(?\Throwable $exception = null): void
+    {
+        $execution = Execution::find($this->executionId);
+
+        if (! $execution || in_array($execution->status, ['completed', 'completed_with_errors', 'failed', 'cancelled'], true)) {
+            return;
+        }
+
+        $message = $exception?->getMessage() ?: 'The dispatcher job exhausted its retry budget.';
+
+        $execution->update([
+            'status' => 'failed',
+            'completed_at' => now(),
+            'resume_step_id' => null,
+            'error_message' => $message,
+        ]);
+
+        ExecutionLog::create([
+            'execution_id' => $execution->id,
+            'step_id' => null,
+            'level' => 'error',
+            'message' => 'Execution failed: '.$message,
+            'data' => [],
+        ]);
     }
 
     private function executeStep(Step $step, StepRunnerService $runnerService, array $inputData): array
@@ -413,7 +483,12 @@ class DispatcherJob implements ShouldQueue
             'step_id' => $step->id,
         ]);
 
-        $pass = $stepResult->exists ? (int) ($stepResult->pass ?? 1) + 1 : 1;
+        // A requeued retry re-enters the same step: same pass, next attempt.
+        // `pass` counts DAG/loop passes; `attempt_number` counts tries.
+        $resumingThisStep = $this->execution->resume_step_id === $step->id;
+        $pass = $stepResult->exists && ! $resumingThisStep
+            ? (int) ($stepResult->pass ?? 1) + 1
+            : ((int) ($stepResult->pass ?? 0) ?: 1);
 
         $stepResult->fill([
             'status' => 'running',
@@ -423,7 +498,8 @@ class DispatcherJob implements ShouldQueue
         ])->save();
 
         [$retryEnabled, $maxTries, $waitMs, $exponential] = $this->retryPolicy($step);
-        $attempt = 0;
+        // Resume the attempt counter after a delayed retry was requeued.
+        $attempt = (int) ($stepResult->attempt_number ?? 0);
         $output = ['success' => false, 'error' => 'Step did not run.'];
 
         while (true) {
@@ -450,15 +526,32 @@ class DispatcherJob implements ShouldQueue
                 ? min(30000, $waitMs * (2 ** ($attempt - 1)))
                 : $waitMs;
 
+            if ($delay > 0) {
+                // Yield instead of sleeping: persist the counter and the resume
+                // marker, release the job for the backoff window, and stop this
+                // run. The next run resumes this step with the counter intact.
+                $stepResult->update([
+                    'status' => 'running',
+                    'attempt_number' => $attempt,
+                    'output_data' => $output,
+                ]);
+
+                $this->execution->update(['resume_step_id' => $step->id]);
+
+                $this->log(
+                    'warn',
+                    "Step {$step->label} failed (attempt {$attempt}/{$maxTries}); requeueing in {$delay} ms.",
+                    ['step_id' => $step->id, 'output' => $output]
+                );
+
+                throw new RetryLater($delay);
+            }
+
             $this->log(
                 'warn',
-                "Step {$step->label} failed (attempt {$attempt}/{$maxTries}); retrying in {$delay} ms.",
+                "Step {$step->label} failed (attempt {$attempt}/{$maxTries}); retrying immediately.",
                 ['step_id' => $step->id, 'output' => $output]
             );
-
-            if ($delay > 0) {
-                usleep($delay * 1000);
-            }
         }
 
         $status = ($output['success'] ?? false) ? 'completed' : 'failed';
@@ -506,6 +599,42 @@ class DispatcherJob implements ShouldQueue
 
                 $seen[$target] = true;
                 $stack[] = $target;
+            }
+        }
+
+        return array_keys($seen);
+    }
+
+    /**
+     * Every step that can reach $stepId through success edges — the steps that
+     * must already have run before $stepId can start. Mirror of downstreamOf().
+     *
+     * @param  Collection<int, Collection<int, StepConnection>>  $successConnections
+     * @param  Collection<int, Step>  $steps
+     * @return list<int>
+     */
+    private function ancestorsOf(int $stepId, $successConnections, $steps): array
+    {
+        $parents = [];
+        foreach ($successConnections as $sourceId => $connections) {
+            foreach ($connections as $connection) {
+                $parents[(int) $connection->target_step_id][] = (int) $sourceId;
+            }
+        }
+
+        $seen = [];
+        $stack = [$stepId];
+
+        while ($stack !== []) {
+            $node = array_pop($stack);
+
+            foreach ($parents[$node] ?? [] as $parent) {
+                if (isset($seen[$parent]) || ! $steps->has($parent)) {
+                    continue;
+                }
+
+                $seen[$parent] = true;
+                $stack[] = $parent;
             }
         }
 
@@ -614,6 +743,9 @@ class DispatcherJob implements ShouldQueue
         $this->execution->update([
             'status' => $status,
             'completed_at' => now(),
+            // Terminal: the cursor has no meaning any more, and leaving it set
+            // would make a later retry reuse it and skip the first step.
+            'resume_step_id' => null,
             'duration_ms' => $this->execution->started_at
                 ? (int) now()->diffInMilliseconds($this->execution->started_at, true)
                 : null,

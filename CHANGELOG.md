@@ -100,6 +100,13 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
   name as a free-form named credential — the shape `http_request` already
   resolves — which the integrations list flags as unused via
   `used_by_step_types` (#29).
+- Per-step retry backoff used `usleep()` inside the queue worker, pinning one
+  worker for up to 65 s per failing step. The backoff now releases the job to
+  the queue with the attempt counter persisted, so the worker stays free
+  between attempts; the sync queue (the repo's default) sleeps instead of
+  releasing into the void, the resume cursor lives in its own `resume_step_id`
+  column instead of the run's `input_data`, and the job budget is derived from
+  the graph, with a `failed()` that cannot leave a run `running` for ever (#30).
 
 ### Changed
 - Pagination defaults to **20 rows on every endpoint**. Four of them used to

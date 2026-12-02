@@ -218,7 +218,7 @@ le job est **remis en file** (`release(15 s)`) et l'exécution reste `pending`, 
 parallèle. `null` = illimité.
 
 Rejeu : `POST /executions/{id}/retry` crée une nouvelle exécution. Si un step a échoué, elle
-reprend **à ce step** avec l'input qu'il avait (`_resume_from_step_id`), sans rejouer l'amont ;
+reprend **à ce step** avec l'input qu'il avait (`resume_step_id`), sans rejouer l'amont ;
 sinon elle repart du début. Seules les exécutions terminées sont rejouables (422 sinon).
 
 Rétention : `workless:purge-executions` supprime les exécutions terminées plus vieilles que
