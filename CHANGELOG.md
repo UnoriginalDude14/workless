@@ -17,6 +17,12 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
   the first load is a populated dashboard instead of an empty screen.
 
 ### Added
+- `GET /executions/{id}/compare?with=N` compares two runs of the same workflow
+  step by step (status, attempts, duration, whether the payload changed) and
+  names the **first step where the two runs diverged**. The execution detail page
+  has a "Comparer" action; by default it compares against the last successful
+  run. Outputs are compared on canonical JSON because Postgres reorders jsonb
+  keys.
 - `GET /api/metrics`: Prometheus text format with counts per status, queue
   depth, schedule activity and whether the code step is enabled. Aggregate only
   — no workspace names, no workflow names, no payloads. `WORKLESS_METRICS_ENABLED=false`

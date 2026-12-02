@@ -8,6 +8,7 @@ import type {
   JsonObject,
   AnalyticsSummary,
   CurrentUser,
+  ExecutionComparison,
 } from '@/types';
 import { authHeader, clearToken } from './auth';
 
@@ -226,6 +227,13 @@ export const executionsApi = {
     request<{ message: string; data: Execution; replayed_from: number }>(
       `/executions/${id}/replay`,
       { method: 'POST' }
+    ),
+
+  // Two runs side by side: status, attempts, duration per step, and the first
+  // place they stopped agreeing.
+  compare: (id: number, withId?: number) =>
+    request<{ data: ExecutionComparison }>(
+      `/executions/${id}/compare${withId ? `?with=${withId}` : ''}`
     ),
 
   // The audit pack is served as a download, so it is fetched as a blob instead

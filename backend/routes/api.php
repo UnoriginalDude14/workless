@@ -62,6 +62,7 @@ Route::middleware(['auth:sanctum', SetCurrentWorkspace::class])->group(function 
     Route::get('/executions', [ExecutionController::class, 'all']);
     Route::get('/executions/{execution}/stream', [ExecutionController::class, 'stream']);
     Route::get('/executions/{execution}/audit', [ExecutionController::class, 'audit']);
+    Route::get('/executions/{execution}/compare', [ExecutionController::class, 'compare']);
     Route::get('/executions/{execution}', [ExecutionController::class, 'show']);
     Route::post('/executions/{execution}/cancel', [ExecutionController::class, 'cancel']);
     Route::post('/executions/{execution}/retry', [ExecutionController::class, 'retry']);
