@@ -10,7 +10,10 @@ use App\Models\StepConnection;
 use App\Models\Workflow;
 use App\Models\WorkflowVersion;
 use App\Services\StepRunner\StepRunnerService;
+use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Queue\Worker;
+use Illuminate\Queue\WorkerOptions;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -290,5 +293,45 @@ class DispatcherRetryTest extends TestCase
         $this->assertSame('completed', $execution->fresh()->status);
         $this->assertSame(1, ExecutionStepResult::where('execution_id', $execution->id)
             ->where('step_id', $third->id)->where('status', 'completed')->count());
+    }
+
+    public function test_a_delayed_retry_outlives_the_worker_tries_default(): void
+    {
+        config(['queue.default' => 'database']);
+
+        $attempts = 0;
+        Http::fake(function () use (&$attempts) {
+            $attempts++;
+
+            return $attempts >= 5
+                ? Http::response(['choices' => [['message' => ['content' => 'ok']]]], 200)
+                : Http::response(['error' => ['message' => 'down']], 500);
+        });
+
+        [$execution] = $this->executionWithAiStep([
+            'retry_on_fail' => true,
+            'max_tries' => 5,
+            'wait_between_tries' => 1000,
+        ]);
+
+        dispatch(new DispatcherJob($execution));
+
+        $worker = new Worker(
+            $this->app['queue'],
+            $this->app['events'],
+            $this->app[ExceptionHandler::class],
+            fn () => false,
+        );
+
+        // Production runs `queue:work --tries=3`; a max_tries:5 step releases
+        // four times before its fifth attempt succeeds, so the job's own budget
+        // must outlive the worker default or Laravel kills it mid-retry.
+        for ($i = 0; $i < 10 && $execution->fresh()->status !== 'completed'; $i++) {
+            $this->travel(2)->seconds();
+            $worker->runNextJob('database', 'default', new WorkerOptions(sleep: 0, maxTries: 3));
+        }
+
+        $this->assertSame('completed', $execution->fresh()->status);
+        $this->assertSame(5, $attempts);
     }
 }

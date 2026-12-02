@@ -35,6 +35,16 @@ class DispatcherJob implements ShouldQueue
 
     public string $priority = 'default';
 
+    /**
+     * The number of times the job may be attempted before the queue marks it
+     * failed. Every delayed retry releases the job once, so this budget must
+     * cover the sum of every step's retries — a step with `max_tries: 5`
+     * releases four times on its own. The production worker runs `--tries=3`
+     * (docker-compose.yml), which would otherwise kill the job mid-workflow;
+     * this deliberately high ceiling lets the step's own counter rule.
+     */
+    public int $tries = 30;
+
     private ?Execution $execution = null;
 
     public function __construct(Execution $execution)
