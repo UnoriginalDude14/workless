@@ -14,6 +14,9 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 - `per_page` was accepted unbounded on five endpoints: `?per_page=1000000` asked
   the database for every row. A shared `perPage()` helper clamps it to 1-100 and
   falls back to the default on 0 or negative values (#23).
+- `code` steps never worked under Docker: the backend image shipped no `node`,
+  so every sandbox run failed with `sh: node: not found`. The runtime image now
+  bundles Node and CI smoke-tests the binary so it cannot regress (#26).
 
 ### Changed
 - Pagination defaults to **20 rows on every endpoint**. Four of them used to

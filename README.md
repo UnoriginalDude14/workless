@@ -56,6 +56,10 @@ Stated up front so nobody discovers them at 2am:
   The global lists still refresh on navigation.
 - **The code step is a Node VM, not a container.** User JavaScript runs in
   `node:vm` with a timeout, not in a Docker sandbox.
+- **The `code` step needs a `node` binary.** The shipped backend image bundles
+  Node, so the step works under `docker compose` and on a local checkout with
+  Node 20+ on `PATH`; a custom image built without Node fails the step with
+  `sh: node: not found`.
 - **Docker Compose is smoke-tested, not stress-tested.** Both images build in CI
   on every push, and the stack was verified end to end once (register → run →
   read the execution) from an empty volume. Nothing exercises it nightly.
