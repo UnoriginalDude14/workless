@@ -6,7 +6,16 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 
 ## [Unreleased]
 
-Nothing yet.
+### Added
+- **Version history, and going back to it.** `GET /workflows/{id}/versions` lists
+  the pinned definitions newest first with what each one contains, how many
+  executions cite it, and which one is the live graph; `GET .../versions/{id}`
+  returns the snapshot; `POST .../versions/{id}/restore` rebuilds the live graph
+  from a past definition. Restoring never rewrites history: it pins the old
+  definition again as a **new** version, so "v7 is v3 again" stays visible. It is
+  refused with **409** while an execution is running, because a run walks the
+  live steps and swapping them mid-flight would leave it half-old with no record
+  of which. The workflow page now has a "Historique" action.
 
 ## [0.3.0] - 2026-12-02
 

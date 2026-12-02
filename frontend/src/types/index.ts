@@ -77,6 +77,28 @@ export interface StepConnection {
   created_at: string;
 }
 
+/** One row of a workflow's version history. */
+export interface WorkflowVersionRow {
+  id: number;
+  version_number: number;
+  created_at: string | null;
+  steps: number;
+  connections: number;
+  executions_count: number;
+  /** True when the live graph still matches this snapshot. */
+  is_current: boolean;
+}
+
+export interface WorkflowVersionDetail {
+  id: number;
+  version_number: number;
+  created_at: string | null;
+  definition: {
+    steps: Array<Record<string, unknown>>;
+    connections: Array<Record<string, unknown>>;
+  };
+}
+
 export interface Execution {
   id: number;
   workflow_id: number;
