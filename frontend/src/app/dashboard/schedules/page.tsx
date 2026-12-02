@@ -438,10 +438,11 @@ export default function SchedulesPage() {
             </h2>
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-zinc-400 mb-1">
+                <label className="block text-sm font-medium text-zinc-400 mb-1" htmlFor="schedule-name">
                   Nom *
                 </label>
                 <Input
+                  id="schedule-name"
                   className="bg-zinc-800 border-zinc-700 text-zinc-100"
                   placeholder="Mon schedule"
                   value={formName}
@@ -450,10 +451,11 @@ export default function SchedulesPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-zinc-400 mb-1">
+                <label className="block text-sm font-medium text-zinc-400 mb-1" htmlFor="schedule-description">
                   Description
                 </label>
                 <textarea
+                  id="schedule-description"
                   className="w-full rounded-md border border-zinc-700 bg-zinc-800 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:ring-1 focus:ring-violet-500 min-h-[60px] resize-y"
                   placeholder="Description optionnelle..."
                   value={formDescription}
@@ -461,10 +463,11 @@ export default function SchedulesPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-zinc-400 mb-1">
+                <label className="block text-sm font-medium text-zinc-400 mb-1" htmlFor="schedule-cron">
                   Expression Cron *
                 </label>
                 <Input
+                  id="schedule-cron"
                   className="bg-zinc-800 border-zinc-700 text-zinc-100 font-mono"
                   placeholder="*/5 * * * *"
                   value={formCron}
@@ -488,10 +491,11 @@ export default function SchedulesPage() {
                 </p>
               </div>
               <div>
-                <label className="block text-sm font-medium text-zinc-400 mb-1">
+                <label className="block text-sm font-medium text-zinc-400 mb-1" htmlFor="schedule-workflow">
                   Workflow associé *
                 </label>
                 <select
+                  id="schedule-workflow"
                   className="w-full rounded-md border border-zinc-700 bg-zinc-800 px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:ring-1 focus:ring-violet-500"
                   value={formWorkflowId}
                   onChange={(e) => setFormWorkflowId(e.target.value)}

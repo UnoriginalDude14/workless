@@ -69,6 +69,12 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
   earlier steps had already run. `step_type` is now validated against the
   runner registry (plus the two trigger types) at create, update and import,
   and an import with an unknown type is rejected atomically (#12).
+- The page was declared `lang="en"` while the whole interface is in French, so
+  a screen reader read every label with English phonetics; it is `fr` now. The
+  schedule, workflow and integration dialogs also had `<label>` elements with
+  no matching `id`, leaving eight inputs without an accessible name. Each label
+  is now bound to its control, and an axe Playwright test on `/login`,
+  `/dashboard/schedules` and `/dashboard/integrations` guards both (#33).
 
 ### Changed
 - Pagination defaults to **20 rows on every endpoint**. Four of them used to
