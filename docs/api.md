@@ -179,3 +179,4 @@ curl -s -X POST localhost:8000/api/integrations/slack/connect \
 - Errors are JSON on any `/api/*` path, whatever the `Accept` header.
 - Lists are paginated: `{"data":[…],"current_page":1,"last_page":1,"total":n}`.
 - A workflow read returns `rev`; send it back on writes you want to guard.
+- Authenticated routes are throttled (`120/min` per user); the four work-creating writes (`execute`, `retry`, `replay`, `import`) are capped at `60/min`. A `429` carries a `Retry-After` header.

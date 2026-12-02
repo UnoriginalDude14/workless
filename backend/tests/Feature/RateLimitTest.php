@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
+use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class RateLimitTest extends TestCase
@@ -74,5 +75,40 @@ class RateLimitTest extends TestCase
         }
 
         $this->postJson('/api/webhook/unknown-token', [])->assertStatus(429);
+    }
+
+    public function test_authenticated_api_is_capped_per_token(): void
+    {
+        config(['workless.rate_limits.api' => 5]);
+
+        $user = User::factory()->create();
+        $workspace = Workspace::factory()->create();
+        $team = Team::factory()->create(['workspace_id' => $workspace->id]);
+        TeamMember::factory()->create(['team_id' => $team->id, 'user_id' => $user->id, 'role' => 'admin']);
+        Sanctum::actingAs($user);
+
+        for ($i = 1; $i <= 5; $i++) {
+            $this->getJson('/api/auth/me')->assertOk();
+        }
+
+        $this->getJson('/api/auth/me')->assertStatus(429)->assertHeader('Retry-After');
+    }
+
+    public function test_work_creating_writes_are_capped_tighter(): void
+    {
+        config(['workless.rate_limits.api_write' => 3]);
+
+        $user = User::factory()->create();
+        $workspace = Workspace::factory()->create();
+        $team = Team::factory()->create(['workspace_id' => $workspace->id]);
+        TeamMember::factory()->create(['team_id' => $team->id, 'user_id' => $user->id, 'role' => 'admin']);
+        Sanctum::actingAs($user);
+
+        for ($i = 1; $i <= 3; $i++) {
+            $this->postJson('/api/workflows/import', []);
+        }
+
+        $this->postJson('/api/workflows/import', [])
+            ->assertStatus(429)->assertHeader('Retry-After');
     }
 }
