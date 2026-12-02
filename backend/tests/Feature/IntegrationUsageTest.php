@@ -241,4 +241,30 @@ class IntegrationUsageTest extends TestCase
         $this->assertFalse($result['success']);
         Http::assertNothingSent();
     }
+
+    public function test_connecting_smtp_through_the_endpoint_feeds_the_email_step(): void
+    {
+        // The payload the integrations page actually sends (type `smtp`).
+        $this->postJson('/api/integrations/smtp/connect', [
+            'config' => ['host' => '127.0.0.1', 'port' => 1, 'username' => 'mailer', 'password' => 'secret'],
+        ])->assertStatus(201)->assertJsonPath('data.type', 'smtp');
+
+        $this->runner->run('email', [], [
+            'to' => 'ops@workless.test',
+            'subject' => 'Deploy finished',
+            'body' => 'All good.',
+        ], $this->workspace->id);
+
+        $this->assertSame('127.0.0.1', config('mail.mailers.integration.host'));
+        $this->assertSame('mailer', config('mail.mailers.integration.username'));
+    }
+
+    public function test_the_integrations_list_exposes_used_by_step_types(): void
+    {
+        $this->connect($this->workspace, 'smtp', ['host' => 'smtp.example.com']);
+
+        $list = $this->getJson('/api/integrations')->assertOk();
+
+        $this->assertSame(['email', 'email_send'], $list->json('data.0.used_by_step_types'));
+    }
 }
