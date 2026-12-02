@@ -27,6 +27,11 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
   depth, schedule activity and whether the code step is enabled. Aggregate only
   — no workspace names, no workflow names, no payloads. `WORKLESS_METRICS_ENABLED=false`
   disables it.
+- `php artisan workless:demo` now seeds the rows the graphs implied: a daily
+  `Schedule` on "Rapport du matin", a `WebhookTrigger` on "Triage des demandes"
+  and a Slack `Integration`. The schedules, integrations and webhook panel were
+  empty on a fresh install although the seeded graphs opened on a trigger node;
+  `DemoSeedTest` asserts all three (#35).
 
 ### Fixed
 - The executions list paginated in the API but not in the UI: it showed the real
