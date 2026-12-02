@@ -19,6 +19,11 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 - Pagination defaults to **20 rows on every endpoint**. Four of them used to
   return 15; one page size is the simpler contract, and those defaults were
   arbitrary (#23).
+- Added indexes on the foreign-key and status columns the list and detail
+  queries filter and sort by (`workflows.workspace_id`; `executions.workflow_id`,
+  `status` and `(workflow_id, created_at)`; `steps.workflow_id`;
+  `execution_step_results` and `execution_logs` `execution_id`), so those
+  queries use index scans instead of sequential scans (#19).
 
 ## [0.2.0] - 2026-12-01
 
