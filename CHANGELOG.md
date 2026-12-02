@@ -220,6 +220,10 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
   JSON Schema, and `AuditSchemaTest` validates a real pack against it. A tool can
   now parse the audit export without reverse-engineering it, and bumping the
   `schema` string without publishing a new file fails the suite (#16).
+- API keys: `POST /api/keys` mints a per-workspace key, returns the plaintext
+  once and stores only its SHA-256; `GET /api/keys` lists name and `last_used_at`;
+  `DELETE /api/keys/{id}` revokes it. The auth middleware accepts a key or a
+  Sanctum token, and a key can neither reach another workspace nor mint keys (#8).
 
 ### Fixed
 - The executions list paginated in the API but not in the UI: it showed the real
