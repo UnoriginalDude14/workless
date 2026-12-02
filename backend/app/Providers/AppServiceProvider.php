@@ -34,5 +34,14 @@ class AppServiceProvider extends ServiceProvider
         // of one token cannot flood the queue.
         RateLimiter::for('webhook', fn (Request $request) => Limit::perMinute(60)
             ->by((string) $request->route('token').'|'.$request->ip()));
+
+        // Every authenticated route is throttled per token (the Sanctum user).
+        RateLimiter::for('api', fn (Request $request) => Limit::perMinute((int) config('workless.rate_limits.api', 120))
+            ->by((string) ($request->user()?->id ?? $request->ip())));
+
+        // The endpoints that enqueue work are capped tighter than reads: a
+        // client that loops `execute` would otherwise grow the queue unbounded.
+        RateLimiter::for('api-write', fn (Request $request) => Limit::perMinute((int) config('workless.rate_limits.api_write', 60))
+            ->by((string) ($request->user()?->id ?? $request->ip())));
     }
 }

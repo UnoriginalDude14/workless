@@ -2,6 +2,7 @@
 
 namespace App\Services\StepRunner;
 
+use App\Jobs\DispatcherJob;
 use App\Services\Integrations\IntegrationResolver;
 use InvalidArgumentException;
 
@@ -44,6 +45,17 @@ class StepRunnerService
     public function types(): array
     {
         return array_keys($this->runners);
+    }
+
+    /**
+     * Every step type that is valid on a workflow: the runnable types above
+     * plus the trigger types DispatcherJob resolves as entry points.
+     *
+     * @return list<string>
+     */
+    public function validStepTypes(): array
+    {
+        return array_values(array_unique(array_merge($this->types(), DispatcherJob::TRIGGER_TYPES)));
     }
 
     /**

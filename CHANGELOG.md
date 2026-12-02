@@ -27,6 +27,9 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
   depth, schedule activity and whether the code step is enabled. Aggregate only
   — no workspace names, no workflow names, no payloads. `WORKLESS_METRICS_ENABLED=false`
   disables it.
+- `.github/dependabot.yml` opens small weekly PRs for npm, Composer and GitHub
+  Actions — minor and patch grouped, majors on their own — instead of one
+  hand-audited dependency bump before a release, and CI runs on each one (#17).
 - `php artisan workless:demo` now seeds the rows the graphs implied: a daily
   `Schedule` on "Rapport du matin", a `WebhookTrigger` on "Triage des demandes"
   and a Slack `Integration`. The schedules, integrations and webhook panel were
@@ -44,6 +47,24 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 - `code` steps never worked under Docker: the backend image shipped no `node`,
   so every sandbox run failed with `sh: node: not found`. The runtime image now
   bundles Node and CI smoke-tests the binary so it cannot regress (#26).
+- 50 of 53 API routes had no rate limit: only login, register and the public
+  webhook were throttled, so an authenticated client could loop `execute` and
+  grow the queue without bound. Every authenticated route is now throttled
+  (120/min per user) and the four work-creating writes are capped at 60/min
+  (#31).
+- The SMTP integration was saved by the UI under `email_smtp` but read by the
+  resolver under `smtp`, so a connected SMTP server was silently ignored. The
+  UI now uses `smtp`, existing `email_smtp` rows are migrated, and the
+  integrations list exposes `used_by_step_types` so an orphan type is visible (#28).
+- A schedule with an unparseable `cron_expression` or an unknown `timezone` was
+  accepted and listed as active, then failed silently on every tick. Both are
+  now validated at write time (422), and `schedule:check` records the error on
+  the schedule and exits non-zero instead of swallowing it (#27).
+- A step with an unknown `step_type` was accepted and stored, then failed the
+  whole run mid-flight with `No runner registered for step type: ...` — after
+  earlier steps had already run. `step_type` is now validated against the
+  runner registry (plus the two trigger types) at create, update and import,
+  and an import with an unknown type is rejected atomically (#12).
 
 ### Changed
 - Pagination defaults to **20 rows on every endpoint**. Four of them used to

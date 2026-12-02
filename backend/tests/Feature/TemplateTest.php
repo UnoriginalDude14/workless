@@ -86,7 +86,7 @@ class TemplateTest extends TestCase
      */
     public function test_every_template_is_a_valid_runnable_graph(): void
     {
-        $runners = (new StepRunnerService)->types();
+        $valid = (new StepRunnerService)->validStepTypes();
         $triggers = DispatcherJob::TRIGGER_TYPES;
 
         foreach (config('templates') as $key => $template) {
@@ -99,7 +99,7 @@ class TemplateTest extends TestCase
             $edges = [];
             foreach ($template['steps'] as $step) {
                 $this->assertTrue(
-                    in_array($step['type'], $runners, true) || in_array($step['type'], $triggers, true),
+                    in_array($step['type'], $valid, true),
                     "Template {$key} uses step type '{$step['type']}' with no runner and no trigger exemption"
                 );
                 $edges[$step['key']] = [];
