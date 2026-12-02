@@ -48,6 +48,10 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
   resolver under `smtp`, so a connected SMTP server was silently ignored. The
   UI now uses `smtp`, existing `email_smtp` rows are migrated, and the
   integrations list exposes `used_by_step_types` so an orphan type is visible (#28).
+- A schedule with an unparseable `cron_expression` or an unknown `timezone` was
+  accepted and listed as active, then failed silently on every tick. Both are
+  now validated at write time (422), and `schedule:check` records the error on
+  the schedule and exits non-zero instead of swallowing it (#27).
 
 ### Changed
 - Pagination defaults to **20 rows on every endpoint**. Four of them used to
