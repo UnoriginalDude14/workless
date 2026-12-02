@@ -39,6 +39,7 @@ class CheckSchedules extends Command
             ->get();
 
         $dispatched = 0;
+        $failed = 0;
 
         foreach ($schedules as $schedule) {
             if (! $schedule->workflow) {
@@ -51,6 +52,11 @@ class CheckSchedules extends Command
                 $cron = new CronExpression($schedule->cron_expression);
                 $timezone = $schedule->timezone ?: 'UTC';
                 $scheduleTime = Carbon::now($timezone);
+
+                // It parsed this tick: clear an error a previous run recorded.
+                if ($schedule->last_error !== null) {
+                    $schedule->update(['last_error' => null]);
+                }
 
                 if (! $cron->isDue($scheduleTime)) {
                     continue;
@@ -87,8 +93,16 @@ class CheckSchedules extends Command
                 $this->info("Dispatched workflow #{$schedule->workflow->id} (schedule #{$schedule->id})");
                 $dispatched++;
             } catch (\Exception $e) {
-                $this->error("Error checking schedule #{$schedule->id}: {$e->getMessage()}");
+                $schedule->update(['last_error' => $e->getMessage()]);
+                $failed++;
+                $this->error("Schedule #{$schedule->id} is broken and will not fire: {$e->getMessage()}");
             }
+        }
+
+        if ($failed > 0) {
+            $this->error("{$failed} active schedule(s) could not be parsed and will not fire. Fix or disable them.");
+
+            return self::FAILURE;
         }
 
         $this->info("Done. Dispatched {$dispatched} workflow(s).");

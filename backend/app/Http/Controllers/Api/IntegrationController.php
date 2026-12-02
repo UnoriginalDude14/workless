@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Integration;
+use App\Services\Integrations\IntegrationResolver;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -18,6 +19,13 @@ class IntegrationController extends Controller
 
         // Mask sensitive data — return integrations without the encrypted config
         $integrations->makeHidden(['config_encrypted']);
+
+        // Hint which step types consume this credential, so an orphan type
+        // (saved under a name no runner reads) is visible to the admin.
+        $resolver = app(IntegrationResolver::class);
+        $integrations->each(function (Integration $integration) use ($resolver): void {
+            $integration->setAttribute('used_by_step_types', $resolver->stepTypesFor($integration->type));
+        });
 
         return response()->json(['data' => $integrations]);
     }

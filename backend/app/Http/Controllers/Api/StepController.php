@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Step;
 use App\Models\Workflow;
+use App\Rules\ValidStepType;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -33,7 +34,7 @@ class StepController extends Controller
         }
 
         $validator = Validator::make($request->all(), [
-            'step_type' => ['required', 'string', 'max:255'],
+            'step_type' => ['required', 'string', 'max:255', new ValidStepType],
             'config' => ['nullable', 'array'],
             'position_x' => ['nullable', 'numeric'],
             'position_y' => ['nullable', 'numeric'],
@@ -74,7 +75,7 @@ class StepController extends Controller
         }
 
         $validator = Validator::make($request->all(), [
-            'step_type' => ['sometimes', 'string', 'max:255'],
+            'step_type' => ['sometimes', 'string', 'max:255', new ValidStepType],
             'config' => ['nullable', 'array'],
             'position_x' => ['nullable', 'numeric'],
             'position_y' => ['nullable', 'numeric'],

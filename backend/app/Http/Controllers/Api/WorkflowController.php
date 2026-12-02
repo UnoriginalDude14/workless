@@ -9,9 +9,11 @@ use App\Models\Step;
 use App\Models\StepConnection;
 use App\Models\Workflow;
 use App\Models\WorkflowVersion;
+use App\Rules\ValidStepType;
 use App\Services\WorkflowSnapshot;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 
 class WorkflowController extends Controller
@@ -319,7 +321,7 @@ class WorkflowController extends Controller
             'description' => 'nullable|string',
             'tags' => 'nullable|array',
             'steps' => 'required|array|min:1',
-            'steps.*.step_type' => 'required|string',
+            'steps.*.step_type' => ['required', 'string', new ValidStepType],
             'steps.*.config' => 'nullable|array',
             'steps.*.label' => 'nullable|string',
             'connections' => 'sometimes|array',
@@ -343,43 +345,46 @@ class WorkflowController extends Controller
             }
         }
 
-        // Create the workflow
-        $workflow = Workflow::create([
-            'workspace_id' => $workspace->id,
-            'name' => $request->name,
-            'description' => $request->description ?? '',
-            'status' => 'draft',
-            'tags' => $request->tags,
-        ]);
-
-        // Create steps and track mapping
-        $stepIdMap = [];
-        foreach ($request->steps as $i => $stepData) {
-            $step = Step::create([
-                'workflow_id' => $workflow->id,
-                'step_type' => $stepData['step_type'],
-                'config' => $stepData['config'] ?? [],
-                'position_x' => $stepData['position_x'] ?? ($i * 50),
-                'position_y' => $stepData['position_y'] ?? ($i * 100),
-                'label' => $stepData['label'] ?? $stepData['step_type'],
+        $workflow = DB::transaction(function () use ($request, $workspace) {
+            $workflow = Workflow::create([
+                'workspace_id' => $workspace->id,
+                'name' => $request->name,
+                'description' => $request->description ?? '',
+                'status' => 'draft',
+                'tags' => $request->tags,
             ]);
-            $stepIdMap[$i] = $step->id;
-        }
 
-        // Create connections
-        foreach ($request->connections ?? [] as $conn) {
-            $sourceId = $stepIdMap[$conn['source_step_index']] ?? null;
-            $targetId = $stepIdMap[$conn['target_step_index']] ?? null;
-            if ($sourceId && $targetId) {
-                StepConnection::create([
+            // Create steps and track mapping
+            $stepIdMap = [];
+            foreach ($request->steps as $i => $stepData) {
+                $step = Step::create([
                     'workflow_id' => $workflow->id,
-                    'source_step_id' => $sourceId,
-                    'target_step_id' => $targetId,
-                    'type' => $conn['type'] ?? 'success',
-                    'condition_expression' => $conn['condition_expression'] ?? null,
+                    'step_type' => $stepData['step_type'],
+                    'config' => $stepData['config'] ?? [],
+                    'position_x' => $stepData['position_x'] ?? ($i * 50),
+                    'position_y' => $stepData['position_y'] ?? ($i * 100),
+                    'label' => $stepData['label'] ?? $stepData['step_type'],
                 ]);
+                $stepIdMap[$i] = $step->id;
             }
-        }
+
+            // Create connections
+            foreach ($request->connections ?? [] as $conn) {
+                $sourceId = $stepIdMap[$conn['source_step_index']] ?? null;
+                $targetId = $stepIdMap[$conn['target_step_index']] ?? null;
+                if ($sourceId && $targetId) {
+                    StepConnection::create([
+                        'workflow_id' => $workflow->id,
+                        'source_step_id' => $sourceId,
+                        'target_step_id' => $targetId,
+                        'type' => $conn['type'] ?? 'success',
+                        'condition_expression' => $conn['condition_expression'] ?? null,
+                    ]);
+                }
+            }
+
+            return $workflow;
+        });
 
         $workflow->load(['steps', 'stepConnections']);
 

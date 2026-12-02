@@ -95,6 +95,18 @@ final class IntegrationResolver
     }
 
     /**
+     * Step types that consume a given integration type via the static mapping.
+     * An empty list means nothing reads it (e.g. a row saved under a name no
+     * runner consumes) — surfaced by the integrations endpoint.
+     *
+     * @return list<string>
+     */
+    public function stepTypesFor(string $integrationType): array
+    {
+        return array_keys(array_filter(self::STEP_TYPES, fn (string $type): bool => $type === $integrationType));
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public function for(int $workspaceId, string $type): array

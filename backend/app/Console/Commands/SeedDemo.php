@@ -6,10 +6,13 @@ use App\Models\ApprovalRequest;
 use App\Models\Execution;
 use App\Models\ExecutionLog;
 use App\Models\ExecutionStepResult;
+use App\Models\Integration;
+use App\Models\Schedule;
 use App\Models\Step;
 use App\Models\Team;
 use App\Models\TeamMember;
 use App\Models\User;
+use App\Models\WebhookTrigger;
 use App\Models\Workflow;
 use App\Models\WorkflowVersion;
 use App\Models\Workspace;
@@ -133,6 +136,35 @@ class SeedDemo extends Command
         ], [
             ['draft', 'review', 'success'],
             ['review', 'post', 'success'],
+        ]);
+
+        // The pages a visitor clicks first: schedules, integrations, and the
+        // builder's webhook panel. Without these rows the demo shows an empty
+        // page next to a graph that visibly has a trigger node in it.
+        Schedule::create([
+            'workflow_id' => $report->id,
+            'name' => 'Rapport du matin',
+            'description' => 'Chaque matin à 7 h.',
+            'cron_expression' => '0 7 * * *',
+            'timezone' => 'UTC',
+            'is_active' => true,
+        ]);
+
+        WebhookTrigger::create([
+            'workflow_id' => $triage->id,
+            'step_id' => $triage->steps->firstWhere('step_type', 'webhook')?->id,
+            'token' => 'demo-triage',
+            // Generated at seed time, never committed: it signs demo deliveries.
+            'secret' => Str::random(40),
+            'is_active' => true,
+        ]);
+
+        Integration::create([
+            'workspace_id' => $workspace->id,
+            'type' => 'slack',
+            'config_encrypted' => encrypt(json_encode([
+                'webhook_url' => 'https://hooks.slack.com/services/DEMO/DEMO/DEMO',
+            ])),
         ]);
 
         $this->seedHistory($triage, 14);
