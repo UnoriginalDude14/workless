@@ -115,16 +115,29 @@ php -r "echo 'APP_KEY=base64:'.base64_encode(random_bytes(32)).PHP_EOL;" >> .env
 docker compose up -d          # db, redis, migrate, api, queue, scheduler, ui
 curl -s -o /dev/null -w '%{http_code}\n' localhost:8000/api/auth/me   # 401
 
-# optional: a demo workspace with a week of runs, one failure and a pending
-# approval, so the dashboard is not empty
-docker compose exec backend php artisan workless:demo
+# the demo workspace is seeded by `migrate` on first run: three workflows and a
+# week of runs, one failure and a pending approval, so the dashboard is not empty
 # login demo@workless.test / demo-workless
+# rebuild it from scratch (destroys demo data only):
+#   docker compose exec backend php artisan workless:demo --fresh
+```
+
+**Rebuilding after a code change.** `migrate`, `backend`, `queue-worker` and
+`scheduler` share one Dockerfile but **each gets its own image**, so
+`docker compose build backend` leaves the other three on the old code — and the
+symptom is confusing, because the API has your change while `migrate` still runs
+yesterday's commands. Rebuild everything, or `up` with `--build`:
+
+```bash
+docker compose build          # all services, no name
+docker compose up -d --force-recreate
 ```
 
 PostgreSQL, Redis, a one-shot `migrate` job, php-fpm behind nginx, a queue
 worker, the scheduler and the Next.js standalone server, on ports 8000 (API) and
-3000 (UI). `migrate` runs once and the three PHP services wait for it, so a fresh
-`docker compose up -d` is immediately usable — no manual migration step. Both
+3000 (UI). `migrate` runs once, seeds the demo workspace, and the three PHP
+services wait for it, so a fresh `docker compose up -d` is immediately usable —
+no manual migration step and no empty dashboard. Both
 images are built on every push in CI.
 
 Verified on 2026-11-30 from an empty volume: `migrate` exits 0, 26 tables in
