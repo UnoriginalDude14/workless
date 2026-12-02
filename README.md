@@ -115,16 +115,29 @@ php -r "echo 'APP_KEY=base64:'.base64_encode(random_bytes(32)).PHP_EOL;" >> .env
 docker compose up -d          # db, redis, migrate, api, queue, scheduler, ui
 curl -s -o /dev/null -w '%{http_code}\n' localhost:8000/api/auth/me   # 401
 
-# optional: a demo workspace with a week of runs, one failure and a pending
-# approval, so the dashboard is not empty
-docker compose exec backend php artisan workless:demo
+# the demo workspace is seeded by `migrate` on first run: three workflows and a
+# week of runs, one failure and a pending approval, so the dashboard is not empty
 # login demo@workless.test / demo-workless
+# rebuild it from scratch (destroys demo data only):
+#   docker compose exec backend php artisan workless:demo --fresh
+```
+
+**Rebuilding after a code change.** `migrate`, `backend`, `queue-worker` and
+`scheduler` share one Dockerfile but **each gets its own image**, so
+`docker compose build backend` leaves the other three on the old code — and the
+symptom is confusing, because the API has your change while `migrate` still runs
+yesterday's commands. Rebuild everything, or `up` with `--build`:
+
+```bash
+docker compose build          # all services, no name
+docker compose up -d --force-recreate
 ```
 
 PostgreSQL, Redis, a one-shot `migrate` job, php-fpm behind nginx, a queue
 worker, the scheduler and the Next.js standalone server, on ports 8000 (API) and
-3000 (UI). `migrate` runs once and the three PHP services wait for it, so a fresh
-`docker compose up -d` is immediately usable — no manual migration step. Both
+3000 (UI). `migrate` runs once, seeds the demo workspace, and the three PHP
+services wait for it, so a fresh `docker compose up -d` is immediately usable —
+no manual migration step and no empty dashboard. Both
 images are built on every push in CI.
 
 Verified on 2026-11-30 from an empty volume: `migrate` exits 0, 26 tables in
@@ -139,6 +152,7 @@ the browser logs in against the containerised frontend with no console error.
 | **Retry that resumes** | `POST /executions/{id}/retry` restarts at the failed step with the input it had (`_resume_from_step_id`); upstream is not replayed |
 | **Replay, definition included** | `POST /executions/{id}/replay` runs the graph **as it was** on a copy of that definition, even after the workflow was edited — the run you can prove twice |
 | **Audit pack** | `GET /executions/{id}/audit` returns one JSON file: the pinned definition, inputs, every step result with its attempts, and the logs. No secret in it |
+| **Compare two runs** | `GET /executions/{id}/compare?with=N` puts two runs of the same workflow side by side per step (status, attempts, duration, output changed) and names the **first step where they diverged** — the "why did this one fail where that one passed" question, answered from data |
 | **Per-step retry** | `retry_on_fail`, `max_tries` (1–5), fixed or exponential backoff, `attempt_number` persisted |
 | **Error provenance** | `on_error`: stop / continue / continue on the error port, with `step_id`, `attempts` and the message carried to the handler |
 | **Optimistic concurrency** | Every write carries a graph `rev` (sha256 of workflow + steps + connections); a stale tab gets `409` instead of overwriting |
@@ -149,7 +163,7 @@ the browser logs in against the containerised frontend with no console error.
 | **Metrics** | `GET /api/metrics` in Prometheus text format: counts per status, queue depth, whether the code step is enabled. Aggregate only — no names, no payloads |
 | **Live execution view** | `GET /executions/{id}/stream` pushes a `snapshot` frame on every status/step/log change and closes on a terminal status; the page shows an "en direct" badge while frames arrive |
 | **Roles** | `admin` can delete/archive, rotate webhook secrets, connect integrations and touch the queue; `member` reads and runs. Enforced by `role:admin` on those routes |
-| **Rate limits** | Login 5/min per email+IP, registration 10/h per IP, public webhooks 60/min per token+IP |
+| **Rate limits** | Login 5/min per email+IP, registration 10/h per IP, public webhooks 60/min per token+IP; authenticated API 120/min per user, work-creating writes (execute/retry/replay/import) 60/min per user |
 | **Multi-tenant** | Workspaces and teams; every query is scoped to the caller's workspace |
 | **Integrations that are used** | A credential stored once per workspace (`POST /integrations/{type}/connect`, encrypted with `APP_KEY`) is read by the step: Slack and Discord webhooks, Telegram bot token, an `smtp` server for email, an `openai`/`anthropic` key for AI steps, or any named credential for HTTP (`"integration": "github"` → `Authorization: Bearer`). Whatever the step sets itself wins |
 
