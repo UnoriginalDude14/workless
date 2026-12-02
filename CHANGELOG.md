@@ -27,6 +27,10 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
   depth, schedule activity and whether the code step is enabled. Aggregate only
   — no workspace names, no workflow names, no payloads. `WORKLESS_METRICS_ENABLED=false`
   disables it.
+- `docs/audit.schema.json` publishes the `workless.execution.audit/v1` pack as a
+  JSON Schema, and `AuditSchemaTest` validates a real pack against it. A tool can
+  now parse the audit export without reverse-engineering it, and bumping the
+  `schema` string without publishing a new file fails the suite (#16).
 
 ### Fixed
 - The executions list paginated in the API but not in the UI: it showed the real
