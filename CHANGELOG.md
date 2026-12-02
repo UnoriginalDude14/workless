@@ -17,6 +17,12 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
   the first load is a populated dashboard instead of an empty screen.
 
 ### Added
+- `GET /executions/{id}/compare?with=N` compares two runs of the same workflow
+  step by step (status, attempts, duration, whether the payload changed) and
+  names the **first step where the two runs diverged**. The execution detail page
+  has a "Comparer" action; by default it compares against the last successful
+  run. Outputs are compared on canonical JSON because Postgres reorders jsonb
+  keys.
 - `GET /api/metrics`: Prometheus text format with counts per status, queue
   depth, schedule activity and whether the code step is enabled. Aggregate only
   — no workspace names, no workflow names, no payloads. `WORKLESS_METRICS_ENABLED=false`
@@ -33,6 +39,11 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 - `code` steps never worked under Docker: the backend image shipped no `node`,
   so every sandbox run failed with `sh: node: not found`. The runtime image now
   bundles Node and CI smoke-tests the binary so it cannot regress (#26).
+- 50 of 53 API routes had no rate limit: only login, register and the public
+  webhook were throttled, so an authenticated client could loop `execute` and
+  grow the queue without bound. Every authenticated route is now throttled
+  (120/min per user) and the four work-creating writes are capped at 60/min
+  (#31).
 - The SMTP integration was saved by the UI under `email_smtp` but read by the
   resolver under `smtp`, so a connected SMTP server was silently ignored. The
   UI now uses `smtp`, existing `email_smtp` rows are migrated, and the

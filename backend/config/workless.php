@@ -68,4 +68,19 @@ return [
     'metrics' => [
         'enabled' => (bool) env('WORKLESS_METRICS_ENABLED', true),
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Rate limits
+    |--------------------------------------------------------------------------
+    |
+    | Requests per minute for the authenticated API (per token/user) and for
+    | the work-creating writes (execute/retry/replay/import), which are capped
+    | tighter so one client cannot grow the queue without bound.
+    |
+    */
+    'rate_limits' => [
+        'api' => (int) env('WORKLESS_RATE_LIMIT_API', 120),
+        'api_write' => (int) env('WORKLESS_RATE_LIMIT_API_WRITE', 60),
+    ],
 ];

@@ -94,6 +94,50 @@ export interface Execution {
   logs?: ExecutionLog[];
 }
 
+/** One side of a comparison: what a step did in that run. */
+export interface ComparisonSide {
+  status: string | null;
+  attempts: number | null;
+  duration_ms: number | null;
+  error_message: string | null;
+}
+
+export interface ComparisonStep {
+  step_id: number;
+  label: string | null;
+  step_type: string | null;
+  left: ComparisonSide;
+  right: ComparisonSide;
+  same_input: boolean;
+  same_output: boolean;
+}
+
+export interface ComparisonSummary {
+  id: number;
+  status: string;
+  triggered_by: string | null;
+  started_at: string | null;
+  completed_at: string | null;
+  duration_ms: number | null;
+  error_message: string | null;
+  workflow_version_id: number | null;
+  version_number: number | null;
+}
+
+export interface ExecutionComparison {
+  left: ComparisonSummary;
+  right: ComparisonSummary;
+  /** False when the workflow was edited between the two runs. */
+  same_definition: boolean;
+  first_divergence: {
+    step_id: number;
+    label: string | null;
+    left_status: string | null;
+    right_status: string | null;
+  } | null;
+  steps: ComparisonStep[];
+}
+
 export interface ExecutionLog {
   id: number;
   execution_id: number;
