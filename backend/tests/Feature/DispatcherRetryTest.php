@@ -6,6 +6,7 @@ use App\Jobs\DispatcherJob;
 use App\Models\Execution;
 use App\Models\ExecutionStepResult;
 use App\Models\Step;
+use App\Models\StepConnection;
 use App\Models\Workflow;
 use App\Models\WorkflowVersion;
 use App\Services\StepRunner\StepRunnerService;
@@ -217,5 +218,77 @@ class DispatcherRetryTest extends TestCase
         }
 
         Http::assertSentCount(3);
+    }
+
+    public function test_a_requeued_retry_resumes_and_continues_downstream(): void
+    {
+        $providerUp = false;
+        Http::fake(function () use (&$providerUp) {
+            return $providerUp
+                ? Http::response(['choices' => [['message' => ['content' => 'ok']]]], 200)
+                : Http::response(['error' => ['message' => 'down']], 500);
+        });
+
+        $workflow = Workflow::factory()->create(['status' => 'active']);
+        $version = WorkflowVersion::factory()->create(['workflow_id' => $workflow->id]);
+
+        $first = Step::factory()->create([
+            'workflow_id' => $workflow->id,
+            'step_type' => 'delay',
+            'label' => 'First',
+            'config' => ['delay_seconds' => 0],
+        ]);
+        $second = Step::factory()->create([
+            'workflow_id' => $workflow->id,
+            'step_type' => 'ai',
+            'label' => 'Flaky',
+            'config' => [
+                'provider' => 'openai',
+                'prompt' => 'Hello',
+                'api_key' => 'sk-test',
+                'retry_on_fail' => true,
+                'max_tries' => 2,
+                'wait_between_tries' => 2000,
+            ],
+        ]);
+        $third = Step::factory()->create([
+            'workflow_id' => $workflow->id,
+            'step_type' => 'delay',
+            'label' => 'Third',
+            'config' => ['delay_seconds' => 0],
+        ]);
+
+        StepConnection::create([
+            'workflow_id' => $workflow->id,
+            'source_step_id' => $first->id,
+            'target_step_id' => $second->id,
+            'type' => 'success',
+        ]);
+        StepConnection::create([
+            'workflow_id' => $workflow->id,
+            'source_step_id' => $second->id,
+            'target_step_id' => $third->id,
+            'type' => 'success',
+        ]);
+
+        $execution = Execution::factory()->create([
+            'workflow_id' => $workflow->id,
+            'workflow_version_id' => $version->id,
+            'triggered_by' => 'manual',
+            'status' => 'pending',
+            'input_data' => [],
+        ]);
+
+        // First run: `first` succeeds, `second` fails and yields for backoff.
+        (new DispatcherJob($execution))->handle(new StepRunnerService);
+        $this->assertSame('running', $execution->fresh()->status);
+
+        // Second run: `second` succeeds on its retry; `third` must run after.
+        $providerUp = true;
+        (new DispatcherJob($execution))->handle(new StepRunnerService);
+
+        $this->assertSame('completed', $execution->fresh()->status);
+        $this->assertSame(1, ExecutionStepResult::where('execution_id', $execution->id)
+            ->where('step_id', $third->id)->where('status', 'completed')->count());
     }
 }

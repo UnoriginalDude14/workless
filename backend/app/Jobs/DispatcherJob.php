@@ -78,7 +78,9 @@ class DispatcherJob implements ShouldQueue
 
         $this->execution->update([
             'status' => 'running',
-            'started_at' => now(),
+            // Set the start time on the first transition to running; a
+            // requeued retry resumes with the original start time intact.
+            ...($this->execution->status !== 'running' ? ['started_at' => now()] : []),
         ]);
 
         try {
@@ -159,10 +161,11 @@ class DispatcherJob implements ShouldQueue
             $executed = [];
             $stepResults = [];
             if ($resumeStepId !== null && $steps->has((int) $resumeStepId)) {
-                foreach ($steps->keys() as $stepId) {
-                    if ((int) $stepId !== (int) $resumeStepId) {
-                        $executed[$stepId] = true;
-                    }
+                // Mark only the steps upstream of the resume point as already
+                // run, so the resume step's dependency checks pass but its
+                // downstream still executes.
+                foreach ($this->ancestorsOf((int) $resumeStepId, $successConnections, $steps) as $ancestorId) {
+                    $executed[$ancestorId] = true;
                 }
             }
             $queue = $startingStepIds;
@@ -467,7 +470,7 @@ class DispatcherJob implements ShouldQueue
                 ]);
 
                 $this->execution->update([
-                    'input_data' => array_merge($this->execution->input_data ?? [], [
+                    'input_data' => array_merge($inputData, [
                         '_resume_from_step_id' => $step->id,
                     ]),
                 ]);
@@ -533,6 +536,42 @@ class DispatcherJob implements ShouldQueue
 
                 $seen[$target] = true;
                 $stack[] = $target;
+            }
+        }
+
+        return array_keys($seen);
+    }
+
+    /**
+     * Every step that can reach $stepId through success edges — the steps that
+     * must already have run before $stepId can start. Mirror of downstreamOf().
+     *
+     * @param  Collection<int, Collection<int, StepConnection>>  $successConnections
+     * @param  Collection<int, Step>  $steps
+     * @return list<int>
+     */
+    private function ancestorsOf(int $stepId, $successConnections, $steps): array
+    {
+        $parents = [];
+        foreach ($successConnections as $sourceId => $connections) {
+            foreach ($connections as $connection) {
+                $parents[(int) $connection->target_step_id][] = (int) $sourceId;
+            }
+        }
+
+        $seen = [];
+        $stack = [$stepId];
+
+        while ($stack !== []) {
+            $node = array_pop($stack);
+
+            foreach ($parents[$node] ?? [] as $parent) {
+                if (isset($seen[$parent]) || ! $steps->has($parent)) {
+                    continue;
+                }
+
+                $seen[$parent] = true;
+                $stack[] = $parent;
             }
         }
 
