@@ -19,6 +19,15 @@ class CodeRunner implements StepRunnerInterface
 
     public function run(array $input, array $config, array $step = []): array
     {
+        // Disabled by default: the sandbox is a `vm` context, which is not a
+        // security boundary. See config/workless.php for what that means.
+        if (! config('workless.code_step.enabled')) {
+            return [
+                'success' => false,
+                'error' => 'The code step is disabled on this instance. Set WORKLESS_CODE_STEP_ENABLED=true to allow it: the code runs in a Node sandbox that shares the filesystem and network of the container, so only enable it when you trust every workflow author.',
+            ];
+        }
+
         $code = $config['code'] ?? '';
         $timeout = $config['timeout'] ?? 5000;
 

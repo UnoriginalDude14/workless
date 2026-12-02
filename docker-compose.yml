@@ -17,6 +17,10 @@ x-app-env: &app-env
   CACHE_STORE: redis
   SESSION_DRIVER: redis
   QUEUE_CONNECTION: redis
+  # The code step runs untrusted JavaScript in a vm context, which is not a
+  # security boundary: off unless you say otherwise (see the README).
+  WORKLESS_CODE_STEP_ENABLED: ${WORKLESS_CODE_STEP_ENABLED:-false}
+  WORKLESS_METRICS_ENABLED: ${WORKLESS_METRICS_ENABLED:-true}
 
 services:
   postgres:
@@ -60,7 +64,11 @@ services:
       dockerfile: Dockerfile.backend
     container_name: workless-migrate
     environment: *app-env
-    command: php artisan migrate --force
+    # Seed the demo workspace right after the schema exists: `docker compose up`
+    # used to land on an empty dashboard, which is the worst possible first
+    # contact. `workless:demo` is idempotent and says so when the workspace
+    # already exists.
+    command: sh -c "php artisan migrate --force && php artisan workless:demo"
     depends_on:
       postgres:
         condition: service_healthy

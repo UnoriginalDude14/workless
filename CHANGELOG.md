@@ -6,6 +6,22 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 
 ## [Unreleased]
 
+### Changed
+- **The `code` step is now opt-in.** It runs user JavaScript in a `node:vm`
+  context, which Node's own docs describe as a module-loading context and not a
+  security boundary, inside a process that shares the container's filesystem and
+  network. On a multi-workspace instance a workflow could therefore read another
+  workspace's encrypted credentials. `WORKLESS_CODE_STEP_ENABLED=true` turns it
+  back on, and the error message says why. A real sandbox is the next step.
+- `docker compose up` seeds the demo workspace as soon as the schema exists, so
+  the first load is a populated dashboard instead of an empty screen.
+
+### Added
+- `GET /api/metrics`: Prometheus text format with counts per status, queue
+  depth, schedule activity and whether the code step is enabled. Aggregate only
+  — no workspace names, no workflow names, no payloads. `WORKLESS_METRICS_ENABLED=false`
+  disables it.
+
 ### Fixed
 - The executions list paginated in the API but not in the UI: it showed the real
   total and rendered only the first page, so runs past the twentieth were
