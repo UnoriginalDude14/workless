@@ -6,9 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Models\Step;
 use App\Models\StepConnection;
 use App\Models\Workflow;
+use App\Services\StepRunner\StepRunnerService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class TemplateController extends Controller
 {
@@ -38,7 +40,9 @@ class TemplateController extends Controller
 
         $workspace = $request->attributes->get('workspace');
 
-        $workflow = DB::transaction(function () use ($template, $workspace) {
+        $validTypes = app(StepRunnerService::class)->validStepTypes();
+
+        $workflow = DB::transaction(function () use ($template, $workspace, $key, $validTypes) {
             $workflow = Workflow::create([
                 'workspace_id' => $workspace->id,
                 'name' => $template['name'],
@@ -51,6 +55,12 @@ class TemplateController extends Controller
             $stepIds = [];
 
             foreach ($template['steps'] ?? [] as $definition) {
+                if (! in_array($definition['type'], $validTypes, true)) {
+                    throw ValidationException::withMessages([
+                        'template' => "Template '{$key}' step '".($definition['key'] ?? '?')."' uses unknown step type '{$definition['type']}'. Accepted: ".implode(', ', $validTypes),
+                    ]);
+                }
+
                 $step = Step::create([
                     'workflow_id' => $workflow->id,
                     'step_type' => $definition['type'],

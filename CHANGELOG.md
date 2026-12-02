@@ -52,6 +52,11 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
   accepted and listed as active, then failed silently on every tick. Both are
   now validated at write time (422), and `schedule:check` records the error on
   the schedule and exits non-zero instead of swallowing it (#27).
+- A step with an unknown `step_type` was accepted and stored, then failed the
+  whole run mid-flight with `No runner registered for step type: ...` — after
+  earlier steps had already run. `step_type` is now validated against the
+  runner registry (plus the two trigger types) at create, update and import,
+  and an import with an unknown type is rejected atomically (#12).
 
 ### Changed
 - Pagination defaults to **20 rows on every endpoint**. Four of them used to
