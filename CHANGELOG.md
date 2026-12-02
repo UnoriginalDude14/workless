@@ -93,6 +93,13 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
   no longer matched a fresh run. The route count is stated once (55) and checked
   by `DocumentationTest`; the volatile test counts are gone rather than drifting
   (#34).
+- Connecting an integration validated nothing: any non-empty JSON object was
+  accepted, encrypted and listed as connected, then failed at run time. The
+  `connect` endpoint now validates the per-type schema for the types it knows
+  (required keys, no unknown keys, values must be scalar) and stores any other
+  name as a free-form named credential — the shape `http_request` already
+  resolves — which the integrations list flags as unused via
+  `used_by_step_types` (#29).
 
 ### Changed
 - Pagination defaults to **20 rows on every endpoint**. Four of them used to

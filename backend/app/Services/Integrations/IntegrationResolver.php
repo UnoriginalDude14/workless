@@ -31,6 +31,19 @@ final class IntegrationResolver
         'email_send' => 'smtp',
     ];
 
+    /**
+     * Connect-time schemas: which keys each integration type requires and
+     * accepts. Anything else is rejected, so a typo never reads as connected.
+     */
+    private const SCHEMAS = [
+        'slack' => ['required' => ['webhook_url'], 'allowed' => ['webhook_url']],
+        'discord' => ['required' => ['webhook_url'], 'allowed' => ['webhook_url']],
+        'telegram' => ['required' => ['bot_token', 'chat_id'], 'allowed' => ['bot_token', 'chat_id']],
+        'smtp' => ['required' => ['host'], 'allowed' => ['host', 'port', 'username', 'password', 'encryption', 'from_address', 'from_name']],
+        'openai' => ['required' => ['api_key'], 'allowed' => ['api_key']],
+        'anthropic' => ['required' => ['api_key'], 'allowed' => ['api_key']],
+    ];
+
     /** @var array<string, array<string, mixed>> */
     private array $cache = [];
 
@@ -104,6 +117,14 @@ final class IntegrationResolver
     public function stepTypesFor(string $integrationType): array
     {
         return array_keys(array_filter(self::STEP_TYPES, fn (string $type): bool => $type === $integrationType));
+    }
+
+    /**
+     * @return array{required: list<string>, allowed: list<string>}|null
+     */
+    public function schemaFor(string $type): ?array
+    {
+        return self::SCHEMAS[$type] ?? null;
     }
 
     /**
