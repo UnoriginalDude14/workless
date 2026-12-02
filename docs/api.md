@@ -141,6 +141,15 @@ curl -s -X POST localhost:8000/api/executions/1/replay \
 # 422 {"message":"Only finished executions can be replayed."}
 # 422 {"message":"This execution has no pinned definition to replay."}
 
+# compare this run with another one of the same workflow (default: last success)
+curl -s "localhost:8000/api/executions/1/compare?with=2" \
+  -H "Authorization: Bearer $TOKEN"
+# 200 {"data":{"left":{...},"right":{...},"same_definition":true,
+#           "first_divergence":{"step_id":12,"label":"Notify",
+#                               "left_status":"failed","right_status":"completed"},
+#           "steps":[{"step_id":11,...,"same_output":true}, ...]}}
+# 422 {"message":"Both executions must belong to the same workflow."}
+
 # the audit pack: definition + inputs + step results + logs, as a file
 curl -sJ localhost:8000/api/executions/1/audit -H "Authorization: Bearer $TOKEN"
 # writes workless-execution-1.audit.json (schema workless.execution.audit/v1)

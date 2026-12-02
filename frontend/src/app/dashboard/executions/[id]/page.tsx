@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Download, History, RotateCcw, XCircle } from "lucide-react";
+import { ArrowLeft, Download, GitCompare, History, RotateCcw, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -169,6 +169,12 @@ export default function ExecutionDetailPage() {
           <Button size="sm" variant="outline" className="border-zinc-700" onClick={downloadAudit}>
             <Download className="mr-1 h-4 w-4" /> Pack d&apos;audit
           </Button>
+          <Link
+            href={`/dashboard/executions/${executionId}/compare`}
+            className="inline-flex h-8 items-center gap-2 rounded-md border border-zinc-700 px-3 text-xs text-zinc-300 transition-colors hover:bg-zinc-800"
+          >
+            <GitCompare className="h-4 w-4" /> Comparer
+          </Link>
           {finished && (
             <>
               <Button size="sm" variant="outline" className="border-zinc-700" disabled={retry.isPending} onClick={() => retry.mutate()}>
