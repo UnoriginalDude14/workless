@@ -75,6 +75,11 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
   no matching `id`, leaving eight inputs without an accessible name. Each label
   is now bound to its control, and an axe Playwright test on `/login`,
   `/dashboard/schedules` and `/dashboard/integrations` guards both (#33).
+- The docs contradicted themselves: `docs/api.md` said 50 routes while the
+  README said 53 and the app serves 55, and the README quoted a test count that
+  no longer matched a fresh run. The route count is stated once (55) and checked
+  by `DocumentationTest`; the volatile test counts are gone rather than drifting
+  (#34).
 
 ### Changed
 - Pagination defaults to **20 rows on every endpoint**. Four of them used to
