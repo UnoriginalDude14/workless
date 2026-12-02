@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Jobs\DispatcherJob;
 use App\Models\Execution;
+use App\Models\ExecutionStepResult;
 use App\Models\Workflow;
 use App\Services\ExecutionReplay;
 use Illuminate\Http\JsonResponse;
@@ -217,8 +218,173 @@ class ExecutionController extends Controller
     }
 
     /**
+     * Put two runs of the same workflow side by side.
+     *
+     * The audit pack answers "what ran"; this answers "why did this one behave
+     * differently" — the question you actually ask at 2am. Everything is keyed
+     * on step id: status, attempts, duration, and whether the output payload
+     * changed (canonical JSON, because Postgres reorders jsonb keys).
+     *
+     * `?with=` picks the run to compare against; by default it is the most
+     * recent successful run of the same workflow.
+     */
+    public function compare(Request $request, Execution $execution): JsonResponse
+    {
+        $workspace = $request->attributes->get('workspace');
+
+        if ($execution->workflow->workspace_id !== $workspace->id) {
+            return response()->json(['message' => 'Not found.'], 404);
+        }
+
+        $other = null;
+
+        if ($request->filled('with')) {
+            $other = Execution::with('workflow')->find($request->integer('with'));
+
+            if (! $other || $other->workflow->workspace_id !== $workspace->id) {
+                return response()->json(['message' => 'Not found.'], 404);
+            }
+
+            if ((int) $other->workflow_id !== (int) $execution->workflow_id) {
+                return response()->json([
+                    'message' => 'Both executions must belong to the same workflow.',
+                ], 422);
+            }
+        } else {
+            $other = Execution::where('workflow_id', $execution->workflow_id)
+                ->where('id', '!=', $execution->id)
+                ->whereIn('status', ['completed', 'completed_with_errors'])
+                ->orderByDesc('started_at')
+                ->first();
+
+            if (! $other) {
+                return response()->json([
+                    'message' => 'No other successful execution of this workflow to compare with. Pass ?with=<id>.',
+                ], 422);
+            }
+        }
+
+        $left = $execution->loadMissing(['executionStepResults.step', 'workflowVersion']);
+        $right = $other->loadMissing(['executionStepResults.step', 'workflowVersion']);
+
+        $leftResults = $left->executionStepResults->keyBy('step_id');
+        $rightResults = $right->executionStepResults->keyBy('step_id');
+
+        $stepIds = $leftResults->keys()->merge($rightResults->keys())->unique()->sort()->values();
+
+        $steps = [];
+        $firstDivergence = null;
+
+        foreach ($stepIds as $stepId) {
+            $a = $leftResults->get($stepId);
+            $b = $rightResults->get($stepId);
+            $step = $a?->step ?? $b?->step;
+
+            $row = [
+                'step_id' => (int) $stepId,
+                'label' => $step?->label,
+                'step_type' => $step?->step_type,
+                'left' => $this->sideOf($a),
+                'right' => $this->sideOf($b),
+                'same_input' => $this->canonical($a?->input_data) === $this->canonical($b?->input_data),
+                'same_output' => $this->canonical($a?->output_data) === $this->canonical($b?->output_data),
+            ];
+
+            $steps[] = $row;
+
+            // The first place the two runs stopped agreeing. A step missing on
+            // one side counts: the run never got there.
+            if ($firstDivergence === null && ($row['left']['status'] ?? null) !== ($row['right']['status'] ?? null)) {
+                $firstDivergence = [
+                    'step_id' => $row['step_id'],
+                    'label' => $row['label'],
+                    'left_status' => $row['left']['status'],
+                    'right_status' => $row['right']['status'],
+                ];
+            }
+        }
+
+        $summarise = fn (Execution $e): array => [
+            'id' => $e->id,
+            'status' => $e->status,
+            'triggered_by' => $e->triggered_by,
+            'started_at' => $e->started_at,
+            'completed_at' => $e->completed_at,
+            'duration_ms' => $e->duration_ms,
+            'error_message' => $e->error_message,
+            'workflow_version_id' => $e->workflow_version_id,
+            'version_number' => $e->workflowVersion?->version_number,
+        ];
+
+        return response()->json([
+            'data' => [
+                'left' => $summarise($left),
+                'right' => $summarise($right),
+                // False when the workflow was edited between the two runs: the
+                // comparison is still useful, but not "the same input twice".
+                'same_definition' => (int) $left->workflow_version_id === (int) $right->workflow_version_id,
+                'first_divergence' => $firstDivergence,
+                'steps' => $steps,
+            ],
+        ]);
+    }
+
+    /**
      * @return array<string, mixed>
      */
+    private function sideOf(?ExecutionStepResult $result): array
+    {
+        if ($result === null) {
+            return ['status' => null, 'attempts' => null, 'duration_ms' => null, 'error_message' => null];
+        }
+
+        $duration = null;
+
+        if ($result->started_at !== null && $result->completed_at !== null) {
+            $duration = (int) round($result->started_at->diffInMilliseconds($result->completed_at));
+        }
+
+        return [
+            'status' => $result->status,
+            'attempts' => (int) $result->attempt_number,
+            'duration_ms' => $duration,
+            'error_message' => $result->error_message,
+        ];
+    }
+
+    /**
+     * jsonb does not keep key order, so two identical payloads can serialise
+     * differently. Sort the keys before comparing, or every stored step looks
+     * "changed".
+     */
+    private function canonical(mixed $value): string
+    {
+        if ($value === null) {
+            return '';
+        }
+
+        $sort = function (mixed $node) use (&$sort): mixed {
+            if (! is_array($node)) {
+                return $node;
+            }
+
+            $isList = array_is_list($node);
+            $out = [];
+
+            foreach ($node as $key => $child) {
+                $out[$key] = $sort($child);
+            }
+
+            if (! $isList) {
+                ksort($out);
+            }
+
+            return $out;
+        };
+
+        return (string) json_encode($sort($value));
+    }
+
     private function snapshot(Execution $execution): array
     {
         $execution->load([
