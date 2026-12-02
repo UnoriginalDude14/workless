@@ -39,6 +39,12 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 - `code` steps never worked under Docker: the backend image shipped no `node`,
   so every sandbox run failed with `sh: node: not found`. The runtime image now
   bundles Node and CI smoke-tests the binary so it cannot regress (#26).
+- The page was declared `lang="en"` while the whole interface is in French, so
+  a screen reader read every label with English phonetics; it is `fr` now. The
+  schedule, workflow and integration dialogs also had `<label>` elements with
+  no matching `id`, leaving eight inputs without an accessible name. Each label
+  is now bound to its control, and an axe Playwright test on `/login`,
+  `/dashboard/schedules` and `/dashboard/integrations` guards both (#33).
 
 ### Changed
 - Pagination defaults to **20 rows on every endpoint**. Four of them used to
