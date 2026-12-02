@@ -6,7 +6,7 @@ All routes are under `/api`. Everything except `POST /auth/register`,
 Full list, generated from the app itself:
 
 ```bash
-cd backend && php artisan route:list --path=api      # 55 routes
+cd backend && php artisan route:list --path=api      # 58 routes
 ```
 
 ## A real session
@@ -106,7 +106,7 @@ executed. That is the documented behaviour, and it is asserted in
 ### The audit pack
 
 ```bash
-curl -s localhost:8123/api/executions/1/audit -H "Authorization: Bearer ***" -o pack.json
+curl -s localhost:8123/api/executions/1/audit -H "Authorization: Bearer $TOKEN" -o pack.json
 ```
 
 `GET /api/executions/{id}/audit` is the artefact you hand to someone who asks
@@ -161,6 +161,18 @@ curl -s -X POST localhost:8000/api/executions/1/replay \
 # 201 {"message":"Replay started.","data":{"id":7,"workflow_id":9,...},"replayed_from":1}
 # 422 {"message":"Only finished executions can be replayed."}
 # 422 {"message":"This execution has no pinned definition to replay."}
+
+# version history: what the workflow was, and going back to it
+curl -s localhost:8000/api/workflows/1/versions -H "Authorization: Bearer $TOKEN"
+# 200 {"data":[{"version_number":7,"steps":3,"executions_count":12,"is_current":true}, ...]}
+
+curl -s localhost:8000/api/workflows/1/versions/42 -H "Authorization: Bearer $TOKEN"
+# 200 {"data":{"version_number":3,"definition":{"steps":[...],"connections":[...]}}}
+
+curl -s -X POST localhost:8000/api/workflows/1/versions/42/restore \
+  -H "Authorization: Bearer $TOKEN"
+# 200 {"message":"Restored version 3 as version 8.","data":{"restored_from":3,"version":8,...}}
+# 409 while an execution is running · 422 if that version has no steps
 
 # compare this run with another one of the same workflow (default: last success)
 curl -s "localhost:8000/api/executions/1/compare?with=2" \

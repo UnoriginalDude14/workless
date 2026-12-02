@@ -19,6 +19,7 @@ import {
   Play,
   Save,
   ArrowLeft,
+  History,
   Zap,
   GitBranch,
   Clock,
@@ -851,6 +852,13 @@ export default function WorkflowBuilderPage() {
             {isDirty && (
               <span className="text-xs text-amber-500">• Modifications non sauvegardées</span>
             )}
+            <Link
+              href={`/dashboard/workflows/${workflowId}/history`}
+              className="inline-flex items-center gap-1 rounded border border-zinc-700 px-2 py-0.5 text-xs text-zinc-400 transition-colors hover:bg-zinc-800 hover:text-zinc-200"
+              title="Historique des versions — restauration sans perte de l'historique"
+            >
+              <History className="h-3.5 w-3.5" /> Historique
+            </Link>
           </div>
         </div>
         <div className="flex items-center gap-1.5">
