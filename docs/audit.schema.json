@@ -1,0 +1,338 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:workless:execution-audit:v1",
+  "title": "Workless execution audit pack",
+  "description": "The body returned by GET /api/executions/{id}/audit. The `schema` field is a const: a breaking change means a new /v2 file, never an edit of this one. Nested Eloquent rows stay open (additionalProperties) so a new column does not break a downstream parser; the top level and the hand-built objects are closed because their shape is deliberate.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "generated_at",
+    "workspace",
+    "workflow",
+    "version",
+    "execution",
+    "step_results",
+    "logs"
+  ],
+  "properties": {
+    "schema": {
+      "const": "workless.execution.audit/v1"
+    },
+    "generated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "workspace": {
+      "$ref": "#/definitions/workspace"
+    },
+    "workflow": {
+      "$ref": "#/definitions/workflow"
+    },
+    "version": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/definitions/version"
+        }
+      ]
+    },
+    "execution": {
+      "$ref": "#/definitions/execution"
+    },
+    "step_results": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/step_result"
+      }
+    },
+    "logs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/log"
+      }
+    }
+  },
+  "definitions": {
+    "timestamp": {
+      "type": ["string", "null"],
+      "format": "date-time"
+    },
+    "json_value": {
+      "type": ["object", "array", "null"]
+    },
+    "workspace": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name"],
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "name": {
+          "type": "string"
+        }
+      }
+    },
+    "workflow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "status"],
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "name": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        }
+      }
+    },
+    "version": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "version_number", "definition"],
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "version_number": {
+          "type": "integer"
+        },
+        "definition": {
+          "$ref": "#/definitions/definition"
+        }
+      }
+    },
+    "definition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["steps", "connections"],
+      "properties": {
+        "steps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/step"
+          }
+        },
+        "connections": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/connection"
+          }
+        }
+      }
+    },
+    "step": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["id", "workflow_id", "step_type"],
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "workflow_id": {
+          "type": "integer"
+        },
+        "step_type": {
+          "type": "string"
+        },
+        "config": {
+          "$ref": "#/definitions/json_value"
+        },
+        "position_x": {
+          "type": ["number", "null"]
+        },
+        "position_y": {
+          "type": ["number", "null"]
+        },
+        "label": {
+          "type": ["string", "null"]
+        },
+        "created_at": {
+          "$ref": "#/definitions/timestamp"
+        },
+        "updated_at": {
+          "$ref": "#/definitions/timestamp"
+        }
+      }
+    },
+    "connection": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["id", "workflow_id", "source_step_id", "target_step_id"],
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "workflow_id": {
+          "type": "integer"
+        },
+        "source_step_id": {
+          "type": "integer"
+        },
+        "target_step_id": {
+          "type": "integer"
+        },
+        "type": {
+          "type": ["string", "null"]
+        },
+        "source_port": {
+          "type": ["string", "null"]
+        },
+        "target_port": {
+          "type": ["string", "null"]
+        },
+        "condition_expression": {
+          "$ref": "#/definitions/json_value"
+        },
+        "created_at": {
+          "$ref": "#/definitions/timestamp"
+        },
+        "updated_at": {
+          "$ref": "#/definitions/timestamp"
+        }
+      }
+    },
+    "execution": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["id", "workflow_id", "status", "triggered_by"],
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "workflow_id": {
+          "type": "integer"
+        },
+        "workflow_version_id": {
+          "type": ["integer", "null"]
+        },
+        "triggered_by": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "started_at": {
+          "$ref": "#/definitions/timestamp"
+        },
+        "completed_at": {
+          "$ref": "#/definitions/timestamp"
+        },
+        "resumed_at": {
+          "$ref": "#/definitions/timestamp"
+        },
+        "duration_ms": {
+          "type": ["integer", "null"]
+        },
+        "error_message": {
+          "type": ["string", "null"]
+        },
+        "input_data": {
+          "$ref": "#/definitions/json_value"
+        },
+        "created_at": {
+          "$ref": "#/definitions/timestamp"
+        },
+        "updated_at": {
+          "$ref": "#/definitions/timestamp"
+        }
+      }
+    },
+    "step_result": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["id", "execution_id", "step_id", "status"],
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "execution_id": {
+          "type": "integer"
+        },
+        "step_id": {
+          "type": ["integer", "null"]
+        },
+        "status": {
+          "type": "string"
+        },
+        "attempt_number": {
+          "type": ["integer", "null"]
+        },
+        "pass": {
+          "type": ["integer", "null"]
+        },
+        "input_data": {
+          "$ref": "#/definitions/json_value"
+        },
+        "output_data": {
+          "$ref": "#/definitions/json_value"
+        },
+        "error_message": {
+          "type": ["string", "null"]
+        },
+        "started_at": {
+          "$ref": "#/definitions/timestamp"
+        },
+        "completed_at": {
+          "$ref": "#/definitions/timestamp"
+        },
+        "created_at": {
+          "$ref": "#/definitions/timestamp"
+        },
+        "updated_at": {
+          "$ref": "#/definitions/timestamp"
+        },
+        "step": {
+          "$ref": "#/definitions/step"
+        }
+      }
+    },
+    "log": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["id", "execution_id", "level", "message"],
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "execution_id": {
+          "type": "integer"
+        },
+        "step_id": {
+          "type": ["integer", "null"]
+        },
+        "level": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "data": {
+          "$ref": "#/definitions/json_value"
+        },
+        "created_at": {
+          "$ref": "#/definitions/timestamp"
+        },
+        "updated_at": {
+          "$ref": "#/definitions/timestamp"
+        },
+        "step": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/definitions/step"
+            }
+          ]
+        }
+      }
+    }
+  }
+}
