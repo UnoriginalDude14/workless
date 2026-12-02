@@ -6,6 +6,10 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 
 ## [Unreleased]
 
+Nothing yet.
+
+## [0.3.0] - 2026-12-02
+
 ### Changed
 - **The `code` step is now opt-in.** It runs user JavaScript in a `node:vm`
   context, which Node's own docs describe as a module-loading context and not a
