@@ -12,11 +12,29 @@ class StepRunnerService
 
     private IntegrationResolver $integrations;
 
-    public function __construct()
+    public function __construct(?IntegrationResolver $integrations = null)
     {
-        $this->integrations = new IntegrationResolver;
+        // Resolved from the container so an application (or a test) can swap
+        // the credential source without subclassing this service.
+        $this->integrations = $integrations ?? app(IntegrationResolver::class);
 
-        $this->runners = [
+        $this->runners = $this->builtIn();
+
+        $this->registerConfigured(config('workless.steps', []));
+    }
+
+    /**
+     * The types that ship with Workless.
+     *
+     * Kept in one place on purpose: adding a step type is still a code change,
+     * but nothing else in the engine assumes this list. Anything listed in
+     * `workless.steps` is merged on top of it, and may override an entry.
+     *
+     * @return array<string, StepRunnerInterface>
+     */
+    protected function builtIn(): array
+    {
+        return [
             'http_request' => new HttpRequestRunner,
             'condition' => new ConditionRunner,
             'delay' => new DelayRunner,
@@ -35,6 +53,42 @@ class StepRunnerService
             'file_upload' => new FileUploadRunner,
             'loop' => new LoopRunner,
         ];
+    }
+
+    /**
+     * Instantiate the runners declared in `config/workless.php` under `steps`.
+     *
+     * The value is a map of `type => class-string`. Classes are resolved through
+     * the container, so a third-party runner may declare constructor
+     * dependencies. A class that does not implement StepRunnerInterface is a
+     * configuration error: it fails loudly at boot instead of at the first run.
+     *
+     * @param  array<string, class-string>  $configured
+     */
+    protected function registerConfigured(array $configured): void
+    {
+        foreach ($configured as $type => $class) {
+            $runner = app($class);
+
+            if (! $runner instanceof StepRunnerInterface) {
+                throw new InvalidArgumentException(
+                    "Step type \"{$type}\" is registered with {$class}, which does not implement "
+                    .StepRunnerInterface::class.'.'
+                );
+            }
+
+            $this->runners[(string) $type] = $runner;
+        }
+    }
+
+    /**
+     * The types that ship with Workless, without the configured ones.
+     *
+     * @return list<string>
+     */
+    public function builtInTypes(): array
+    {
+        return array_keys($this->builtIn());
     }
 
     /**

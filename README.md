@@ -50,18 +50,22 @@ hosted service, no dated roadmap and no commercial release track — the project
 from real use, and orientation gets added progressively, when an actual workflow demands
 it.
 
-What it does **not** claim today: plugin extensibility (step types are registered in
-`StepRunnerService`), a sandbox for the `code` step (it is opt-in, not isolated), and
-hardened multi-workspace isolation (the model exists; it is not advertised).
+What it does **not** claim today: a plugin ecosystem. A runner registered in
+`config/workless.php` (or through `WORKLESS_STEPS`) executes and appears in the builder
+as a generic card with a JSON editor, but there is no package format, no discovery, no
+install command and no schema-driven editor. Nor a sandbox for the `code` step (it is
+opt-in, not isolated), nor hardened multi-workspace isolation (the model exists; it is
+not advertised).
 
 ## Known limitations
 
 Stated up front so nobody discovers them at 2am:
 
-- **Four browser specs, not a suite.** Playwright covers the builder (login → drag a
+- **Six browser specs, not a suite.** Playwright covers the builder (login → drag a
   step → save → reload → graph persisted), the executions list and its pager, retry from
-  a failed step, the comparison of two runs, and an axe accessibility pass on the
-  builder. Everything else in the client is still checked by `tsc`, `build` and hand.
+  a failed step, the comparison of two runs, a step type registered outside the built-in
+  list, and an axe accessibility pass on the builder. Everything else in the client is
+  still checked by `tsc`, `build` and hand.
 - **Live view is SSE, not WebSocket.** The execution detail page subscribes to
   `GET /executions/{id}/stream` (server-sent events over the same PHP process —
   no Reverb, no second service) and closes the connection when the run ends.

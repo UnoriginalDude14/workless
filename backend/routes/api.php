@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\QueueMonitorController;
 use App\Http\Controllers\Api\ScheduleController;
 use App\Http\Controllers\Api\StepConnectionController;
 use App\Http\Controllers\Api\StepController;
+use App\Http\Controllers\Api\StepTypeController;
 use App\Http\Controllers\Api\TemplateController;
 use App\Http\Controllers\Api\WebhookController;
 use App\Http\Controllers\Api\WebhookTriggerController;
@@ -41,6 +42,9 @@ Route::middleware(['auth:sanctum', SetCurrentWorkspace::class, 'throttle:api'])-
     Route::post('/workflows/{workflow}/execute', [WorkflowController::class, 'execute'])->middleware('throttle:api-write');
     Route::post('/workflows/{workflow}/clone', [WorkflowController::class, 'clone']);
     Route::get('/workflows/{workflow}/export', [WorkflowController::class, 'export']);
+
+    // What this instance can execute, including configured types.
+    Route::get('/steps/types', [StepTypeController::class, 'index']);
 
     // Version history: what the workflow was, and going back to it.
     Route::get('/workflows/{workflow}/versions', [WorkflowVersionController::class, 'index']);

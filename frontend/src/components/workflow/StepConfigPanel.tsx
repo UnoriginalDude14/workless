@@ -18,6 +18,37 @@ interface ConfigField {
   placeholder?: string;
 }
 
+/**
+ * Types this panel draws a form for.
+ *
+ * A runner registered in `config/workless.php` is executable and valid on a
+ * workflow, but the panel has no idea which keys it reads. Guessing a form is
+ * how a field ends up writing `content` into a runner that expects `text`, so
+ * unknown types get a raw JSON editor: explicit, and impossible to get wrong
+ * silently.
+ */
+const KNOWN_STEP_TYPES = new Set([
+  "trigger",
+  "webhook",
+  "http_request",
+  "condition",
+  "delay",
+  "email",
+  "email_send",
+  "discord_message",
+  "slack_message",
+  "telegram_message",
+  "database_query",
+  "sub_workflow",
+  "file_upload",
+  "transform",
+  "code",
+  "error_handler",
+  "approval",
+  "loop",
+  "ai",
+]);
+
 function getFieldsForStepType(stepType: string): ConfigField[] {
   switch (stepType) {
     case "trigger":
@@ -256,6 +287,9 @@ export default function StepConfigPanel({
 
   const [config, setConfig] = useState<Record<string, unknown>>({ ...existingConfig });
   const [label, setLabel] = useState((node.data?.label as string) || "");
+  const isCustomStep = !KNOWN_STEP_TYPES.has(stepType);
+  const [rawConfig, setRawConfig] = useState(() => JSON.stringify(existingConfig, null, 2));
+  const [rawError, setRawError] = useState<string | null>(null);
   const [loadedNodeId, setLoadedNodeId] = useState(node.id);
   const [regenerateConfirm, setRegenerateConfirm] = useState(false);
 
@@ -327,7 +361,25 @@ export default function StepConfigPanel({
     setLoadedNodeId(node.id);
     setConfig({ ...existingConfig });
     setLabel((node.data?.label as string) || "");
+    setRawConfig(JSON.stringify(existingConfig, null, 2));
+    setRawError(null);
   }
+
+  // Applied on blur, not on every keystroke: intermediate JSON is invalid, and
+  // clearing the config each time a bracket is open would fight the user.
+  const commitRawConfig = () => {
+    try {
+      const parsed = JSON.parse(rawConfig || "{}");
+      if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
+        setRawError("Config must be a JSON object.");
+        return;
+      }
+      setConfig(parsed as Record<string, unknown>);
+      setRawError(null);
+    } catch (err) {
+      setRawError((err as Error).message);
+    }
+  };
 
   const handleApply = () => {
     onLabelChange(node.id, label);
@@ -448,6 +500,28 @@ export default function StepConfigPanel({
             )}
           </div>
         ))}
+        {isCustomStep && (
+          <div>
+            <label className="block text-xs font-medium text-zinc-400 mb-1.5">
+              Config (JSON)
+            </label>
+            <textarea
+              className="w-full min-h-[140px] rounded-md border border-zinc-700 bg-zinc-800 px-3 py-2 text-sm font-mono text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:ring-1 focus:ring-violet-500 resize-y"
+              value={rawConfig}
+              onChange={(e) => setRawConfig(e.target.value)}
+              onBlur={commitRawConfig}
+              spellCheck={false}
+            />
+            {rawError && (
+              <p className="mt-1 text-xs text-red-400 font-mono break-all">{rawError}</p>
+            )}
+            <p className="mt-1.5 text-xs text-zinc-500 leading-relaxed">
+              <span className="font-mono text-zinc-400">{stepType}</span> is registered on the
+              server, not in the builder. Its keys are documented in{" "}
+              <span className="font-mono text-zinc-400">docs/steps.md</span>.
+            </p>
+          </div>
+        )}
         {stepType === "code" && (
           <div className="rounded-md border border-cyan-900/50 bg-cyan-950/20 p-3">
             <p className="text-xs text-cyan-400 leading-relaxed">

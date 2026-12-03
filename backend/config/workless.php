@@ -27,6 +27,25 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Extra step types
+    |--------------------------------------------------------------------------
+    |
+    | Map of `type => class-string`. Each class must implement
+    | App\Services\StepRunner\StepRunnerInterface; it is resolved through the
+    | container, so it may declare constructor dependencies. Entries here are
+    | merged on top of the built-in runners and may override one (registering
+    | `http_request` again replaces it for this instance).
+    |
+    | The builder does not know these types yet: they can be created through the
+    | API or an imported workflow, and appear in the canvas as a generic node
+    | with a JSON config editor.
+    |
+    */
+    // For containers: WORKLESS_STEPS='{"proof_echo":"App\\Services\\StepRunner\\ProofEchoRunner"}'
+    'steps' => (array) json_decode((string) env('WORKLESS_STEPS', '[]'), true),
+
+    /*
+    |--------------------------------------------------------------------------
     | Execution retention
     |--------------------------------------------------------------------------
     |

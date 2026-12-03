@@ -6,6 +6,20 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 
 ## [Unreleased]
 
+### Added
+- **Step types can be registered in configuration.** `config/workless.php` gains a
+  `steps` map (`type => class-string`, also readable from `WORKLESS_STEPS` as JSON). The
+  class is resolved through the container, so a runner may declare dependencies; a class
+  that does not implement `StepRunnerInterface` fails at boot with the type and the class
+  in the message, and registering an existing key replaces that type. `GET /api/steps/types`
+  lists what the instance can execute and flags configured types with `built_in: false`.
+- **The builder renders what it does not know.** A step type without a hand-written card
+  is drawn as a generic node (dashed border, type in small caps) and its config is edited
+  as raw JSON, with the parse error shown inline. No guessing a form for keys the panel
+  cannot read. Proven end to end: `e2e/custom-step.spec.ts` registers a runner through
+  the environment, creates a step, runs it to `completed`, then opens the builder and
+  reads the type and the JSON editor back from the page.
+
 ### Docs
 - **`docs/steps.md`**: every step type documented from the runners themselves — required
   and optional config keys with their defaults, what each one returns, how it fails, and
