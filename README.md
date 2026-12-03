@@ -92,9 +92,12 @@ Stated up front so nobody discovers them at 2am:
 - **`http_request` cannot reach the instance's own network.** A workflow author
   is a member, not an operator, so the step refuses loopback, private (RFC1918),
   link-local (`169.254/16`, where the cloud metadata endpoint lives), unique-local
-  (`fc00::/7`), CGNAT and `0.0.0.0` targets — checked on the address that will be
-  contacted, after DNS resolution, not on the literal host — and it does not
-  follow redirects. An instance that genuinely needs to call its own LAN sets
+  (`fc00::/7`), CGNAT and `0.0.0.0` targets, including the IPv4-mapped
+  (`[::ffff:127.0.0.1]`) and NAT64 spellings that hide one. The addresses are
+  checked after DNS resolution — not on the literal host — and the connection is
+  then pinned to exactly those addresses, so a resolver that answers twice cannot
+  swap in a private one; a name that does not resolve is refused. Redirects are
+  never followed. An instance that genuinely needs to call its own LAN sets
   `WORKLESS_HTTP_ALLOW_PRIVATE=true`, and accepts that every workflow author can
   then reach that LAN too.
 - **The `code` step needs a `node` binary.** The shipped backend image bundles
