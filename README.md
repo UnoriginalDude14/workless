@@ -43,13 +43,25 @@ Everything below is covered by the test suite, not by a mock-up.
 | Web client | login / register / logout wired to Sanctum, every request carries the token, 401 clears it and returns to the login page | `frontend/e2e` (Playwright) + hand checks |
 | Contributor path | a fresh clone reaches a green suite with the two commands in `CONTRIBUTING.md` | verified on a clean clone: `composer install`, then `DB_CONNECTION=sqlite DB_DATABASE=:memory: php artisan test` |
 
+## Scope
+
+A generalist engine, by design: no vertical, no business domain assumed. There is no
+hosted service, no dated roadmap and no commercial release track — the project advances
+from real use, and orientation gets added progressively, when an actual workflow demands
+it.
+
+What it does **not** claim today: plugin extensibility (step types are registered in
+`StepRunnerService`), a sandbox for the `code` step (it is opt-in, not isolated), and
+hardened multi-workspace isolation (the model exists; it is not advertised).
+
 ## Known limitations
 
 Stated up front so nobody discovers them at 2am:
 
-- **One browser test, not a suite.** Playwright covers login → builder → drag a
-  step → save → reload → graph persisted. The rest of the client is still checked
-  by `tsc`, `build` and hand.
+- **Four browser specs, not a suite.** Playwright covers the builder (login → drag a
+  step → save → reload → graph persisted), the executions list and its pager, retry from
+  a failed step, the comparison of two runs, and an axe accessibility pass on the
+  builder. Everything else in the client is still checked by `tsc`, `build` and hand.
 - **Live view is SSE, not WebSocket.** The execution detail page subscribes to
   `GET /executions/{id}/stream` (server-sent events over the same PHP process —
   no Reverb, no second service) and closes the connection when the run ends.

@@ -6,6 +6,14 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 
 ## [Unreleased]
 
+### Docs
+- README gains a **Scope** section and `WORKLESS.md` a rewritten vision: the engine is
+  generalist by construction, with no vertical assumed and no dated roadmap; orientation
+  will be added progressively, from real use. The same section states what is *not*
+  claimed today — plugin extensibility (step types are registered in code), a sandbox for
+  the `code` step, hardened multi-workspace isolation.
+- The README's own status table was stale on the browser suite: four specs now, not one.
+
 ### Added
 - The frontend has a unit test runner: Vitest + React Testing Library
   (`npm test`, `npm run test:watch`), wired into CI next to `lint` and `tsc`.

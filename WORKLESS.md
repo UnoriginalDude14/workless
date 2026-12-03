@@ -1,7 +1,20 @@
 # WORKLESS — Moteur de Workflow Open-Source
 
 ## Vision
-Workless est un moteur de workflow open-source, auto-hébergé, qui permet à n'importe qui de créer, exécuter et monitorer des automatisations complexes — comme Zapier/Make.com mais open-source, self-hosted, et avec une architecture extensible par plugins.
+Workless est un moteur de workflow open-source et auto-hébergé : on décrit un graphe, il
+l'exécute, et il garde la trace de ce qui a tourné. Le moteur est **généraliste par
+construction** — aucun métier, aucune verticale n'est supposée. Les orientations viendront
+progressivement, de l'usage réel, quand un workflow concret les demandera.
+
+Il ne se présente pas comme un concurrent de Zapier ou de n8n sur le nombre d'intégrations :
+l'écart est structurel et la course est perdue d'avance. Ce qu'il ajoute est la traçabilité
+d'une exécution — quelle version a tourné, à quelle étape ça a cassé, avec quelles entrées,
+et ce qu'il faut pour la rejouer.
+
+**Non acquis, à ne pas promettre** : l'architecture extensible par plugins est un objectif,
+pas un état. Aujourd'hui les types d'étapes sont enregistrés dans le code
+(`StepRunnerService::__construct`) et l'interface du builder les liste en dur ; un registre
+chargeable n'existe pas encore.
 
 ---
 
