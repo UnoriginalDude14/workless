@@ -51,11 +51,21 @@ class RunCommand extends Command
             return self::INVALID;
         }
 
-        $this->info("Execution #{$execution->id} started for workflow {$workflow->id} ({$workflow->name}).");
+        // --json means the output is a JSON document and nothing else: a human
+        // line before it makes `| jq .` fail, which is the whole point of the
+        // flag in a pipeline.
+        $json = (bool) $this->option('json');
+
+        if (! $json) {
+            $this->info("Execution #{$execution->id} started for workflow {$workflow->id} ({$workflow->name}).");
+        }
 
         if (! $this->option('wait')) {
-            if ($this->option('json')) {
-                $this->line(json_encode(['execution_id' => $execution->id, 'status' => $execution->status]));
+            if ($json) {
+                $this->line(json_encode([
+                    'execution_id' => $execution->id,
+                    'status' => $execution->status,
+                ]));
             }
 
             return self::SUCCESS;
@@ -64,28 +74,38 @@ class RunCommand extends Command
         $finished = $this->waitFor($execution->id);
 
         if ($finished === null) {
-            $this->error('Timed out after '.$this->option('timeout').'s. The run continues in the queue.');
+            $message = 'Timed out after '.$this->option('timeout').'s. The run continues in the queue.';
+
+            if ($json) {
+                $this->line(json_encode([
+                    'execution_id' => $execution->id,
+                    'status' => 'timeout',
+                    'error' => $message,
+                ]));
+            } else {
+                $this->error($message);
+            }
 
             return self::INVALID;
         }
 
-        $this->renderSteps($finished);
+        $ok = $finished->status === 'completed';
 
-        if ($this->option('json')) {
+        if ($json) {
             $this->line(json_encode([
                 'execution_id' => $finished->id,
                 'status' => $finished->status,
                 'duration_ms' => $finished->duration_ms,
                 'error' => $finished->error_message,
             ]));
-        }
+        } else {
+            $this->renderSteps($finished);
 
-        $ok = $finished->status === 'completed';
-
-        if (! $ok) {
-            $this->error("Run #{$finished->id} ended as {$finished->status}.");
-            if ($finished->error_message) {
-                $this->line($finished->error_message);
+            if (! $ok) {
+                $this->error("Run #{$finished->id} ended as {$finished->status}.");
+                if ($finished->error_message) {
+                    $this->line($finished->error_message);
+                }
             }
         }
 
