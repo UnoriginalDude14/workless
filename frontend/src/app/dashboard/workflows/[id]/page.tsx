@@ -46,6 +46,7 @@ import {
   Layers,
   Upload,
   Puzzle,
+  Bot,
 } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -86,6 +87,7 @@ const nodeTypes = {
   loop: ActionNode,
   approval: ApprovalNode,
   ai: AiNode,
+  agent: ActionNode,
   email_send: EmailNode,
   // Messaging and data steps share the generic action card: they differ in
   // config, not in topology.
@@ -129,6 +131,7 @@ const paletteItems: PaletteItem[] = [
   { type: "database_query", label: "SQL (lecture)", category: "action", icon: <Database className="h-3.5 w-3.5" /> },
   { type: "sub_workflow", label: "Sous-workflow", category: "action", icon: <Layers className="h-3.5 w-3.5" /> },
   { type: "file_upload", label: "Écrire un fichier", category: "action", icon: <Upload className="h-3.5 w-3.5" /> },
+  { type: "agent", label: "Agent (opt-in)", category: "action", icon: <Bot className="h-3.5 w-3.5" /> },
 ];
 
 const categoryColors: Record<string, string> = {

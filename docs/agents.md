@@ -1,0 +1,93 @@
+# Calling an agent from a workflow
+
+The `ai` step asks a model for text. The `agent` step hands a **task** to something
+that has tools: it reads files, runs commands, browses. That difference is why the
+second one is off by default, and why its contract is narrow.
+
+This document is the seam. Hermes is the first agent to plug in; the shape is chosen so
+a second and a third do not require touching the engine.
+
+## Two transports, because there are two real deployments
+
+| Transport | How | Fits |
+|---|---|---|
+| `cli` | runs `hermes -z "<prompt>"` on the machine running the worker | a VM or a workstation where the agent is installed |
+| `http` | `POST {base_url}/chat/completions` with a bearer token | containers, remote agents, anything OpenAI-compatible |
+
+`cli` is the one that gives an agent its tools; `http` is the one that works from the
+default Docker image, where no `hermes` binary exists. `hermes proxy` exposes exactly
+that HTTP shape, which is why the second transport costs almost nothing to support.
+
+Config, minimal:
+
+```json
+{
+  "provider": "hermes",
+  "prompt": "Summarise today's failed runs and post them to Slack.",
+  "timeout": 120
+}
+```
+
+```json
+{
+  "provider": "openai-compatible",
+  "base_url": "http://host.docker.internal:8765/v1",
+  "api_key": "…",
+  "model": "hermes",
+  "prompt": "…"
+}
+```
+
+Configured once for the instance:
+
+```bash
+WORKLESS_AGENT_ENABLED=true
+WORKLESS_AGENT_BINARY=hermes          # or a path, or "php wrapper.php"
+WORKLESS_AGENT_TIMEOUT=120
+WORKLESS_AGENT_API_KEY=…              # http transport only
+```
+
+## What the step guarantees
+
+- **Off by default.** `WORKLESS_AGENT_ENABLED=false` and the step refuses with a message
+  that says why, the same way the `code` step does.
+- **The prompt is an argv entry, never a shell string.** A prompt containing `; rm -rf`
+  reaches the agent as text.
+- **No flag passes through from the workflow.** The config accepts `model`, `toolsets`,
+  `cwd`, `timeout` — nothing else. A workflow cannot ask for `--yolo` or
+  `--accept-hooks`; those stay an operator decision.
+- **The child gets a stripped environment** (`PATH`, `HOME`, `USERPROFILE`, `SystemRoot`,
+  `TMP`, `TEMP`, `LANG`). The backend's API keys are not inherited by whatever the agent
+  spawns.
+- **A timeout kills the process.** A run does not hang because an agent went quiet.
+
+## Adding another agent
+
+Answer three questions, then write a transport — not a step type.
+
+1. **How do I invoke it?** A command with a prompt argument, or an HTTP endpoint. If it
+   speaks OpenAI-compatible chat completions, the `http` transport already covers it; add
+   a provider name, not code.
+2. **What does it need that this instance already has?** A binary on the worker, a URL, a
+   token. Anything else is a new configuration key, stated in `docs/steps.md`.
+3. **What can it reach?** If the answer is "the host", it belongs behind
+   `WORKLESS_AGENT_ENABLED` and a container or a dedicated user, not in the worker
+   process with the database credentials.
+
+The output contract is the same for every agent: `{success, text, transport}` plus
+`exit_code` and `stderr` for the CLI transport. A workflow reads `text` and does not care
+which agent produced it — that is the point of the seam.
+
+## Deliberately missing
+
+Stated here rather than discovered later:
+
+- **no per-workspace tool allowlist** — an agent started by a workflow sees what the
+  worker sees;
+- **no cost accounting** — tokens are the agent's business, not the engine's;
+- **no streaming** — the step returns when the agent is done, and the execution shows a
+  duration, not a live transcript;
+- **no cancellation mid-run** — cancelling an execution stops scheduling steps, not a
+  process already running (`workless:run --wait` returns, the agent finishes);
+- **no isolation** — the agent is not sandboxed. Run the worker in a container, or point
+  the step at a remote agent over HTTP.

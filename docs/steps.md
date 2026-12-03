@@ -40,6 +40,7 @@ palette under "Types de cette instance".
 | `sub_workflow` | — | run another workflow | `workflow_id` or `workflow` |
 | `file_upload` | — | write a file to a disk | `path`, content |
 | `loop` | — | iterate with a stop condition | — |
+| `agent` | — | hand a task to an agent that has tools (opt-in) | `prompt` |
 
 ---
 
@@ -306,6 +307,40 @@ Re-runs the downstream branch until a condition holds or `max_iterations` is rea
 | `condition_value` | no | — |
 
 **Returns:** `loop_complete`, `_loop_iteration`, `_loop_total`, `_loop_exit_reason`.
+
+---
+
+## `agent`
+
+Hands a task to an **agent** — something with tools, not a completion. Off by default:
+an agent runs commands and reads files on the worker machine. See `docs/agents.md` for
+the reasoning and for adding a second agent.
+
+| Key | Required | Default | Notes |
+|---|---|---|---|
+| `prompt` | **yes** | — | the task, as text |
+| `provider` | no | `hermes` | `hermes` (CLI) or `openai-compatible` (HTTP) |
+| `transport` | no | `cli` | only meaningful for `hermes` |
+| `model` | no | provider default | |
+| `toolsets` | no | — | CLI transport, e.g. `web,terminal` |
+| `cwd` | no | app root | working directory of the agent |
+| `base_url` | **http only** | — | e.g. `http://127.0.0.1:8765/v1` |
+| `api_key` | no | `WORKLESS_AGENT_API_KEY` | http transport |
+| `timeout` | no | `120` | seconds, then the process is killed |
+
+**Returns:** `text`, `transport`, and for the CLI `exit_code`, `stderr`.
+
+**Fails when:** the instance has it disabled
+(`The agent step is disabled on this instance. Set WORKLESS_AGENT_ENABLED=true…`), the
+prompt is empty, the binary is missing, the process exits non-zero (the message carries
+its code and the first bytes of stderr), or the timeout is reached.
+
+**Does not:** pass any flag from the config to the agent, or inherit the backend's
+environment. Both are deliberate — see `docs/agents.md`.
+
+```json
+{ "prompt": "List today's failed executions and summarise their errors.", "timeout": 180 }
+```
 
 ---
 

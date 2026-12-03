@@ -7,6 +7,20 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 ## [Unreleased]
 
 ### Added
+- **An `agent` step: a workflow can hand a task to an agent.** Two transports — `cli`
+  (`hermes -z "<prompt>"` on the worker machine, the agent keeps its tools) and `http`
+  (any OpenAI-compatible endpoint, `hermes proxy` included, which works from the default
+  Docker image). Off by default (`WORKLESS_AGENT_ENABLED`), for the same reason as the
+  `code` step and more: an agent runs commands. The contract is narrow on purpose — the
+  prompt is an argv entry and never a shell string, no flag passes through from the
+  workflow config, the child gets a stripped environment (PATH, HOME, Windows essentials)
+  so the backend's keys are not inherited, and a timeout kills the process.
+  `AgentRunner::describe()` feeds the panel, so the step configures itself like any other.
+  Proven against the real binary, not a double: a one-step workflow run through
+  `workless:run --wait` reached Hermes and stored `{"success":true,"text":"pong",…}` in
+  28 s. `docs/agents.md` states the seam, what is missing (no tool allowlist, no cost
+  accounting, no streaming, no cancellation, no isolation), and how a second agent plugs
+  in without touching the engine.
 - **A CLI with exit codes.** `workless:types`, `workless:run` (with `--input`, `--workspace`,
   `--priority`, `--wait`, `--json`), `workless:logs` and `workless:validate`. `run --wait`
   exits 0 only when the execution completed, 1 when it failed, 2 when it could not start —

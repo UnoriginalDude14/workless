@@ -52,6 +52,9 @@ class StepRunnerService
             'sub_workflow' => new SubWorkflowRunner,
             'file_upload' => new FileUploadRunner,
             'loop' => new LoopRunner,
+
+            // An agent, not a completion: off by default (WORKLESS_AGENT_ENABLED).
+            'agent' => new AgentRunner,
         ];
     }
 
