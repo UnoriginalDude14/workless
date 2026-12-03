@@ -30,10 +30,10 @@ import { useIsAdmin } from "@/lib/use-current-user";
 import TemplateBrowser from "@/components/workflow/TemplateBrowser";
 
 const statusColors: Record<string, string> = {
-  draft: "bg-zinc-800 text-zinc-400",
-  active: "bg-emerald-900/30 text-emerald-400 border-emerald-800",
-  paused: "bg-amber-900/30 text-amber-400 border-amber-800",
-  archived: "bg-zinc-800 text-zinc-500",
+  draft: "bg-raised text-muted",
+  active: "bg-ok/15 text-ok border-ok/40",
+  paused: "bg-ochre/10 text-ochre border-amber-800",
+  archived: "bg-raised text-faint",
 };
 
 export default function WorkflowsPage() {
@@ -161,15 +161,15 @@ export default function WorkflowsPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-zinc-100">Workflows</h1>
-          <p className="text-sm text-zinc-500 mt-1">
+          <h1 className="text-2xl font-bold text-paper">Workflows</h1>
+          <p className="text-sm text-faint mt-1">
             Gérez vos automatisations
           </p>
         </div>
         <div className="flex items-center gap-2">
           <Button
             variant="outline"
-            className="border-zinc-700 text-zinc-300 hover:bg-zinc-800"
+            className="border-rule-strong text-paper hover:bg-raised"
             onClick={() => fileInputRef.current?.click()}
           >
             <Upload className="h-4 w-4 mr-2" />
@@ -183,7 +183,7 @@ export default function WorkflowsPage() {
             onChange={handleImport}
           />
           <Button
-            className="bg-violet-600 hover:bg-violet-500"
+            className="bg-signal hover:bg-signal"
             onClick={() => setShowTemplates(true)}
           >
             <Plus className="h-4 w-4 mr-2" />
@@ -194,10 +194,10 @@ export default function WorkflowsPage() {
 
       {/* Search */}
       <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-500" />
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-faint" />
         <Input
           placeholder="Rechercher un workflow..."
-          className="pl-9 bg-zinc-900 border-zinc-800 text-zinc-100 placeholder:text-zinc-500"
+          className="pl-9 bg-surface border-rule text-paper placeholder:text-faint"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
@@ -205,21 +205,21 @@ export default function WorkflowsPage() {
 
       {/* Loading state */}
       {isLoading ? (
-        <div className="text-center py-12 text-zinc-500">Chargement...</div>
+        <div className="text-center py-12 text-faint">Chargement...</div>
       ) : (
         /* List */
         <div className="space-y-3">
           {filtered.length === 0 ? (
-            <Card className="border-zinc-800 bg-zinc-900 p-12 text-center">
-              <Workflow className="h-12 w-12 text-zinc-700 mx-auto mb-4" />
-              <h3 className="text-lg font-medium text-zinc-400 mb-2">
+            <Card className="border-rule bg-surface p-12 text-center">
+              <Workflow className="h-12 w-12 text-faint mx-auto mb-4" />
+              <h3 className="text-lg font-medium text-muted mb-2">
                 Aucun workflow
               </h3>
-              <p className="text-sm text-zinc-600 mb-4">
+              <p className="text-sm text-faint mb-4">
                 Créez votre premier workflow pour commencer
               </p>
               <Button
-                className="bg-violet-600 hover:bg-violet-500"
+                className="bg-signal hover:bg-signal"
                 onClick={() => setShowTemplates(true)}
               >
                 <Plus className="h-4 w-4 mr-2" />
@@ -233,14 +233,14 @@ export default function WorkflowsPage() {
                 href={`/dashboard/workflows/${wf.id}`}
                 className="block"
               >
-                <Card className="border-zinc-800 bg-zinc-900 p-4 hover:bg-zinc-800/50 transition-colors">
+                <Card className="border-rule bg-surface p-4 hover:bg-raised/50 transition-colors">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-violet-600/10 border border-violet-600/20">
-                        <Workflow className="h-5 w-5 text-violet-400" />
+                      <div className="flex h-10 w-10 items-center justify-center rounded-none bg-signal/10 border border-signal/20">
+                        <Workflow className="h-5 w-5 text-signal-text" />
                       </div>
                       <div>
-                        <p className="font-medium text-zinc-200">{wf.name}</p>
+                        <p className="font-medium text-paper">{wf.name}</p>
                         <div className="flex items-center gap-2 mt-1">
                           <Badge
                             variant="outline"
@@ -252,7 +252,7 @@ export default function WorkflowsPage() {
                             <Badge
                               key={tag}
                               variant="outline"
-                              className="text-xs border-zinc-700 text-zinc-500"
+                              className="text-xs border-rule-strong text-faint"
                             >
                               {tag}
                             </Badge>
@@ -261,7 +261,7 @@ export default function WorkflowsPage() {
                       </div>
                     </div>
                     <div className="flex items-center gap-3">
-                      <span className="text-xs text-zinc-600">
+                      <span className="text-xs text-faint">
                         {new Date(wf.updated_at).toLocaleDateString()}
                       </span>
                       <DropdownMenu>
@@ -269,12 +269,12 @@ export default function WorkflowsPage() {
                           <Button
                             variant="ghost"
                             size="icon"
-                            className="h-8 w-8 text-zinc-500"
+                            className="h-8 w-8 text-faint"
                           >
                             <MoreHorizontal className="h-4 w-4" />
                           </Button>
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent className="bg-zinc-900 border-zinc-800 text-zinc-200">
+                        <DropdownMenuContent className="bg-surface border-rule text-paper">
                           <DropdownMenuItem
                             onClick={() => router.push(`/dashboard/workflows/${wf.id}`)}
                           >
@@ -337,7 +337,7 @@ export default function WorkflowsPage() {
                           </DropdownMenuItem>
                           {isAdmin && (
                             <DropdownMenuItem
-                              className="text-red-400"
+                              className="text-brick"
                               onClick={(e) => {
                                 e.preventDefault();
                                 if (confirm("Archiver ce workflow ?")) {
@@ -368,18 +368,18 @@ export default function WorkflowsPage() {
       {/* New workflow modal */}
       {showNewModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
-          <Card className="w-full max-w-md border-zinc-800 bg-zinc-900 p-6">
-            <h2 className="text-lg font-semibold text-zinc-100 mb-4">
+          <Card className="w-full max-w-md border-rule bg-surface p-6">
+            <h2 className="text-lg font-semibold text-paper mb-4">
               Nouveau workflow
             </h2>
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-zinc-400 mb-1" htmlFor="workflow-name">
+                <label className="block text-sm font-medium text-muted mb-1" htmlFor="workflow-name">
                   Nom
                 </label>
                 <Input
                   id="workflow-name"
-                  className="bg-zinc-800 border-zinc-700 text-zinc-100"
+                  className="bg-raised border-rule-strong text-paper"
                   placeholder="Mon workflow"
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
@@ -387,12 +387,12 @@ export default function WorkflowsPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-zinc-400 mb-1" htmlFor="workflow-description">
+                <label className="block text-sm font-medium text-muted mb-1" htmlFor="workflow-description">
                   Description (optionnelle)
                 </label>
                 <textarea
                   id="workflow-description"
-                  className="w-full rounded-md border border-zinc-700 bg-zinc-800 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:ring-1 focus:ring-violet-500 min-h-[60px] resize-y"
+                  className="w-full rounded-none border border-rule-strong bg-raised px-3 py-2 text-sm text-paper placeholder:text-faint focus:outline-none focus:ring-1 focus:border-signal min-h-[60px] resize-y"
                   placeholder="Description..."
                   value={newDescription}
                   onChange={(e) => setNewDescription(e.target.value)}
@@ -401,13 +401,13 @@ export default function WorkflowsPage() {
               <div className="flex justify-end gap-2">
                 <Button
                   variant="ghost"
-                  className="text-zinc-400"
+                  className="text-muted"
                   onClick={() => setShowNewModal(false)}
                 >
                   Annuler
                 </Button>
                 <Button
-                  className="bg-violet-600 hover:bg-violet-500"
+                  className="bg-signal hover:bg-signal"
                   onClick={() => createMutation.mutate()}
                   disabled={createMutation.isPending}
                 >

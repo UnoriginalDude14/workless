@@ -32,27 +32,27 @@ function VersionRow({
   restoring: boolean;
 }) {
   return (
-    <tr className={`border-b border-zinc-800/60 last:border-0 ${version.is_current ? "bg-emerald-950/20" : ""}`}>
+    <tr className={`border-b border-rule last:border-0 ${version.is_current ? "bg-ok/15/20" : ""}`}>
       <td className="px-4 py-3">
         <div className="flex items-center gap-2">
-          <span className="text-sm font-medium text-zinc-200">v{version.version_number}</span>
+          <span className="text-sm font-medium text-paper">v{version.version_number}</span>
           {version.is_current && (
-            <span className="rounded bg-emerald-950 px-1.5 py-0.5 text-xs text-emerald-300">actuelle</span>
+            <span className="rounded bg-ok/15 px-1.5 py-0.5 text-xs text-ok">actuelle</span>
           )}
         </div>
-        <div className="text-xs text-zinc-500">{when(version.created_at)}</div>
+        <div className="text-xs text-faint">{when(version.created_at)}</div>
       </td>
-      <td className="px-4 py-3 text-sm text-zinc-300">
+      <td className="px-4 py-3 text-sm text-paper">
         {version.steps} étape{version.steps > 1 ? "s" : ""}
-        <span className="text-xs text-zinc-500"> · {version.connections} lien{version.connections > 1 ? "s" : ""}</span>
+        <span className="text-xs text-faint"> · {version.connections} lien{version.connections > 1 ? "s" : ""}</span>
       </td>
-      <td className="px-4 py-3 text-sm text-zinc-300">
+      <td className="px-4 py-3 text-sm text-paper">
         {version.executions_count > 0 ? (
           <>
             {version.executions_count} exécution{version.executions_count > 1 ? "s" : ""}
           </>
         ) : (
-          <span className="text-zinc-600">jamais exécutée</span>
+          <span className="text-faint">jamais exécutée</span>
         )}
       </td>
       <td className="px-4 py-3 text-right">
@@ -60,7 +60,7 @@ function VersionRow({
           type="button"
           disabled={version.is_current || restoring}
           onClick={() => onRestore(version)}
-          className="inline-flex items-center gap-1.5 rounded-md border border-zinc-700 px-2.5 py-1 text-xs text-zinc-300 transition-colors hover:bg-zinc-800 disabled:opacity-40"
+          className="inline-flex items-center gap-1.5 rounded-none border border-rule-strong px-2.5 py-1 text-xs text-paper transition-colors hover:bg-raised disabled:opacity-40"
         >
           <RotateCcw className="h-3.5 w-3.5" />
           Restaurer
@@ -99,27 +99,27 @@ export default function WorkflowHistoryPage() {
       <div>
         <Link
           href={`/dashboard/workflows/${workflowId}`}
-          className="inline-flex items-center text-sm text-zinc-500 hover:text-zinc-300"
+          className="inline-flex items-center text-sm text-faint hover:text-paper"
         >
           <ArrowLeft className="mr-1 h-4 w-4" /> Retour au workflow
         </Link>
-        <h1 className="mt-2 flex items-center gap-2 text-2xl font-bold text-zinc-100">
-          <History className="h-5 w-5 text-violet-400" />
+        <h1 className="mt-2 flex items-center gap-2 text-2xl font-bold text-paper">
+          <History className="h-5 w-5 text-signal-text" />
           Historique des versions
         </h1>
-        <p className="mt-1 text-sm text-zinc-500">
+        <p className="mt-1 text-sm text-faint">
           Une version est créée à chaque changement réel du graphe — pas quand on déplace un nœud.
           Restaurer ne réécrit rien : l&apos;ancienne définition redevient la version courante et
           une nouvelle version est créée.
         </p>
       </div>
 
-      {isLoading && <Card className="p-8 text-center text-zinc-500">Chargement…</Card>}
+      {isLoading && <Card className="p-8 text-center text-faint">Chargement…</Card>}
 
-      {error && <Card className="p-6 text-sm text-rose-300">{(error as Error).message}</Card>}
+      {error && <Card className="p-6 text-sm text-brick">{(error as Error).message}</Card>}
 
       {!isLoading && !error && versions.length === 0 && (
-        <Card className="p-8 text-center text-zinc-500">
+        <Card className="p-8 text-center text-faint">
           Aucune version : déployez ou exécutez ce workflow une fois pour l&apos;épingler.
         </Card>
       )}
@@ -127,7 +127,7 @@ export default function WorkflowHistoryPage() {
       {versions.length > 0 && (
         <Card className="overflow-hidden">
           <table className="w-full text-left">
-            <thead className="border-b border-zinc-800 bg-zinc-900/60 text-xs uppercase tracking-wide text-zinc-500">
+            <thead className="border-b border-rule bg-surface text-xs uppercase tracking-wide text-faint">
               <tr>
                 <th className="px-4 py-2 font-medium">Version</th>
                 <th className="px-4 py-2 font-medium">Contenu</th>

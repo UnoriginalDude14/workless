@@ -46,7 +46,7 @@ const integrationDefs = [
     label: "Slack",
     description: "Notifications Slack via Webhook",
     icon: MessageCircle,
-    color: "bg-rose-500/10 text-rose-400 border-rose-500/20",
+    color: "bg-brick-deep/10 text-brick border-brick/20",
     fields: [
       { key: "webhook_url", label: "Webhook URL", type: "text", placeholder: "https://hooks.slack.com/services/..." },
     ],
@@ -116,15 +116,15 @@ export default function IntegrationsPage() {
     <div className="p-6 space-y-6">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold text-zinc-100">Intégrations</h1>
-        <p className="text-sm text-zinc-500 mt-1">
+        <h1 className="text-2xl font-bold text-paper">Intégrations</h1>
+        <p className="text-sm text-faint mt-1">
           Connectez vos services préférés
         </p>
       </div>
 
       {/* Loading */}
       {isLoading ? (
-        <div className="text-center py-12 text-zinc-500">Chargement...</div>
+        <div className="text-center py-12 text-faint">Chargement...</div>
       ) : (
         /* Grid */
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -134,31 +134,31 @@ export default function IntegrationsPage() {
             return (
               <Card
                 key={def.type}
-                className={`border-zinc-800 bg-zinc-900 p-5 hover:bg-zinc-800/50 transition-colors ${
-                  isConnected ? "ring-1 ring-emerald-500/30" : ""
+                className={`border-rule bg-surface p-5 hover:bg-raised/50 transition-colors ${
+                  isConnected ? "ring-1 ring-ok/30" : ""
                 }`}
               >
                 <div className="flex items-start justify-between mb-3">
                   <div
-                    className={`flex h-10 w-10 items-center justify-center rounded-lg border ${def.color}`}
+                    className={`flex h-10 w-10 items-center justify-center rounded-none border ${def.color}`}
                   >
                     <Icon className="h-5 w-5" />
                   </div>
                   {isConnected && (
-                    <Badge className="bg-emerald-900/30 text-emerald-400 border-emerald-800 text-xs">
+                    <Badge className="bg-ok/15 text-ok border-ok/40 text-xs">
                       Connecté
                     </Badge>
                   )}
                 </div>
-                <h3 className="font-semibold text-zinc-200 mb-1">{def.label}</h3>
-                <p className="text-sm text-zinc-500 mb-4">{def.description}</p>
+                <h3 className="font-semibold text-paper mb-1">{def.label}</h3>
+                <p className="text-sm text-faint mb-4">{def.description}</p>
                 <Button
                   variant={isConnected ? "outline" : "default"}
                   size="sm"
                   className={
                     isConnected
-                      ? "border-zinc-700 text-zinc-300 hover:bg-zinc-800"
-                      : "bg-violet-600 hover:bg-violet-500"
+                      ? "border-rule-strong text-paper hover:bg-raised"
+                      : "bg-signal hover:bg-signal"
                   }
                   onClick={() => openConnectModal(def)}
                   disabled={!isAdmin}
@@ -182,14 +182,14 @@ export default function IntegrationsPage() {
       {/* Connect modal */}
       {connectModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
-          <Card className="w-full max-w-md border-zinc-800 bg-zinc-900 p-6">
+          <Card className="w-full max-w-md border-rule bg-surface p-6">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-semibold text-zinc-100">
+              <h2 className="text-lg font-semibold text-paper">
                 Connecter {connectModal.label}
               </h2>
               <button
                 onClick={() => setConnectModal(null)}
-                className="text-zinc-500 hover:text-zinc-300"
+                className="text-faint hover:text-paper"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -197,13 +197,13 @@ export default function IntegrationsPage() {
             <div className="space-y-4">
               {connectModal.fields.map((field) => (
                 <div key={field.key}>
-                  <label className="block text-sm font-medium text-zinc-400 mb-1" htmlFor={`integration-${field.key}`}>
+                  <label className="block text-sm font-medium text-muted mb-1" htmlFor={`integration-${field.key}`}>
                     {field.label}
                   </label>
                   <Input
                     id={`integration-${field.key}`}
                     type={field.type || "text"}
-                    className="bg-zinc-800 border-zinc-700 text-zinc-100 placeholder:text-zinc-500"
+                    className="bg-raised border-rule-strong text-paper placeholder:text-faint"
                     placeholder={field.placeholder}
                     value={config[field.key] || ""}
                     onChange={(e) =>
@@ -215,13 +215,13 @@ export default function IntegrationsPage() {
               <div className="flex justify-end gap-2 pt-2">
                 <Button
                   variant="ghost"
-                  className="text-zinc-400"
+                  className="text-muted"
                   onClick={() => setConnectModal(null)}
                 >
                   Annuler
                 </Button>
                 <Button
-                  className="bg-violet-600 hover:bg-violet-500"
+                  className="bg-signal hover:bg-signal"
                   onClick={() => connectMutation.mutate()}
                   disabled={connectMutation.isPending}
                 >

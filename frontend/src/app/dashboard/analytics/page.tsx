@@ -34,8 +34,8 @@ function ChartTooltip({ active, payload, label }: CustomTooltipProps) {
   if (!active || !payload?.length) return null;
 
   return (
-    <div className="rounded-md border border-zinc-700 bg-zinc-900 p-3 text-sm">
-      <p className="mb-1 text-zinc-400">{label}</p>
+    <div className="rounded-none border border-rule-strong bg-surface p-3 text-sm">
+      <p className="mb-1 text-muted">{label}</p>
       {payload.map((entry, index) => (
         <p key={index} style={{ color: entry.color }}>
           {entry.name}: {entry.value}
@@ -66,13 +66,13 @@ function StatCard({
   tone: string;
 }) {
   return (
-    <Card className="border-zinc-800 bg-zinc-900 p-4">
+    <Card className="border-rule bg-surface p-4">
       <div className="flex items-center gap-2">
         <Icon className={`h-4 w-4 ${tone}`} />
-        <p className="text-xs uppercase tracking-wider text-zinc-500">{label}</p>
+        <p className="text-xs uppercase tracking-wider text-faint">{label}</p>
       </div>
-      <p className="mt-3 text-3xl font-bold text-zinc-100">{value}</p>
-      <p className="mt-1 text-xs text-zinc-500">{detail}</p>
+      <p className="mt-3 text-3xl font-bold text-paper">{value}</p>
+      <p className="mt-1 text-xs text-faint">{detail}</p>
     </Card>
   );
 }
@@ -103,8 +103,8 @@ export default function AnalyticsPage() {
     <div className="p-6 space-y-6">
       <div className="flex items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-zinc-100">Analytics</h1>
-          <p className="mt-1 text-sm text-zinc-500">
+          <h1 className="text-2xl font-bold text-paper">Analytics</h1>
+          <p className="mt-1 text-sm text-faint">
             Exécutions réelles du workspace sur {days} jours
           </p>
         </div>
@@ -113,10 +113,10 @@ export default function AnalyticsPage() {
             <button
               key={value}
               onClick={() => setDays(value)}
-              className={`rounded-md border px-2.5 py-1 text-xs ${
+              className={`rounded-none border px-2.5 py-1 text-xs ${
                 days === value
-                  ? "border-zinc-600 bg-zinc-800 text-zinc-100"
-                  : "border-zinc-800 text-zinc-500 hover:text-zinc-300"
+                  ? "border-rule-strong bg-raised text-paper"
+                  : "border-rule text-faint hover:text-paper"
               }`}
             >
               {value} j
@@ -126,13 +126,13 @@ export default function AnalyticsPage() {
       </div>
 
       {isError && (
-        <Card className="border-rose-900 bg-rose-950/30 p-4 text-sm text-rose-300">
+        <Card className="border-brick/40 bg-brick/15/30 p-4 text-sm text-brick">
           Impossible de charger les statistiques.
         </Card>
       )}
 
       {isLoading || !summary || !totals ? (
-        <div className="p-10 text-center text-sm text-zinc-500">Chargement…</div>
+        <div className="p-10 text-center text-sm text-faint">Chargement…</div>
       ) : (
         <>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
@@ -141,14 +141,14 @@ export default function AnalyticsPage() {
               value={String(totals.executions)}
               detail={`${totals.running} en cours`}
               icon={Activity}
-              tone="text-violet-400"
+              tone="text-signal-text"
             />
             <StatCard
               label="Taux de succès"
               value={totals.success_rate === null ? "—" : `${totals.success_rate} %`}
               detail={`${totals.succeeded} réussies`}
               icon={CheckCircle2}
-              tone="text-emerald-400"
+              tone="text-ok"
             />
             <StatCard
               label="Durée moyenne"
@@ -162,19 +162,19 @@ export default function AnalyticsPage() {
               value={String(totals.failed)}
               detail={`${totals.active_workflows}/${totals.workflows} workflows actifs`}
               icon={XCircle}
-              tone="text-rose-400"
+              tone="text-brick"
             />
           </div>
 
-          <Card className="border-zinc-800 bg-zinc-900 p-4">
+          <Card className="border-rule bg-surface p-4">
             <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-sm font-medium text-zinc-300">Exécutions par jour</h2>
-              <div className="flex items-center gap-3 text-xs text-zinc-500">
+              <h2 className="text-sm font-medium text-paper">Exécutions par jour</h2>
+              <div className="flex items-center gap-3 text-xs text-faint">
                 <span className="flex items-center gap-1">
-                  <span className="h-2 w-2 rounded-sm bg-emerald-500" /> réussies
+                  <span className="h-2 w-2 rounded-sm bg-ok" /> réussies
                 </span>
                 <span className="flex items-center gap-1">
-                  <span className="h-2 w-2 rounded-sm bg-rose-500" /> échouées
+                  <span className="h-2 w-2 rounded-sm bg-brick-deep" /> échouées
                 </span>
               </div>
             </div>
@@ -193,22 +193,22 @@ export default function AnalyticsPage() {
                 </ResponsiveContainer>
               </div>
             ) : (
-              <p className="py-16 text-center text-sm text-zinc-500">
+              <p className="py-16 text-center text-sm text-faint">
                 Aucune exécution sur les {days} derniers jours.
               </p>
             )}
           </Card>
 
-          <Card className="border-zinc-800 bg-zinc-900">
-            <div className="border-b border-zinc-800 px-4 py-3">
-              <h2 className="text-sm font-medium text-zinc-300">Workflows les plus exécutés</h2>
+          <Card className="border-rule bg-surface">
+            <div className="border-b border-rule px-4 py-3">
+              <h2 className="text-sm font-medium text-paper">Workflows les plus exécutés</h2>
             </div>
             {summary.workflows.length === 0 ? (
-              <p className="p-6 text-sm text-zinc-500">Pas encore de données.</p>
+              <p className="p-6 text-sm text-faint">Pas encore de données.</p>
             ) : (
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="text-left text-xs uppercase tracking-wider text-zinc-500">
+                  <tr className="text-left text-xs uppercase tracking-wider text-faint">
                     <th className="px-4 py-2">Workflow</th>
                     <th className="px-4 py-2">Exécutions</th>
                     <th className="px-4 py-2">Succès</th>
@@ -217,20 +217,20 @@ export default function AnalyticsPage() {
                 </thead>
                 <tbody>
                   {summary.workflows.map((workflow) => (
-                    <tr key={workflow.id} className="border-t border-zinc-800/60">
+                    <tr key={workflow.id} className="border-t border-rule">
                       <td className="px-4 py-2">
                         <Link
                           href={`/dashboard/workflows/${workflow.id}`}
-                          className="text-zinc-200 hover:text-violet-300"
+                          className="text-paper hover:text-signal-text"
                         >
                           {workflow.name}
                         </Link>
                       </td>
-                      <td className="px-4 py-2 text-zinc-400">{workflow.executions}</td>
-                      <td className="px-4 py-2 text-zinc-400">
+                      <td className="px-4 py-2 text-muted">{workflow.executions}</td>
+                      <td className="px-4 py-2 text-muted">
                         {workflow.success_rate === null ? "—" : `${workflow.success_rate} %`}
                       </td>
-                      <td className="px-4 py-2 text-zinc-400">
+                      <td className="px-4 py-2 text-muted">
                         {formatDuration(workflow.avg_duration_ms)}
                       </td>
                     </tr>

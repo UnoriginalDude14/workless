@@ -39,17 +39,17 @@ function TransformNode({ data, selected }: NodeProps<TransformNodeType>) {
 
   return (
     <div
-      className={`relative px-5 py-3 rounded-xl bg-zinc-800 text-white border-2 transition-shadow ${getPulseClass()} ${getSelectedShadow()}`}
+      className={`relative px-5 py-3 rounded-none bg-raised text-paper border-2 transition-shadow ${getPulseClass()} ${getSelectedShadow()}`}
       style={{ borderColor: getBorderColor() }}
     >
       <Handle
         type="target"
         position={Position.Top}
-        className="!bg-zinc-600 !border-zinc-700 !w-3 !h-3"
+        className="!bg-rule-strong !border-rule-strong !w-3 !h-3"
       />
       <div className="flex items-center gap-2">
         <div
-          className="flex items-center justify-center w-7 h-7 rounded-md"
+          className="flex items-center justify-center w-7 h-7 rounded-none"
           style={{ backgroundColor: execStatus === "failed" ? "rgba(239,68,68,0.2)" : "rgba(6,182,212,0.2)" }}
         >
           {execStatus === "failed" ? (
@@ -58,11 +58,11 @@ function TransformNode({ data, selected }: NodeProps<TransformNodeType>) {
             <Code className="h-4 w-4" style={{ color: getBorderColor() }} />
           )}
         </div>
-        <span className="text-sm font-medium text-zinc-100">
+        <span className="text-sm font-medium text-paper">
           {data.label || "Transform"}
         </span>
         {execStatus === "running" && (
-          <span className="w-2 h-2 rounded-full bg-blue-500 animate-ping" />
+          <span className="w-2 h-2 rounded-none bg-blue-500 animate-ping" />
         )}
         {execStatus === "completed" && (
           <span className="text-green-500 text-xs">✓</span>
@@ -71,7 +71,7 @@ function TransformNode({ data, selected }: NodeProps<TransformNodeType>) {
       <Handle
         type="source"
         position={Position.Bottom}
-        className="!bg-zinc-600 !border-zinc-700 !w-3 !h-3"
+        className="!bg-rule-strong !border-rule-strong !w-3 !h-3"
       />
     </div>
   );

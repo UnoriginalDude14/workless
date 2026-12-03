@@ -425,14 +425,14 @@ export default function StepConfigPanel({
   const typeDisplayName = stepType.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 
   return (
-    <div className="w-80 border-l border-zinc-800 bg-zinc-900 flex flex-col h-full overflow-hidden">
+    <div className="w-80 border-l border-rule bg-surface flex flex-col h-full overflow-hidden">
       {/* Header */}
-      <div className="flex items-center justify-between px-4 py-3 border-b border-zinc-800">
+      <div className="flex items-center justify-between px-4 py-3 border-b border-rule">
         <div className="min-w-0">
-          <h3 className="text-sm font-semibold text-zinc-100 truncate">
+          <h3 className="text-sm font-semibold text-paper truncate">
             Configurer {label || typeDisplayName}
           </h3>
-          <p className="text-xs text-zinc-500 truncate flex items-center gap-1">
+          <p className="text-xs text-faint truncate flex items-center gap-1">
             {stepType === "error_handler" && <ShieldAlert className="h-3 w-3 text-orange-400" />}
             {typeDisplayName}
           </p>
@@ -440,7 +440,7 @@ export default function StepConfigPanel({
         <Button
           variant="ghost"
           size="icon"
-          className="h-7 w-7 shrink-0 text-zinc-500 hover:text-zinc-300"
+          className="h-7 w-7 shrink-0 text-faint hover:text-paper"
           onClick={onClose}
         >
           <X className="h-4 w-4" />
@@ -450,20 +450,20 @@ export default function StepConfigPanel({
       {/* Fields */}
       <div className="flex-1 overflow-y-auto p-4 space-y-4">
         {connectedIntegration && (
-          <div className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-200">
+          <div className="rounded-none border border-ok/30 bg-ok/12 px-3 py-2 text-xs text-ok">
             Intégration <span className="font-semibold">{connectedIntegration.type}</span> connectée —
             laisse les champs d&apos;identifiants vides pour l&apos;utiliser.
           </div>
         )}
         {fields.map((field) => (
           <div key={field.key}>
-            <label className="block text-xs font-medium text-zinc-400 mb-1.5">
+            <label className="block text-xs font-medium text-muted mb-1.5">
               {field.label}
             </label>
             {field.type === "select" ? (
               <div className="relative">
                 <select
-                  className="w-full h-9 rounded-md border border-zinc-700 bg-zinc-800 px-3 py-1 text-sm text-zinc-100 appearance-none focus:outline-none focus:ring-1 focus:ring-violet-500"
+                  className="w-full h-9 rounded-none border border-rule-strong bg-raised px-3 py-1 text-sm text-paper appearance-none focus:outline-none focus:ring-1 focus:border-signal"
                   value={(config[field.key] as string) || ""}
                   onChange={(e) => updateConfig(field.key, e.target.value)}
                 >
@@ -474,11 +474,11 @@ export default function StepConfigPanel({
                     </option>
                   ))}
                 </select>
-                <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-500 pointer-events-none" />
+                <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 h-4 w-4 text-faint pointer-events-none" />
               </div>
             ) : field.type === "textarea" ? (
               <textarea
-                className={`w-full rounded-md border border-zinc-700 bg-zinc-800 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:ring-1 focus:ring-violet-500 resize-y ${
+                className={`w-full rounded-none border border-rule-strong bg-raised px-3 py-2 text-sm text-paper placeholder:text-faint focus:outline-none focus:ring-1 focus:border-signal resize-y ${
                   field.key === "code" ? "font-mono min-h-[300px]" : "min-h-[80px]"
                 }`}
                 rows={field.key === "code" ? 15 : undefined}
@@ -489,14 +489,14 @@ export default function StepConfigPanel({
             ) : field.type === "number" ? (
               <Input
                 type="number"
-                className="bg-zinc-800 border-zinc-700 text-zinc-100 placeholder:text-zinc-500"
+                className="bg-raised border-rule-strong text-paper placeholder:text-faint"
                 placeholder={field.placeholder}
                 value={(config[field.key] as string) || ""}
                 onChange={(e) => updateConfig(field.key, e.target.value)}
               />
             ) : field.type === "keyvalue" ? (
               <Input
-                className="bg-zinc-800 border-zinc-700 text-zinc-100 placeholder:text-zinc-500"
+                className="bg-raised border-rule-strong text-paper placeholder:text-faint"
                 placeholder={field.placeholder}
                 value={(config[field.key] as string) || ""}
                 onChange={(e) => updateConfig(field.key, e.target.value)}
@@ -505,14 +505,14 @@ export default function StepConfigPanel({
               <Input
                 type="password"
                 autoComplete="new-password"
-                className="bg-zinc-800 border-zinc-700 text-zinc-100 placeholder:text-zinc-500"
+                className="bg-raised border-rule-strong text-paper placeholder:text-faint"
                 placeholder={field.placeholder}
                 value={(config[field.key] as string) || ""}
                 onChange={(e) => updateConfig(field.key, e.target.value)}
               />
             ) : (
               <Input
-                className="bg-zinc-800 border-zinc-700 text-zinc-100 placeholder:text-zinc-500"
+                className="bg-raised border-rule-strong text-paper placeholder:text-faint"
                 placeholder={field.placeholder}
                 value={field.key === "label" ? label : ((config[field.key] as string) || "")}
                 onChange={(e) => {
@@ -528,35 +528,35 @@ export default function StepConfigPanel({
         ))}
         {showsJsonEditor && (
           <div>
-            <label className="block text-xs font-medium text-zinc-400 mb-1.5">
+            <label className="block text-xs font-medium text-muted mb-1.5">
               Config (JSON)
             </label>
             <textarea
-              className="w-full min-h-[140px] rounded-md border border-zinc-700 bg-zinc-800 px-3 py-2 text-sm font-mono text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:ring-1 focus:ring-violet-500 resize-y"
+              className="w-full min-h-[140px] rounded-none border border-rule-strong bg-raised px-3 py-2 text-sm font-mono text-paper placeholder:text-faint focus:outline-none focus:ring-1 focus:border-signal resize-y"
               value={rawConfig}
               onChange={(e) => setRawConfig(e.target.value)}
               onBlur={commitRawConfig}
               spellCheck={false}
             />
             {rawError && (
-              <p className="mt-1 text-xs text-red-400 font-mono break-all">{rawError}</p>
+              <p className="mt-1 text-xs text-brick font-mono break-all">{rawError}</p>
             )}
-            <p className="mt-1.5 text-xs text-zinc-500 leading-relaxed">
-              <span className="font-mono text-zinc-400">{stepType}</span> is registered on the
+            <p className="mt-1.5 text-xs text-faint leading-relaxed">
+              <span className="font-mono text-muted">{stepType}</span> is registered on the
               server and does not describe its config, so it is edited as raw JSON. See{" "}
-              <span className="font-mono text-zinc-400">docs/steps.md</span>.
+              <span className="font-mono text-muted">docs/steps.md</span>.
             </p>
           </div>
         )}
         {stepType === "code" && (
-          <div className="rounded-md border border-cyan-900/50 bg-cyan-950/20 p-3">
+          <div className="rounded-none border border-cyan-900/50 bg-cyan-950/20 p-3">
             <p className="text-xs text-cyan-400 leading-relaxed">
               The code runs in a sandboxed Node.js VM. Use <code className="text-cyan-300 font-mono text-[11px] bg-cyan-950/50 px-1 rounded">return</code> to output data. Input is available in <code className="text-cyan-300 font-mono text-[11px] bg-cyan-950/50 px-1 rounded">input</code> object.
             </p>
           </div>
         )}
         {stepType === "ai" && (
-          <div className="rounded-md border border-purple-900/50 bg-purple-950/20 p-3">
+          <div className="rounded-none border border-purple-900/50 bg-purple-950/20 p-3">
             <p className="text-xs text-purple-300 leading-relaxed">
               The reply is stored as <code className="text-purple-200 font-mono text-[11px] bg-purple-950/50 px-1 rounded">response</code> for the next steps. Interpolate upstream data with <code className="text-purple-200 font-mono text-[11px] bg-purple-950/50 px-1 rounded">{"{{field}}"}</code> or the whole payload with <code className="text-purple-200 font-mono text-[11px] bg-purple-950/50 px-1 rounded">{"{{input}}"}</code>. Ollama runs locally, no key required.
             </p>
@@ -564,11 +564,11 @@ export default function StepConfigPanel({
         )}
 
         {!["trigger", "webhook", "schedule"].includes(stepType) && (
-          <div className="border-t border-zinc-800 pt-4 space-y-3">
-            <h4 className="text-xs font-semibold text-zinc-400 uppercase tracking-wider">
+          <div className="border-t border-rule pt-4 space-y-3">
+            <h4 className="text-xs font-semibold text-muted uppercase tracking-wider">
               Retry on failure
             </h4>
-            <label className="flex items-center gap-2 text-xs text-zinc-400">
+            <label className="flex items-center gap-2 text-xs text-muted">
               <input
                 type="checkbox"
                 className="accent-violet-500"
@@ -578,39 +578,39 @@ export default function StepConfigPanel({
               Retry this step when it fails
             </label>
             <div>
-              <label className="block text-xs font-medium text-zinc-400 mb-1.5">If it still fails</label>
+              <label className="block text-xs font-medium text-muted mb-1.5">If it still fails</label>
               <div className="relative">
                 <select
-                  className="w-full h-9 rounded-md border border-zinc-700 bg-zinc-800 px-3 py-1 text-sm text-zinc-100 appearance-none focus:outline-none focus:ring-1 focus:ring-violet-500"
+                  className="w-full h-9 rounded-none border border-rule-strong bg-raised px-3 py-1 text-sm text-paper appearance-none focus:outline-none focus:ring-1 focus:border-signal"
                   value={(config.on_error as string) || (config.continue_on_fail ? "continue" : "stop")}
                   onChange={(e) => updateConfig("on_error", e.target.value)}
                 >
                   <option value="stop">Stop the execution</option>
                   <option value="continue">Continue with the error in _error</option>
                 </select>
-                <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-500 pointer-events-none" />
+                <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 h-4 w-4 text-faint pointer-events-none" />
               </div>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-medium text-zinc-400 mb-1.5">Max tries (1-5)</label>
+                <label className="block text-xs font-medium text-muted mb-1.5">Max tries (1-5)</label>
                 <Input
                   type="number"
                   min={1}
                   max={5}
-                  className="bg-zinc-800 border-zinc-700 text-zinc-100"
+                  className="bg-raised border-rule-strong text-paper"
                   placeholder="3"
                   value={(config.max_tries as string) || ""}
                   onChange={(e) => updateConfig("max_tries", e.target.value)}
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-zinc-400 mb-1.5">Wait (ms)</label>
+                <label className="block text-xs font-medium text-muted mb-1.5">Wait (ms)</label>
                 <Input
                   type="number"
                   min={0}
                   max={5000}
-                  className="bg-zinc-800 border-zinc-700 text-zinc-100"
+                  className="bg-raised border-rule-strong text-paper"
                   placeholder="1000"
                   value={(config.wait_between_tries as string) || ""}
                   onChange={(e) => updateConfig("wait_between_tries", e.target.value)}
@@ -622,8 +622,8 @@ export default function StepConfigPanel({
 
         {/* Webhook Info */}
         {stepType === "webhook" && (
-              <div className="border-t border-zinc-800 pt-4 mt-2 space-y-3">
-                <h4 className="text-xs font-semibold text-zinc-400 uppercase tracking-wider">
+              <div className="border-t border-rule pt-4 mt-2 space-y-3">
+                <h4 className="text-xs font-semibold text-muted uppercase tracking-wider">
                   Webhook
                 </h4>
 
@@ -631,17 +631,17 @@ export default function StepConfigPanel({
                   <>
                     {/* URL */}
                     <div>
-                      <label className="block text-xs font-medium text-zinc-400 mb-1.5">
+                      <label className="block text-xs font-medium text-muted mb-1.5">
                         URL
                       </label>
                       <div className="flex gap-1">
-                        <code className="flex-1 rounded-md border border-zinc-700 bg-zinc-800 px-3 py-2 text-xs text-zinc-200 font-mono truncate">
+                        <code className="flex-1 rounded-none border border-rule-strong bg-raised px-3 py-2 text-xs text-paper font-mono truncate">
                           {webhookUrl}
                         </code>
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="h-9 w-9 shrink-0 text-zinc-400 hover:text-zinc-200"
+                          className="h-9 w-9 shrink-0 text-muted hover:text-paper"
                           onClick={() => {
                             navigator.clipboard.writeText(webhookUrl);
                             toast.success("URL copiée");
@@ -655,14 +655,14 @@ export default function StepConfigPanel({
 
                     {/* Status */}
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-medium text-zinc-400">Statut</span>
+                      <span className="text-xs font-medium text-muted">Statut</span>
                       <span
                         className={`text-xs font-semibold flex items-center gap-1 ${
-                          webhook.is_active ? "text-green-400" : "text-red-400"
+                          webhook.is_active ? "text-green-400" : "text-brick"
                         }`}
                       >
                         <span
-                          className={`w-2 h-2 rounded-full ${
+                          className={`w-2 h-2 rounded-none ${
                             webhook.is_active ? "bg-green-400" : "bg-red-400"
                           }`}
                         />
@@ -676,7 +676,7 @@ export default function StepConfigPanel({
                       size="sm"
                       className={`w-full text-xs ${
                         webhook.is_active
-                          ? "border-red-800/50 text-red-400 hover:bg-red-950/30"
+                          ? "border-red-800/50 text-brick hover:bg-red-950/30"
                           : "border-green-800/50 text-green-400 hover:bg-green-950/30"
                       }`}
                       onClick={() => toggleMutation.mutate()}
@@ -695,7 +695,7 @@ export default function StepConfigPanel({
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="w-full text-xs text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800"
+                        className="w-full text-xs text-muted hover:text-paper hover:bg-raised"
                         onClick={() => setRegenerateConfirm(true)}
                       >
                         <RotateCcw className="h-3.5 w-3.5 mr-1.5" />
@@ -720,7 +720,7 @@ export default function StepConfigPanel({
                         <Button
                           variant="ghost"
                           size="sm"
-                          className="text-xs text-zinc-400"
+                          className="text-xs text-muted"
                           onClick={() => setRegenerateConfirm(false)}
                         >
                           <X className="h-3.5 w-3.5" />
@@ -729,8 +729,8 @@ export default function StepConfigPanel({
                     )}
                   </>
                 ) : (
-                  <div className="rounded-md border border-zinc-800 bg-zinc-900/50 p-3">
-                    <p className="text-xs text-zinc-500 text-center">
+                  <div className="rounded-none border border-rule bg-surface p-3">
+                    <p className="text-xs text-faint text-center">
                       {webhooksData ? (
                         <>
                           Aucun webhook configuré pour ce step.
@@ -738,7 +738,7 @@ export default function StepConfigPanel({
                           <Button
                             variant="link"
                             size="sm"
-                            className="text-xs text-violet-400 px-0 h-auto"
+                            className="text-xs text-signal-text px-0 h-auto"
                             onClick={async () => {
                               try {
                                 await webhooksApi.create(workflowId, nodeId);
@@ -765,9 +765,9 @@ export default function StepConfigPanel({
           </div>
 
       {/* Actions */}
-      <div className="border-t border-zinc-800 p-4 space-y-2">
+      <div className="border-t border-rule p-4 space-y-2">
         <Button
-          className="w-full bg-violet-600 hover:bg-violet-500 text-white"
+          className="w-full bg-signal hover:bg-signal text-paper"
           onClick={handleApply}
         >
           <Save className="h-4 w-4 mr-2" />
@@ -775,7 +775,7 @@ export default function StepConfigPanel({
         </Button>
         <Button
           variant="ghost"
-          className="w-full text-red-400 hover:text-red-300 hover:bg-red-900/20"
+          className="w-full text-brick hover:text-brick hover:bg-red-900/20"
           onClick={handleDelete}
         >
           <Trash2 className="h-4 w-4 mr-2" />

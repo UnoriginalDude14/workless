@@ -135,13 +135,13 @@ const paletteItems: PaletteItem[] = [
 ];
 
 const categoryColors: Record<string, string> = {
-  trigger: "border-emerald-500/30 hover:border-emerald-500/60",
-  action: "border-violet-500/30 hover:border-violet-500/60",
+  trigger: "border-ok/30 hover:border-ok/60",
+  action: "border-signal/30 hover:border-signal/60",
 };
 
 const categoryDotColors: Record<string, string> = {
-  trigger: "bg-emerald-500",
-  action: "bg-violet-500",
+  trigger: "bg-ok",
+  action: "bg-signal",
 };
 
 export default function WorkflowBuilderPage() {
@@ -826,17 +826,17 @@ export default function WorkflowBuilderPage() {
 
   if (workflowLoading) {
     return (
-      <div className="flex items-center justify-center h-full bg-zinc-950">
-        <div className="text-zinc-500">Chargement du workflow...</div>
+      <div className="flex items-center justify-center h-full bg-ground">
+        <div className="text-faint">Chargement du workflow...</div>
       </div>
     );
   }
 
   const statusColor: Record<string, string> = {
-    draft: "bg-zinc-800 text-zinc-400",
-    active: "bg-emerald-900/30 text-emerald-400",
-    paused: "bg-amber-900/30 text-amber-400",
-    archived: "bg-zinc-800 text-zinc-500",
+    draft: "bg-raised text-muted",
+    active: "bg-ok/15 text-ok",
+    paused: "bg-ochre/10 text-ochre",
+    archived: "bg-raised text-faint",
   };
 
   // Execution overlay data
@@ -848,11 +848,11 @@ export default function WorkflowBuilderPage() {
   return (
     <div className="flex flex-col h-full">
       {/* Top bar */}
-      <div className="flex items-center justify-between border-b border-zinc-800 bg-zinc-900 px-4 py-2">
+      <div className="flex items-center justify-between border-b border-rule bg-surface px-4 py-2">
         <div className="flex items-center gap-3">
           <Link
             href="/dashboard/workflows"
-            className="text-zinc-500 hover:text-zinc-300"
+            className="text-faint hover:text-paper"
           >
             <ArrowLeft className="h-5 w-5" />
           </Link>
@@ -862,18 +862,18 @@ export default function WorkflowBuilderPage() {
               onChange={(e) =>
                 useWorkflowStore.getState().setWorkflowMeta({ name: e.target.value })
               }
-              className="bg-transparent text-zinc-100 font-semibold text-lg border-none outline-none focus:ring-0"
+              className="bg-transparent text-paper font-semibold text-lg border-none outline-none focus:ring-0"
             />
             {workflowMeta?.status && (
               <span
-                className={`text-xs px-2 py-0.5 rounded ${
-                  statusColor[workflowMeta.status] || "bg-zinc-800 text-zinc-500"
+                className={`text-xs px-2 py-0.5 ${
+                  statusColor[workflowMeta.status] || "bg-raised text-faint"
                 }`}
               >
                 {workflowMeta.status}
               </span>
             )}
-            <span className="flex items-center gap-1 text-xs text-zinc-500">
+            <span className="flex items-center gap-1 text-xs text-faint">
               max
               <input
                 type="number"
@@ -887,16 +887,16 @@ export default function WorkflowBuilderPage() {
                   useWorkflowStore.getState().setWorkflowMeta({ max_concurrent: value });
                   setDirty(true);
                 }}
-                className="w-14 rounded border border-zinc-700 bg-zinc-800 px-1 py-0.5 text-zinc-200"
+                className="w-14 border border-rule-strong bg-raised px-1 py-0.5 text-paper"
               />
               /run
             </span>
             {isDirty && (
-              <span className="text-xs text-amber-500">• Modifications non sauvegardées</span>
+              <span className="text-xs text-ochre">• Modifications non sauvegardées</span>
             )}
             <Link
               href={`/dashboard/workflows/${workflowId}/history`}
-              className="inline-flex items-center gap-1 rounded border border-zinc-700 px-2 py-0.5 text-xs text-zinc-400 transition-colors hover:bg-zinc-800 hover:text-zinc-200"
+              className="inline-flex items-center gap-1 border border-rule-strong px-2 py-0.5 text-xs text-muted transition-colors hover:bg-raised hover:text-paper"
               title="Historique des versions — restauration sans perte de l'historique"
             >
               <History className="h-3.5 w-3.5" /> Historique
@@ -908,7 +908,7 @@ export default function WorkflowBuilderPage() {
           <Button
             variant="ghost"
             size="icon"
-            className="h-8 w-8 text-zinc-500 hover:text-zinc-300 disabled:opacity-30"
+            className="h-8 w-8 text-faint hover:text-paper disabled:opacity-30"
             onClick={handleUndo}
             disabled={!canUndo}
             title="Annuler (Ctrl+Z)"
@@ -918,7 +918,7 @@ export default function WorkflowBuilderPage() {
           <Button
             variant="ghost"
             size="icon"
-            className="h-8 w-8 text-zinc-500 hover:text-zinc-300 disabled:opacity-30"
+            className="h-8 w-8 text-faint hover:text-paper disabled:opacity-30"
             onClick={handleRedo}
             disabled={!canRedo}
             title="Refaire (Ctrl+Y)"
@@ -926,13 +926,13 @@ export default function WorkflowBuilderPage() {
             <Redo2 className="h-4 w-4" />
           </Button>
 
-          <div className="w-px h-5 bg-zinc-700 mx-1" />
+          <div className="w-px h-5 bg-rule-strong mx-1" />
 
           {/* Copy/Paste buttons */}
           <Button
             variant="ghost"
             size="icon"
-            className="h-8 w-8 text-zinc-500 hover:text-zinc-300 disabled:opacity-30"
+            className="h-8 w-8 text-faint hover:text-paper disabled:opacity-30"
             onClick={handleCopyNode}
             disabled={!selectedNode}
             title="Copier le step (Ctrl+C)"
@@ -942,7 +942,7 @@ export default function WorkflowBuilderPage() {
           <Button
             variant="ghost"
             size="icon"
-            className="h-8 w-8 text-zinc-500 hover:text-zinc-300 disabled:opacity-30"
+            className="h-8 w-8 text-faint hover:text-paper disabled:opacity-30"
             onClick={handlePasteNode}
             disabled={!clipboard}
             title="Coller le step (Ctrl+V)"
@@ -950,13 +950,13 @@ export default function WorkflowBuilderPage() {
             <ClipboardPaste className="h-4 w-4" />
           </Button>
 
-          <div className="w-px h-5 bg-zinc-700 mx-1" />
+          <div className="w-px h-5 bg-rule-strong mx-1" />
 
           {/* Auto Layout button */}
           <Button
             variant="ghost"
             size="icon"
-            className="h-8 w-8 text-zinc-500 hover:text-zinc-300"
+            className="h-8 w-8 text-faint hover:text-paper"
             onClick={handleAutoLayout}
             title="Auto Layout (Ctrl+Shift+L)"
           >
@@ -967,7 +967,7 @@ export default function WorkflowBuilderPage() {
           <Button
             variant="ghost"
             size="icon"
-            className="h-8 w-8 text-zinc-500 hover:text-zinc-300"
+            className="h-8 w-8 text-faint hover:text-paper"
             onClick={handleZoomToFit}
             title="Zoom to Fit (Ctrl+0)"
           >
@@ -978,31 +978,31 @@ export default function WorkflowBuilderPage() {
           <Button
             variant="ghost"
             size="icon"
-            className="h-8 w-8 text-zinc-500 hover:text-zinc-300"
+            className="h-8 w-8 text-faint hover:text-paper"
             onClick={handleToggleMinimap}
             title={showMinimap ? "Cacher la minimap (Ctrl+M)" : "Afficher la minimap (Ctrl+M)"}
           >
-            <Map className={`h-4 w-4 ${showMinimap ? "" : "text-zinc-600"}`} />
+            <Map className={`h-4 w-4 ${showMinimap ? "" : "text-faint"}`} />
           </Button>
 
           {/* Export button */}
           <Button
             variant="ghost"
             size="icon"
-            className="h-8 w-8 text-zinc-500 hover:text-zinc-300"
+            className="h-8 w-8 text-faint hover:text-paper"
             onClick={handleExport}
             title="Exporter le workflow"
           >
             <FileDown className="h-4 w-4" />
           </Button>
 
-          <div className="w-px h-5 bg-zinc-700 mx-1" />
+          <div className="w-px h-5 bg-rule-strong mx-1" />
 
           {/* Execution indicator */}
           {isExecuting && (
-            <div className="flex items-center gap-1.5 px-2 py-1 rounded bg-blue-900/30 border border-blue-800/50">
-              <span className="w-2 h-2 rounded-full bg-blue-500 animate-pulse" />
-              <span className="text-xs text-blue-400 font-medium">
+            <div className="flex items-center gap-1.5 px-2 py-1 bg-blue-900/30 border border-blue-800/50">
+              <span className="w-2 h-2 rounded-none bg-blue-500 animate-pulse" />
+              <span className="text-xs text-ochre font-medium">
                 Exécution en cours...
               </span>
             </div>
@@ -1012,7 +1012,7 @@ export default function WorkflowBuilderPage() {
           <Button
             variant="outline"
             size="sm"
-            className="border-zinc-700 text-zinc-300 hover:bg-zinc-800"
+            className="border-rule-strong text-paper hover:bg-raised"
             onClick={handleSave}
             disabled={isSaving || !isDirty}
             title="Enregistrer (Ctrl+S)"
@@ -1024,7 +1024,7 @@ export default function WorkflowBuilderPage() {
           {/* Execute button */}
           <Button
             size="sm"
-            className="bg-emerald-600 hover:bg-emerald-500 text-white"
+            className="bg-ok hover:bg-ok text-paper"
             onClick={handleExecute}
             disabled={executeMutation.isPending || isExecuting}
           >
@@ -1032,13 +1032,13 @@ export default function WorkflowBuilderPage() {
             {executeMutation.isPending || isExecuting ? "Exécution..." : "Exécuter"}
           </Button>
 
-          <div className="w-px h-5 bg-zinc-700 mx-1" />
+          <div className="w-px h-5 bg-rule-strong mx-1" />
 
           {/* Export button */}
           <Button
             variant="ghost"
             size="icon"
-            className="h-8 w-8 text-zinc-500 hover:text-zinc-300"
+            className="h-8 w-8 text-faint hover:text-paper"
             title="Exporter en template"
             onClick={() => {
               window.location.href = `/dashboard/workflows/${workflowId}/export`;
@@ -1052,14 +1052,14 @@ export default function WorkflowBuilderPage() {
       {/* Main area */}
       <div className="flex flex-1 overflow-hidden relative">
         {/* Step palette sidebar */}
-        <aside className="w-56 border-r border-zinc-800 bg-zinc-900 p-3 space-y-2 overflow-y-auto shrink-0">
-          <p className="text-xs font-medium text-zinc-500 uppercase tracking-wider mb-3">
+        <aside className="w-56 border-r border-rule bg-surface p-3 space-y-2 overflow-y-auto shrink-0">
+          <p className="text-xs font-medium text-faint uppercase tracking-wider mb-3">
             Steps
           </p>
 
           {/* Triggers */}
           <div className="space-y-1">
-            <p className="text-xs text-zinc-600 mb-1">Déclencheurs</p>
+            <p className="text-xs text-faint mb-1">Déclencheurs</p>
             {paletteItems
               .filter((item) => item.category === "trigger")
               .map((item) => (
@@ -1067,10 +1067,10 @@ export default function WorkflowBuilderPage() {
                   key={item.type}
                   draggable
                   onDragStart={(e) => onDragStart(e, item.type)}
-                  className={`flex items-center gap-2 rounded-lg border bg-zinc-900/50 px-3 py-2 text-sm text-zinc-300 cursor-grab hover:bg-zinc-800 transition-colors ${categoryColors[item.category]}`}
+                  className={`flex items-center gap-2 rounded-none border bg-surface px-3 py-2 text-sm text-paper cursor-grab hover:bg-raised transition-colors ${categoryColors[item.category]}`}
                 >
                   <div
-                    className={`h-2 w-2 rounded-full ${categoryDotColors[item.category]}`}
+                    className={`h-2 w-2 rounded-none ${categoryDotColors[item.category]}`}
                   />
                   {item.icon}
                   {item.label}
@@ -1079,8 +1079,8 @@ export default function WorkflowBuilderPage() {
           </div>
 
           {/* Actions */}
-          <div className="space-y-1 pt-2 border-t border-zinc-800">
-            <p className="text-xs text-zinc-600 mb-1">Actions</p>
+          <div className="space-y-1 pt-2 border-t border-rule">
+            <p className="text-xs text-faint mb-1">Actions</p>
             {paletteItems
               .filter((item) => item.category === "action")
               .map((item) => (
@@ -1088,10 +1088,10 @@ export default function WorkflowBuilderPage() {
                   key={item.type}
                   draggable
                   onDragStart={(e) => onDragStart(e, item.type)}
-                  className={`flex items-center gap-2 rounded-lg border bg-zinc-900/50 px-3 py-2 text-sm text-zinc-300 cursor-grab hover:bg-zinc-800 transition-colors ${categoryColors[item.category]}`}
+                  className={`flex items-center gap-2 rounded-none border bg-surface px-3 py-2 text-sm text-paper cursor-grab hover:bg-raised transition-colors ${categoryColors[item.category]}`}
                 >
                   <div
-                    className={`h-2 w-2 rounded-full ${categoryDotColors[item.category]}`}
+                    className={`h-2 w-2 rounded-none ${categoryDotColors[item.category]}`}
                   />
                   {item.icon}
                   {item.label}
@@ -1101,17 +1101,17 @@ export default function WorkflowBuilderPage() {
 
           {/* Types registered in config/workless.php, on this instance only */}
           {customPaletteItems.length > 0 && (
-            <div className="space-y-1 pt-2 border-t border-zinc-800">
-              <p className="text-xs text-zinc-600 mb-1">Types de cette instance</p>
+            <div className="space-y-1 pt-2 border-t border-rule">
+              <p className="text-xs text-faint mb-1">Types de cette instance</p>
               {customPaletteItems.map((item) => (
                 <div
                   key={item.type}
                   draggable
                   onDragStart={(e) => onDragStart(e, item.type)}
-                  className="flex items-center gap-2 rounded-lg border border-zinc-700 border-dashed bg-zinc-900/50 px-3 py-2 text-sm text-zinc-400 cursor-grab hover:bg-zinc-800 transition-colors"
+                  className="flex items-center gap-2 rounded-none border border-rule-strong border-dashed bg-surface px-3 py-2 text-sm text-muted cursor-grab hover:bg-raised transition-colors"
                   title="Enregistré dans config/workless.php — voir docs/steps.md"
                 >
-                  <div className="h-2 w-2 rounded-full bg-zinc-500" />
+                  <div className="h-2 w-2 rounded-none bg-faint" />
                   {item.icon}
                   <span className="font-mono text-xs">{item.label}</span>
                 </div>
@@ -1121,7 +1121,7 @@ export default function WorkflowBuilderPage() {
         </aside>
 
         {/* Canvas */}
-        <div className="flex-1 bg-zinc-950" ref={reactFlowWrapper}>
+        <div className="flex-1 bg-ground" ref={reactFlowWrapper}>
           <ReactFlowProvider>
             <ReactFlow
               nodes={nodes}
@@ -1147,10 +1147,10 @@ export default function WorkflowBuilderPage() {
               }}
             >
               <Background color="#1e293b" gap={16} />
-              <Controls className="bg-zinc-900 border-zinc-800 [&>button]:border-zinc-700 [&>button]:bg-zinc-800 [&>button]:text-zinc-400 [&>button:hover]:bg-zinc-700" />
+              <Controls className="bg-surface border-rule [&>button]:border-rule-strong [&>button]:bg-raised [&>button]:text-muted [&>button:hover]:bg-rule-strong" />
               {showMinimap && (
                 <MiniMap
-                  className="bg-zinc-900 border-zinc-800"
+                  className="bg-surface border-rule"
                   nodeColor={(n) => {
                     const type = n.type;
                     if (type === "trigger") return "#22c55e";
@@ -1190,25 +1190,25 @@ export default function WorkflowBuilderPage() {
         {/* Execution overlay */}
         {isExecuting && (
           <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-10">
-            <div className="bg-zinc-900/95 border border-zinc-700 rounded-lg shadow-xl px-4 py-3 min-w-[280px] backdrop-blur-sm">
+            <div className="bg-surface/95 border border-rule-strong rounded-none shadow-xl px-4 py-3 min-w-[280px] backdrop-blur-sm">
               <div className="flex items-center gap-2 mb-2">
-                <span className="w-2 h-2 rounded-full bg-blue-500 animate-pulse" />
-                <span className="text-sm font-medium text-zinc-200">
+                <span className="w-2 h-2 rounded-none bg-blue-500 animate-pulse" />
+                <span className="text-sm font-medium text-paper">
                   Exécution en cours...
                 </span>
               </div>
               <div className="space-y-1">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="text-zinc-500">Steps complétés</span>
+                  <span className="text-faint">Steps complétés</span>
                   <span className="text-green-400">{completedSteps.length}</span>
                 </div>
                 <div className="flex items-center justify-between text-xs">
-                  <span className="text-zinc-500">En cours</span>
-                  <span className="text-blue-400">{runningSteps.length}</span>
+                  <span className="text-faint">En cours</span>
+                  <span className="text-ochre">{runningSteps.length}</span>
                 </div>
                 <div className="flex items-center justify-between text-xs">
-                  <span className="text-zinc-500">Échecs</span>
-                  <span className="text-red-400">{failedSteps.length}</span>
+                  <span className="text-faint">Échecs</span>
+                  <span className="text-brick">{failedSteps.length}</span>
                 </div>
               </div>
             </div>
@@ -1222,41 +1222,41 @@ export default function WorkflowBuilderPage() {
             onClick={() => setEdgeDataDialog({ open: false })}
           >
             <div
-              className="bg-white rounded-xl shadow-2xl border border-zinc-200 w-full max-w-lg mx-4 overflow-hidden"
+              className="bg-surface border border-rule-strong w-full max-w-lg mx-4 overflow-hidden"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="flex items-center justify-between px-5 py-3 border-b border-zinc-200">
-                <h3 className="text-base font-semibold text-zinc-800">
+              <div className="flex items-center justify-between px-5 py-3 border-b border-rule">
+                <h3 className="text-base font-semibold text-ink">
                   Edge Data
                 </h3>
                 <button
                   onClick={() => setEdgeDataDialog({ open: false })}
-                  className="text-zinc-400 hover:text-zinc-600 text-lg leading-none"
+                  className="text-muted hover:text-faint text-lg leading-none"
                 >
                   &times;
                 </button>
               </div>
               <div className="px-5 py-4 space-y-3">
                 {edgeDataDialog.sourceLabel && (
-                  <div className="text-sm text-zinc-500">
-                    <span className="font-medium text-zinc-700">Connection: </span>
+                  <div className="text-sm text-faint">
+                    <span className="font-medium text-faint">Connection: </span>
                     {edgeDataDialog.sourceLabel}
                     {edgeDataDialog.targetLabel && <> → {edgeDataDialog.targetLabel}</>}
                   </div>
                 )}
-                <div className="text-sm font-medium text-zinc-700">
+                <div className="text-sm font-medium text-faint">
                   Last Output Data
                 </div>
-                <pre className="bg-zinc-50 border border-zinc-200 rounded-lg p-3 text-xs text-zinc-600 font-mono overflow-auto max-h-60 whitespace-pre-wrap">
+                <pre className="bg-ground border border-rule rounded-none p-3 text-xs text-faint font-mono overflow-auto max-h-60 whitespace-pre-wrap">
                   {edgeDataDialog.data
                     ? JSON.stringify(edgeDataDialog.data, null, 2)
                     : "No data available"}
                 </pre>
               </div>
-              <div className="px-5 py-3 border-t border-zinc-200 flex justify-end">
+              <div className="px-5 py-3 border-t border-rule flex justify-end">
                 <button
                   onClick={() => setEdgeDataDialog({ open: false })}
-                  className="px-4 py-2 text-sm font-medium text-zinc-700 bg-zinc-100 hover:bg-zinc-200 rounded-lg transition-colors"
+                  className="px-4 py-2 text-sm font-medium text-faint bg-zinc-100 hover:bg-zinc-200 rounded-none transition-colors"
                 >
                   Close
                 </button>

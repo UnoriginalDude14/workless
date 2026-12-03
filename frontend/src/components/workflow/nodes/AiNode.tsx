@@ -17,46 +17,46 @@ function AiNode({ data }: NodeProps<Node<AiNodeData, "ai">>) {
   const model = data.model || "gpt-4o-mini";
 
   const statusConfig = {
-    pending: { dot: "bg-amber-400", pulse: "animate-pulse" },
+    pending: { dot: "bg-ochre", pulse: "animate-pulse" },
     running: { dot: "bg-blue-400", pulse: "animate-pulse" },
     completed: { dot: "bg-green-400", pulse: "" },
     failed: { dot: "bg-red-400", pulse: "" },
-    paused: { dot: "bg-amber-400", pulse: "" },
+    paused: { dot: "bg-ochre", pulse: "" },
   };
 
   const sc = status ? statusConfig[status] : statusConfig.pending;
 
   return (
     <div
-      className={`relative rounded-xl border-2 bg-zinc-800/90 px-4 py-3 shadow-lg backdrop-blur-sm transition-all duration-200
+      className={`relative rounded-none border-2 bg-raised/90 px-4 py-3  backdrop-blur-sm transition-all duration-200
         ${status === "running" ? "border-blue-400/70 shadow-blue-500/20" : "border-purple-500/50"}`}
     >
       {/* Status dot */}
       <div
-        className={`absolute -top-1 -right-1 h-3 w-3 rounded-full ring-2 ring-zinc-900 ${sc.dot} ${sc.pulse}`}
+        className={`absolute -top-1 -right-1 h-3 w-3 rounded-none ring-2 ring-zinc-900 ${sc.dot} ${sc.pulse}`}
       />
 
       {/* Target handle (receives input) */}
       <Handle
         type="target"
         position={Position.Left}
-        className="!h-3 !w-3 !border-2 !border-zinc-700 !bg-purple-400"
+        className="!h-3 !w-3 !border-2 !border-rule-strong !bg-purple-400"
       />
 
       <div className="flex items-center gap-2">
-        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-purple-500/20">
+        <div className="flex h-8 w-8 items-center justify-center rounded-none bg-purple-500/20">
           <Sparkles className="h-4 w-4 text-purple-400" />
         </div>
         <div>
           <div className="flex items-center gap-2">
-            <span className="text-sm font-medium text-zinc-100">
+            <span className="text-sm font-medium text-paper">
               {data.label || "AI"}
             </span>
             <span className="rounded bg-purple-500/10 px-1.5 py-0.5 text-[10px] font-medium text-purple-400">
               AI
             </span>
           </div>
-          <div className="text-[10px] text-zinc-500">
+          <div className="text-[10px] text-faint">
             {provider} · {model}
           </div>
         </div>
@@ -66,7 +66,7 @@ function AiNode({ data }: NodeProps<Node<AiNodeData, "ai">>) {
       <Handle
         type="source"
         position={Position.Right}
-        className="!h-3 !w-3 !border-2 !border-zinc-700 !bg-purple-400"
+        className="!h-3 !w-3 !border-2 !border-rule-strong !bg-purple-400"
       />
     </div>
   );

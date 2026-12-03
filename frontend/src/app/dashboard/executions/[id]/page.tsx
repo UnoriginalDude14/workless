@@ -14,10 +14,10 @@ import { STATUS_STYLES } from "@/lib/status-styles";
 import type { Execution, ExecutionStepResult } from "@/types";
 
 const LOG_STYLES: Record<string, string> = {
-  info: "text-zinc-400",
-  debug: "text-zinc-600",
-  warn: "text-amber-400",
-  error: "text-rose-400",
+  info: "text-muted",
+  debug: "text-faint",
+  warn: "text-ochre",
+  error: "text-brick",
 };
 
 function formatDuration(ms: number | null | undefined): string {
@@ -124,7 +124,7 @@ export default function ExecutionDetailPage() {
   });
 
   if (isLoading || !execution) {
-    return <div className="p-10 text-sm text-zinc-500">Chargement…</div>;
+    return <div className="p-10 text-sm text-faint">Chargement…</div>;
   }
 
   const finished = ["completed", "completed_with_errors", "failed", "cancelled"].includes(execution.status);
@@ -136,46 +136,46 @@ export default function ExecutionDetailPage() {
     <div className="p-6 space-y-6">
       <div className="flex items-start justify-between gap-4">
         <div className="space-y-2">
-          <Link href="/dashboard/executions" className="inline-flex items-center gap-1 text-xs text-zinc-500 hover:text-zinc-300">
+          <Link href="/dashboard/executions" className="inline-flex items-center gap-1 text-xs text-faint hover:text-paper">
             <ArrowLeft className="h-3.5 w-3.5" /> Exécutions
           </Link>
-          <h1 className="text-2xl font-bold text-zinc-100">
+          <h1 className="text-2xl font-bold text-paper">
             {execution.workflow?.name || `Workflow #${execution.workflow_id}`}
-            <span className="ml-2 text-base font-normal text-zinc-600">#{execution.id}</span>
+            <span className="ml-2 text-base font-normal text-faint">#{execution.id}</span>
           </h1>
-          <div className="flex items-center gap-2 text-sm text-zinc-500">
-            <span className={`rounded px-2 py-0.5 text-xs ${STATUS_STYLES[execution.status] || "bg-zinc-800"}`}>
+          <div className="flex items-center gap-2 text-sm text-faint">
+            <span className={`rounded px-2 py-0.5 text-xs ${STATUS_STYLES[execution.status] || "bg-raised"}`}>
               {execution.status.replace("_", " ")}
             </span>
             <span>déclenché par {execution.triggered_by}</span>
             <span>· {formatDuration(execution.duration_ms)}</span>
             <span>· {new Date(execution.created_at).toLocaleString("fr-FR")}</span>
             {live && (
-              <span className="inline-flex items-center gap-1 rounded bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-400">
-                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" /> en direct
+              <span className="inline-flex items-center gap-1 bg-ok/12 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-ok">
+                <span className="h-1.5 w-1.5 animate-pulse rounded-none bg-ok" /> en direct
               </span>
             )}
           </div>
         </div>
         <div className="flex gap-2">
-          <Button size="sm" variant="outline" className="border-zinc-700" onClick={downloadAudit}>
+          <Button size="sm" variant="outline" className="border-rule-strong" onClick={downloadAudit}>
             <Download className="mr-1 h-4 w-4" /> Pack d&apos;audit
           </Button>
           <Link
             href={`/dashboard/executions/${executionId}/compare`}
-            className="inline-flex h-8 items-center gap-2 rounded-md border border-zinc-700 px-3 text-xs text-zinc-300 transition-colors hover:bg-zinc-800"
+            className="inline-flex h-8 items-center gap-2 rounded-none border border-rule-strong px-3 text-xs text-paper transition-colors hover:bg-raised"
           >
             <GitCompare className="h-4 w-4" /> Comparer
           </Link>
           {finished && (
             <>
-              <Button size="sm" variant="outline" className="border-zinc-700" disabled={retry.isPending} onClick={() => retry.mutate()}>
+              <Button size="sm" variant="outline" className="border-rule-strong" disabled={retry.isPending} onClick={() => retry.mutate()}>
                 <RotateCcw className="mr-1 h-4 w-4" /> Rejouer
               </Button>
               <Button
                 size="sm"
                 variant="outline"
-                className="border-zinc-700"
+                className="border-rule-strong"
                 disabled={replay.isPending}
                 onClick={() => replay.mutate()}
                 title="Rejoue la définition de cette exécution, même si le workflow a changé"
@@ -185,7 +185,7 @@ export default function ExecutionDetailPage() {
             </>
           )}
           {active && (
-            <Button size="sm" variant="outline" className="border-zinc-700" disabled={cancel.isPending} onClick={() => cancel.mutate()}>
+            <Button size="sm" variant="outline" className="border-rule-strong" disabled={cancel.isPending} onClick={() => cancel.mutate()}>
               <XCircle className="mr-1 h-4 w-4" /> Annuler
             </Button>
           )}
@@ -193,45 +193,45 @@ export default function ExecutionDetailPage() {
       </div>
 
       {execution.error_message && (
-        <div className="rounded-md border border-rose-900/60 bg-rose-950/30 p-3 text-sm text-rose-300">
+        <div className="rounded-none border border-brick/40/60 bg-brick/15/30 p-3 text-sm text-brick">
           {execution.error_message}
         </div>
       )}
 
       <section className="space-y-2">
-        <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
+        <h2 className="text-xs font-semibold uppercase tracking-wider text-faint">
           Étapes ({steps.length})
         </h2>
         {steps.length === 0 ? (
-          <Card className="border-zinc-800 bg-zinc-900 p-6 text-sm text-zinc-500">
+          <Card className="border-rule bg-surface p-6 text-sm text-faint">
             Aucune étape exécutée.
           </Card>
         ) : (
           <div className="space-y-2">
             {steps.map((result) => (
-              <Card key={result.id} className="border-zinc-800 bg-zinc-900 p-4">
+              <Card key={result.id} className="border-rule bg-surface p-4">
                 <div className="flex items-center justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="truncate text-sm text-zinc-200">
+                    <p className="truncate text-sm text-paper">
                       {result.step?.label || `Step #${result.step_id}`}
-                      <span className="ml-2 text-xs text-zinc-600">{result.step?.step_type}</span>
+                      <span className="ml-2 text-xs text-faint">{result.step?.step_type}</span>
                     </p>
-                    <p className="mt-1 text-xs text-zinc-500">
+                    <p className="mt-1 text-xs text-faint">
                       {result.attempt_number} tentative(s) · {stepDuration(result)}
                       {result.pass && result.pass > 1 ? ` · ${result.pass} passages (boucle)` : ""}
                     </p>
                   </div>
-                  <span className={`rounded px-2 py-0.5 text-xs ${STATUS_STYLES[result.status] || "bg-zinc-800 text-zinc-400"}`}>
+                  <span className={`rounded px-2 py-0.5 text-xs ${STATUS_STYLES[result.status] || "bg-raised text-muted"}`}>
                     {result.status}
                   </span>
                 </div>
 
                 {result.error_message && (
-                  <p className="mt-2 rounded bg-rose-950/40 px-2 py-1 text-xs text-rose-300">{result.error_message}</p>
+                  <p className="mt-2 bg-brick/10 px-2 py-1 text-xs text-brick">{result.error_message}</p>
                 )}
 
                 <details className="mt-3">
-                  <summary className="cursor-pointer text-xs text-zinc-500 hover:text-zinc-300">
+                  <summary className="cursor-pointer text-xs text-faint hover:text-paper">
                     Données (sortie / entrée)
                   </summary>
                   <div className="mt-2 grid gap-2 lg:grid-cols-2">
@@ -246,23 +246,23 @@ export default function ExecutionDetailPage() {
       </section>
 
       <section className="space-y-2">
-        <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
+        <h2 className="text-xs font-semibold uppercase tracking-wider text-faint">
           Logs ({logs.length})
         </h2>
-        <Card className="border-zinc-800 bg-zinc-900 p-3">
+        <Card className="border-rule bg-surface p-3">
           {logs.length === 0 ? (
-            <p className="p-3 text-sm text-zinc-500">Aucun log.</p>
+            <p className="p-3 text-sm text-faint">Aucun log.</p>
           ) : (
             <ul className="space-y-1 font-mono text-[11px]">
               {logs.map((log) => (
                 <li key={log.id} className="flex gap-2">
-                  <span className="shrink-0 text-zinc-600">
+                  <span className="shrink-0 text-faint">
                     {new Date(log.created_at).toLocaleTimeString("fr-FR")}
                   </span>
-                  <span className={`w-12 shrink-0 uppercase ${LOG_STYLES[log.level] || "text-zinc-500"}`}>
+                  <span className={`w-12 shrink-0 uppercase ${LOG_STYLES[log.level] || "text-faint"}`}>
                     {log.level}
                   </span>
-                  <span className="text-zinc-300">{log.message}</span>
+                  <span className="text-paper">{log.message}</span>
                 </li>
               ))}
             </ul>
