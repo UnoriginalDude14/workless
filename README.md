@@ -199,7 +199,7 @@ the browser logs in against the containerised frontend with no console error.
 | `transform` | `json_path`, `concat`, `format`, `upper`, `lower` |
 | `loop` | Runs its body once per pass: `max_iterations` (1–50), optional `condition_field`/`condition_operator`/`condition_value` exit; each pass is counted in `execution_step_results.pass` |
 | `approval` | Human in the loop |
-| `database_query` | Single `SELECT`/`WITH` statement, DML and stacked queries refused before reaching the DB, 1000-row cap |
+| `database_query` | Reads one engine table (`executions`, `schedules`, `steps`, `workflows`) with declared columns and filters; the workspace predicate is injected and no raw SQL is accepted, 1000-row cap |
 | `sub_workflow` | Run another workflow, with a recursion guard (`_workflow_depth`) |
 | `file_upload` | Write to a configured disk, no path traversal |
 | `code` | JavaScript in a `node:vm` sandbox with a timeout |

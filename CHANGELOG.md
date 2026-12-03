@@ -135,8 +135,9 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
   injects the workspace predicate, which no filter can override. `query`, `sql`,
   `bindings` and a chosen `connection` are refused with a message pointing at
   the new shape. This is what stops `select * from executions` from reading
-  every tenant's rows (#58). The `sql-digest` template and the `nightly-export`
-  recipe are migrated in the same change.
+  every tenant's rows (#58). The `sql-digest` template, the `nightly-export`
+  recipe, the demo seed and every document that described the old contract are
+  migrated in the same change.
 
 ### Fixed
 - A `sub_workflow` step resolved its target globally: a member of workspace A

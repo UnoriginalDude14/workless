@@ -61,6 +61,13 @@ class DatabaseQueryRunner implements StepRunnerInterface, WorkspaceAware
             ];
         }
 
+        if (array_key_exists('bindings', $config)) {
+            return [
+                'success' => false,
+                'error' => 'bindings is no longer used by a database_query step; each filter carries its own value.',
+            ];
+        }
+
         if (array_key_exists('connection', $config) && trim((string) $config['connection']) !== '') {
             return [
                 'success' => false,
@@ -204,20 +211,24 @@ class DatabaseQueryRunner implements StepRunnerInterface, WorkspaceAware
 
         $declared = $config['filters'] ?? [];
 
-        foreach (is_array($declared) ? $declared : [] as $filter) {
+        if (! is_array($declared)) {
+            return 'filters must be a list of {column, operator, value} objects.';
+        }
+
+        foreach ($declared as $filter) {
             if (! is_array($filter)) {
                 return 'Each filter must be an object with column, operator and value.';
             }
 
             $filters[] = [
-                'column' => (string) ($filter['column'] ?? ''),
+                'column' => trim((string) ($filter['column'] ?? '')),
                 'operator' => strtolower(trim((string) ($filter['operator'] ?? '='))),
                 'value' => $filter['value'] ?? null,
             ];
         }
 
         foreach ($filters as $index => $filter) {
-            $name = trim($filter['column']);
+            $name = $filter['column'];
 
             if ($name === 'workspace_id') {
                 return 'workspace_id is injected by the engine and cannot be filtered on.';

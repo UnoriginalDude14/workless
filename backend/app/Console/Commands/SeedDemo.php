@@ -116,13 +116,17 @@ class SeedDemo extends Command
 
         $report = $this->workflow($workspace, 'Rapport du matin', 'active', [
             ['cron', 'schedule', 'Chaque matin', ['cron' => '0 7 * * *']],
-            ['stats', 'database_query', 'Lire les chiffres', [
-                'query' => 'select count(*) as runs from executions',
+            ['stats', 'database_query', 'Lire les exécutions', [
+                'table' => 'executions',
+                'columns' => 'id, status, created_at',
+                'order_by' => 'created_at',
+                'direction' => 'desc',
+                'limit' => 10,
             ]],
             ['mail', 'email', 'Envoyer le rapport', [
                 'to' => 'team@example.com',
                 'subject' => 'Rapport du matin',
-                'body' => 'Exécutions: {{stats.rows.0.count}}',
+                'body' => 'Dernière exécution: {{stats.rows.0.status}} ({{stats.rows.0.created_at}})',
             ]],
         ], [
             ['cron', 'stats', 'success'],

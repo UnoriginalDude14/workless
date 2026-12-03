@@ -49,14 +49,14 @@ creates one) to get the token and the HMAC secret.
 
 `schedule` → `database_query` → `transform` → `file_upload`
 
-Reads the last executions with a read-only query, selects the `rows` array, and
-writes the run payload to the `s3` disk. The query runner wraps whatever you give
-it in `select * from (<your sql>) as workless_query limit N` — a write is not
-possible from here, only a `select` that parses.
+Reads the workspace's last executions, selects the `rows` array, and writes the
+run payload to the `s3` disk. The step declares a table, columns and filters; the
+engine builds the statement and injects the workspace predicate, so the export
+can only contain this workspace's rows.
 
 **Credentials:** an `s3` disk in `backend/config/filesystems.php` (the step never
 invents an adapter). A `Schedule` row for the trigger.
-**Edit first:** the SQL, the bucket and the disk name.
+**Edit first:** the table and columns, the bucket and the disk name.
 
 ## What the files look like
 

@@ -152,6 +152,28 @@ class UtilityRunnersTest extends TestCase
         $this->assertSame(1000, $result['data']['limit']);
     }
 
+    public function test_database_query_refuses_a_non_list_of_filters(): void
+    {
+        $result = (new DatabaseQueryRunner)->forWorkspace(Workspace::factory()->create()->id)->run([], [
+            'table' => 'executions',
+            'filters' => 'status=failed',
+        ]);
+
+        $this->assertFalse($result['success']);
+        $this->assertStringContainsString('filters must be a list', $result['error']);
+    }
+
+    public function test_database_query_refuses_leftover_bindings(): void
+    {
+        $result = (new DatabaseQueryRunner)->forWorkspace(Workspace::factory()->create()->id)->run([], [
+            'table' => 'executions',
+            'bindings' => ['Ada'],
+        ]);
+
+        $this->assertFalse($result['success']);
+        $this->assertStringContainsString('bindings is no longer used', $result['error']);
+    }
+
     public function test_database_query_refuses_without_a_workspace(): void
     {
         $result = (new DatabaseQueryRunner)->run([], ['table' => 'executions']);

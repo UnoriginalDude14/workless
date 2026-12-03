@@ -45,6 +45,22 @@ class TemplateTest extends TestCase
         $this->assertArrayNotHasKey('config', $first);
     }
 
+    public function test_no_template_passes_raw_sql_to_a_database_query_step(): void
+    {
+        // A template is a promise that its steps run: a retired key only fails
+        // when someone instantiates it, months later.
+        foreach (config('templates') as $key => $template) {
+            foreach ($template['steps'] as $step) {
+                if ($step['type'] !== 'database_query') {
+                    continue;
+                }
+
+                $this->assertArrayHasKey('table', $step['config'], "Template {$key} has no table");
+                $this->assertArrayNotHasKey('query', $step['config'], "Template {$key} still passes raw SQL");
+            }
+        }
+    }
+
     public function test_a_template_can_be_instantiated_into_the_workspace(): void
     {
         $response = $this->postJson('/api/templates/slack-notify')->assertCreated();

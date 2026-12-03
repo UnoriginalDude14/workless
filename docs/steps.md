@@ -36,7 +36,7 @@ palette under "Types de cette instance".
 | `code` | — | run JavaScript (opt-in) | `code` |
 | `approval` | — | pause for a human decision | — |
 | `ai` | — | one model completion | `prompt` |
-| `database_query` | — | read-only SQL | `query` |
+| `database_query` | — | read a table, scoped | `table` |
 | `sub_workflow` | — | run another workflow | `workflow_id` or `workflow` |
 | `file_upload` | — | write a file to a disk | `path`, content |
 | `loop` | — | iterate with a stop condition | — |
@@ -263,6 +263,12 @@ the workflow for `executions`, `schedules` and `steps` — and a filter on
 plain name, and a chosen `connection` are refused too.
 
 **Returns:** `rows`, `row_count`, `truncated`, `limit`, `duration_ms`.
+
+A `like` filter keeps SQL's wildcards: `%` and `_` match anything, and there is no
+`escape` clause. Use it for a prefix, not for an exact value that contains `_`.
+
+The builder panel exposes one equality filter (`filter_column` / `filter_value`);
+`filters` is for the API and for recipes.
 
 ```json
 { "table": "executions", "columns": "id, status", "filter_column": "status",

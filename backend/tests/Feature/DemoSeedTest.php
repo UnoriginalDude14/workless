@@ -6,6 +6,7 @@ use App\Models\ApprovalRequest;
 use App\Models\Execution;
 use App\Models\Integration;
 use App\Models\Schedule;
+use App\Models\Step;
 use App\Models\User;
 use App\Models\WebhookTrigger;
 use App\Models\Workflow;
@@ -62,6 +63,22 @@ class DemoSeedTest extends TestCase
         // Every run cites the definition it used, otherwise the "Rejeu à
         // l'identique" button answers 422 on a demo the visitor is looking at.
         $this->assertSame(0, Execution::whereNull('workflow_version_id')->count());
+    }
+
+    public function test_the_seeded_steps_use_the_current_config_shape(): void
+    {
+        $this->artisan('workless:demo')->assertSuccessful();
+
+        // A step seeded with a retired key only breaks when someone runs it,
+        // on the demo the README points at — not when the demo is built.
+        $steps = Step::where('step_type', 'database_query')->get();
+
+        $this->assertNotEmpty($steps);
+
+        foreach ($steps as $step) {
+            $this->assertArrayHasKey('table', $step->config, $step->label.' has no table');
+            $this->assertArrayNotHasKey('query', $step->config, $step->label.' still passes raw SQL');
+        }
     }
 
     public function test_the_demo_account_can_log_in(): void
