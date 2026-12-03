@@ -6,7 +6,7 @@ All routes are under `/api`. Everything except `POST /auth/register`,
 Full list, generated from the app itself:
 
 ```bash
-cd backend && php artisan route:list --path=api      # 62 routes
+cd backend && php artisan route:list --path=api      # 63 routes
 ```
 
 ## A real session
@@ -114,6 +114,11 @@ curl -s localhost:8123/api/executions/1/audit -H "Authorization: Bearer $TOKEN" 
 with its attempt count, and the logs. Nothing secret is included — integrations
 are never resolved. It is served as a download
 (`Content-Disposition: attachment`).
+
+The same pack exists as a **document**: `GET /api/executions/{id}/audit.html`
+answers `text/html`, one self-contained file (no script, no external asset,
+`@media print` inverts it to paper). It is what you open when you have to explain
+a run to a person rather than to a tool.
 
 The shape is published as [`audit.schema.json`](audit.schema.json) (JSON Schema
 draft-07), so a downstream tool validates the pack instead of reverse-engineering
@@ -237,6 +242,7 @@ method and path.
 | GET | `/api/executions` |
 | GET | `/api/executions/{execution}` |
 | GET | `/api/executions/{execution}/audit` |
+| GET | `/api/executions/{execution}/audit.html` |
 | POST | `/api/executions/{execution}/cancel` |
 | GET | `/api/executions/{execution}/compare` |
 | POST | `/api/executions/{execution}/replay` |

@@ -288,6 +288,21 @@ export const executionsApi = {
     return res.blob();
   },
 
+  // The audit pack as a self-contained HTML document: open it, print it, send
+  // it. Fetched as a blob because a new tab cannot carry the bearer token.
+  auditDocument: async (id: number): Promise<Blob> => {
+    const res = await fetch(`${API_BASE}/executions/${id}/audit.html`, {
+      headers: { Accept: 'text/html', ...authHeader() },
+    });
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ message: res.statusText }));
+      throw new ApiError(err.message || `API Error: ${res.status}`, res.status);
+    }
+
+    return res.blob();
+  },
+
   // Server-sent events for one execution. Returns a stop function: the caller
   // closes the stream once the run reached a terminal status.
   stream: (

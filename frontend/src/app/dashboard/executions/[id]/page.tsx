@@ -4,13 +4,14 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Download, GitCompare, History, RotateCcw, XCircle } from "lucide-react";
+import { ArrowLeft, Download, FileText, GitCompare, History, RotateCcw, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { JsonBlock } from "@/components/ui/JsonBlock";
 import { executionsApi } from "@/lib/api";
 import { STATUS_STYLES } from "@/lib/status-styles";
+import { RunRibbon } from "@/components/run-ribbon";
 import type { Execution, ExecutionStepResult } from "@/types";
 
 const LOG_STYLES: Record<string, string> = {
@@ -114,6 +115,22 @@ export default function ExecutionDetailPage() {
     }
   };
 
+  // The document is fetched as a blob and opened from a local URL: a new tab
+  // cannot send the bearer token, and the file has to survive the tab.
+  const openAuditDocument = async () => {
+    try {
+      const blob = await executionsApi.auditDocument(executionId);
+      const url = URL.createObjectURL(
+        new Blob([blob], { type: "text/html;charset=utf-8" })
+      );
+      window.open(url, "_blank", "noopener");
+      // Give the tab time to load the blob before releasing it.
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    } catch (error) {
+      toast.error((error as Error).message);
+    }
+  };
+
   const cancel = useMutation({
     mutationFn: () => executionsApi.cancel(executionId),
     onSuccess: () => {
@@ -161,6 +178,15 @@ export default function ExecutionDetailPage() {
           <Button size="sm" variant="outline" className="border-rule-strong" onClick={downloadAudit}>
             <Download className="mr-1 h-4 w-4" /> Pack d&apos;audit
           </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            className="border-rule-strong"
+            onClick={openAuditDocument}
+            title="Le même pack, en document imprimable et partageable"
+          >
+            <FileText className="mr-1 h-4 w-4" /> Document
+          </Button>
           <Link
             href={`/dashboard/executions/${executionId}/compare`}
             className="inline-flex h-8 items-center gap-2 rounded-none border border-rule-strong px-3 text-xs text-paper transition-colors hover:bg-raised"
@@ -192,8 +218,10 @@ export default function ExecutionDetailPage() {
         </div>
       </div>
 
+      <RunRibbon steps={steps} />
+
       {execution.error_message && (
-        <div className="rounded-none border border-brick/40/60 bg-brick/15/30 p-3 text-sm text-brick">
+        <div className="rounded-none border border-brick/40 bg-brick/10 p-3 text-sm text-brick">
           {execution.error_message}
         </div>
       )}
@@ -209,7 +237,7 @@ export default function ExecutionDetailPage() {
         ) : (
           <div className="space-y-2">
             {steps.map((result) => (
-              <Card key={result.id} className="border-rule bg-surface p-4">
+              <Card key={result.id} id={`step-${result.id}`} className="border-rule bg-surface p-4">
                 <div className="flex items-center justify-between gap-3">
                   <div className="min-w-0">
                     <p className="truncate text-sm text-paper">

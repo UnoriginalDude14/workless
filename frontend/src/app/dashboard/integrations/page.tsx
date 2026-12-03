@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Mail, Globe, MessageCircle, ExternalLink } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card } from "@/components/ui/card";
+import { Masthead, MetaItem } from "@/components/shell/masthead";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -114,13 +115,12 @@ export default function IntegrationsPage() {
 
   return (
     <div className="p-6 space-y-6">
-      {/* Header */}
-      <div>
-        <h1 className="text-2xl font-bold text-paper">Intégrations</h1>
-        <p className="text-sm text-faint mt-1">
-          Connectez vos services préférés
-        </p>
-      </div>
+      <Masthead
+        index="07 — système"
+        title="Intégrations"
+        description="Les services que les étapes peuvent appeler, et l'état de chaque connexion."
+        meta={<MetaItem label="connectées" value={`${connectedTypes.length} / ${integrations.length}`} />}
+      />
 
       {/* Loading */}
       {isLoading ? (
