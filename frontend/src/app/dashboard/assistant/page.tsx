@@ -5,7 +5,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { assistantApi, ApiError } from "@/lib/api";
 import type { AssistantMessage } from "@/types";
 import { Button } from "@/components/ui/button";
-import { Bot, CornerDownLeft, Loader2, Send, Trash2, User } from "lucide-react";
+import Link from "next/link";
+import { Bot, CheckCircle2, CornerDownLeft, Loader2, Send, Trash2, User, Zap } from "lucide-react";
 import { toast } from "sonner";
 
 /**
@@ -64,7 +65,7 @@ export default function AssistantPage() {
   const suggestions = [
     "Quels workflows sont actifs ?",
     "Pourquoi la dernière exécution a-t-elle échoué ?",
-    "Quelles étapes échouent le plus souvent ?",
+    "Lance le premier workflow et dis-moi ce qui se passe.",
   ];
 
   return (
@@ -149,9 +150,13 @@ WORKLESS_AGENT_BINARY=hermes   # ou "php wrapper.php"`}
         )}
 
         <div className="mx-auto max-w-3xl space-y-4">
-          {messages.map((message) => (
-            <Bubble key={message.id} message={message} />
-          ))}
+          {messages.map((message) =>
+            message.role === "action" ? (
+              <ActionCard key={message.id} message={message} />
+            ) : (
+              <Bubble key={message.id} message={message} />
+            )
+          )}
 
           {send.isPending && (
             <div className="flex items-start gap-3">
@@ -200,6 +205,64 @@ WORKLESS_AGENT_BINARY=hermes   # ou "php wrapper.php"`}
           <CornerDownLeft className="h-3 w-3" />
           Entrée envoie, Maj+Entrée revient à la ligne.
         </p>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * What Workless did, not what the agent said it would do.
+ *
+ * The card is rendered from the stored outcome (`data`), so a run that started
+ * shows its id and a link, and a refusal shows why — the conversation cannot be
+ * more optimistic than the database.
+ */
+function ActionCard({ message }: { message: AssistantMessage }) {
+  const ok = message.data?.ok === true;
+
+  return (
+    <div
+      className={`flex items-start gap-3 rounded-lg border px-4 py-3 ${
+        ok ? "border-emerald-500/30 bg-emerald-500/5" : "border-red-500/40 bg-red-500/5"
+      }`}
+    >
+      <div
+        className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md ${
+          ok ? "bg-emerald-500/15" : "bg-red-500/15"
+        }`}
+      >
+        {ok ? (
+          <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+        ) : (
+          <Zap className="h-4 w-4 text-red-400" />
+        )}
+      </div>
+
+      <div className="min-w-0">
+        <p className={`text-sm ${ok ? "text-emerald-100" : "text-red-200"}`}>{message.content}</p>
+
+        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-500">
+          {message.data?.action && (
+            <span className="font-mono text-zinc-400">{message.data.action}</span>
+          )}
+          {message.data?.execution_id !== undefined && (
+            <Link
+              href={`/dashboard/executions/${message.data.execution_id}`}
+              className="text-violet-400 hover:text-violet-300 underline-offset-2 hover:underline"
+            >
+              Voir l&apos;exécution #{message.data.execution_id}
+            </Link>
+          )}
+          {message.data?.workflow_id !== undefined && (
+            <Link
+              href={`/dashboard/workflows/${message.data.workflow_id}`}
+              className="text-violet-400 hover:text-violet-300 underline-offset-2 hover:underline"
+            >
+              Workflow#{message.data.workflow_id}
+            </Link>
+          )}
+          {message.data?.error && <span className="font-mono text-red-400">{message.data.error}</span>}
+        </div>
       </div>
     </div>
   );

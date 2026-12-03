@@ -7,6 +7,21 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 ## [Unreleased]
 
 ### Added
+- **The Assistant acts.** `hermes -z` returns text, not function calls, so the contract
+  lives in the text: the agent ends its answer with one `workless` block, Workless parses
+  it, executes it and stores the **real outcome** as its own message — execution id or
+  refusal — which the page renders as a card with a link to the run. Three closed actions
+  (`run_workflow`, `cancel_execution`, `set_workflow_status`), every id resolved inside
+  the current workspace, the block stripped from what the user reads, and the example in
+  the prompt uses id `0` so a model that parrots its instructions cannot start anything
+  (tested). `WORKLESS_ASSISTANT_ACTIONS=false` keeps it read-only with a visible refusal.
+  Proven with the real agent: "Lance le workflow #2" → "Je lance #2 Rapport du matin" +
+  `Exécution #26 lancée`, and execution 26 really ran (`completed`, 2.1 s,
+  `triggered_by=assistant`, both steps done).
+  Two bugs found while proving it, both fixed: `WORKLESS_AGENT_MODEL` defaulted to
+  `hermes`, so every CLI call sent `-m hermes` — a model that does not exist, exit 2 with
+  nothing on stderr; and that message was on **stdout**, which the client threw away, so
+  the error read "exited with code 2." and nothing else.
 - **The agent is reachable from a container.** The transport is now an instance setting
   (`WORKLESS_AGENT_PROVIDER`, `WORKLESS_AGENT_BASE_URL`) instead of a per-step choice, so
   the Assistant and the `agent` step both use it. On top of that,

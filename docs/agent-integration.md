@@ -99,6 +99,32 @@ Known limits, on purpose: no streaming (`stream: true` is ignored, the call retu
 the agent is done), no token usage (zeros — the bridge does not count), and no
 per-request model selection: `hermes -z` uses the agent's configured model.
 
+## Acting: the action block
+
+`hermes -z` returns text, not function calls, so the contract lives in the text: the
+agent ends its answer with one fenced block, and Workless executes it.
+
+````
+```workless
+{"action":"run_workflow","workflow_id":2}
+```
+````
+
+What makes it safe enough to ship:
+
+- **a closed list** — `run_workflow`, `cancel_execution`, `set_workflow_status`; anything
+  else is refused by name;
+- **workspace scoping** — every id is resolved inside the current workspace, so an id from
+  another one is `not_found`, not a guess;
+- **the real outcome is stored** — the conversation shows the execution id or the refusal,
+  never what the agent claimed;
+- **the example in the prompt uses id `0`** — a model that parrots its instructions asks
+  for a workflow that cannot exist, and nothing runs;
+- **the block is stripped from the answer** — the page never shows raw JSON as prose.
+
+`WORKLESS_ASSISTANT_ACTIONS=false` turns it off and keeps the refusal visible (an action
+turn saying it is disabled), rather than silently dropping the request.
+
 ## Adding another agent
 
 Answer three questions, then write a transport — not a step type.

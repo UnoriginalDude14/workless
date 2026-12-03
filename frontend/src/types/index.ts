@@ -281,11 +281,26 @@ export type StepTypeInfo = {
   fields: StepTypeField[];
 };
 
-/** One turn of the Assistant conversation. */
+/**
+ * One turn of the Assistant conversation.
+ *
+ * `role: "action"` is not something the agent said: it is what Workless did
+ * after reading the action block, with its real outcome in `data`.
+ */
 export type AssistantMessage = {
   id: number;
-  role: "user" | "assistant";
+  role: "user" | "assistant" | "action";
   content: string;
+  data: {
+    action?: string;
+    ok?: boolean;
+    error?: string;
+    workflow_id?: number;
+    workflow_name?: string;
+    execution_id?: number;
+    status?: string;
+    params?: Record<string, unknown>;
+  } | null;
   transport: string | null;
   duration_ms: number | null;
   error: string | null;

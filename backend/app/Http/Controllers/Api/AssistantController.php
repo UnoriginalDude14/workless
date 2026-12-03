@@ -53,10 +53,12 @@ class AssistantController extends Controller
 
         $workspace = $request->attributes->get('workspace');
 
-        [$question, $answer] = $assistant->ask($workspace, $request->user(), $validated['content']);
+        // Question, answer, and — when the answer asked for one — the executed
+        // action, with its real outcome.
+        $messages = $assistant->ask($workspace, $request->user(), $validated['content']);
 
         return response()->json([
-            'data' => [$question, $answer],
+            'data' => $messages,
         ], 201);
     }
 

@@ -28,8 +28,38 @@ if ($mode === 'fail') {
     exit(3);
 }
 
+// Real agents explain failures on stdout and exit non-zero (Hermes: "Model 'x'
+// isn't available", exit 2). The client must report that text, not just a code.
+if ($mode === 'stdout-fail') {
+    echo "Model 'fake' isn't available on custom.";
+    exit(2);
+}
+
+// Lets the tests assert the argv the client actually builds.
+if (str_contains($prompt, '[emit:argv]')) {
+    echo 'ARGV:'.json_encode($argv);
+    exit(0);
+}
+
 if ($mode === 'slow') {
     sleep(5);
+}
+
+// Action protocol: the agent is asked (by the test's own prompt) to act on the
+// first id it can see in its context, the way a real model would quote an id.
+if (str_contains($prompt, '[emit:run]')) {
+    preg_match('/#(\d+)/', $prompt, $match);
+    $id = (int) ($match[1] ?? 0);
+
+    echo "Je lance le workflow.\n\n```workless\n"
+        .json_encode(['action' => 'run_workflow', 'workflow_id' => $id])
+        ."\n```";
+    exit(0);
+}
+
+if (preg_match('/\[emit:action=(\{.*\})\]/', $prompt, $match)) {
+    echo "D'accord.\n\n```workless\n".$match[1]."\n```";
+    exit(0);
 }
 
 echo 'ANSWER:'.$prompt;

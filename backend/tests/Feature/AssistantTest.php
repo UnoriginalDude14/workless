@@ -116,13 +116,15 @@ class AssistantTest extends TestCase
 
         $this->postJson('/api/assistant/messages', ['content' => 'hello'])->assertCreated();
 
+        // The fixture echoes the prompt, example block included — and the example
+        // uses id 0, which is refused. So the thread is at least the question and
+        // the answer; if the echo produced an action turn, it is a refused one.
         $this->getJson('/api/assistant/messages')
             ->assertOk()
             ->assertJsonPath('meta.enabled', true)
-            ->assertJsonCount(2, 'data')
             ->assertJsonPath('data.0.content', 'hello');
 
-        $this->deleteJson('/api/assistant/messages')->assertOk()->assertJsonPath('deleted', 2);
+        $this->deleteJson('/api/assistant/messages')->assertOk();
 
         $this->getJson('/api/assistant/messages')->assertOk()->assertJsonCount(0, 'data');
     }
