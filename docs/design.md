@@ -102,6 +102,8 @@ scrolls, rather than disappearing.
 | `.eyebrow` | Small mono label, uppercase, wide tracking |
 | `.numeral` | Display face with tabular figures |
 | `.panel` | 1px rule + surface, no shadow |
+| `RunRibbon` | The run as a strip of blocks, one per step, in order — the shape of a run before its labels. Each block is an anchor to its step. |
+| Audit document | `GET /api/executions/{id}/audit.html` — the same palette, one self-contained file, inverted to paper by `@media print`. |
 
 `frontend/src/components/shell/masthead.tsx` exports `Masthead` and `MetaItem`;
 `frontend/src/components/execution-status.tsx` is the stamp bound to
@@ -118,6 +120,20 @@ for its colour).
    a `.panel` with a ruled header.
 4. Any new colour must be added to `globals.css` **with its measured contrast**
    and a note on which surface it was measured against.
+
+## The strip
+
+Statuses as colour without structure would be a guess; the strip is the answer.
+It exists because a table of steps tells you *what* ran, and the question people
+actually ask at 2am is *where it stopped being the run it was supposed to be*.
+
+- One block per step, equal width, 28px tall, 3px apart. Colour is the status
+  (`STATUS_INK`), and the failing block gets an outline so it reads even in
+  greyscale.
+- The header states it in words: `12 étape(s) · rupture à l'étape 9`.
+- A loop collapses to its first pass and the header says `N passages`; fifty
+  identical blocks would be noise pretending to be information.
+- Every block links to `#step-<id>`, so the strip doubles as a table of contents.
 
 ## What is deliberately absent
 

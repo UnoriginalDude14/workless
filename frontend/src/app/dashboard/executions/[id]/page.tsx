@@ -12,6 +12,7 @@ import { JsonBlock } from "@/components/ui/JsonBlock";
 import { executionsApi } from "@/lib/api";
 import { STATUS_STYLES } from "@/lib/status-styles";
 import { RunRibbon } from "@/components/run-ribbon";
+import { ExecutionStatus } from "@/components/execution-status";
 import type { Execution, ExecutionStepResult } from "@/types";
 
 const LOG_STYLES: Record<string, string> = {
@@ -156,14 +157,13 @@ export default function ExecutionDetailPage() {
           <Link href="/dashboard/executions" className="inline-flex items-center gap-1 text-xs text-faint hover:text-paper">
             <ArrowLeft className="h-3.5 w-3.5" /> Exécutions
           </Link>
-          <h1 className="text-2xl font-bold text-paper">
+          <p className="eyebrow">04 — moteur · exécution #{execution.id}</p>
+          <h1 className="mt-2 font-display text-[26px] leading-tight tracking-tight">
             {execution.workflow?.name || `Workflow #${execution.workflow_id}`}
-            <span className="ml-2 text-base font-normal text-faint">#{execution.id}</span>
+            <span className="ml-2 font-mono text-sm text-faint">#{execution.id}</span>
           </h1>
           <div className="flex items-center gap-2 text-sm text-faint">
-            <span className={`rounded px-2 py-0.5 text-xs ${STATUS_STYLES[execution.status] || "bg-raised"}`}>
-              {execution.status.replace("_", " ")}
-            </span>
+            <ExecutionStatus status={execution.status} />
             <span>déclenché par {execution.triggered_by}</span>
             <span>· {formatDuration(execution.duration_ms)}</span>
             <span>· {new Date(execution.created_at).toLocaleString("fr-FR")}</span>
