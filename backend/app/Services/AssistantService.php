@@ -59,7 +59,12 @@ class AssistantService
 
         $started = microtime(true);
 
+        // The instance decides how the agent is reached: the binary where the
+        // worker runs, or an HTTP endpoint (a container has no hermes binary).
         $result = $this->client->run($this->prompt($workspace, $history, $content), [
+            'provider' => config('workless.agent.provider', 'hermes'),
+            'base_url' => config('workless.agent.base_url'),
+            'model' => config('workless.agent.model'),
             'timeout' => (int) config('workless.assistant.timeout', 180),
         ]);
 

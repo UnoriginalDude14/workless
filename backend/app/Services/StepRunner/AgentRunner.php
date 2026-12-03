@@ -79,7 +79,7 @@ class AgentRunner implements DescribesConfig, StepRunnerInterface
         }
 
         return $this->client->run($prompt, [
-            'provider' => $config['provider'] ?? 'hermes',
+            'provider' => $config['provider'] ?? config('workless.agent.provider', 'hermes'),
             'model' => $config['model'] ?? null,
             'toolsets' => $config['toolsets'] ?? null,
             'cwd' => $config['cwd'] ?? null,

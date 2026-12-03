@@ -21,6 +21,16 @@ x-app-env: &app-env
   # security boundary: off unless you say otherwise (see the README).
   WORKLESS_CODE_STEP_ENABLED: ${WORKLESS_CODE_STEP_ENABLED:-false}
   WORKLESS_METRICS_ENABLED: ${WORKLESS_METRICS_ENABLED:-true}
+  # There is no hermes binary inside this image: the agent is reached over HTTP,
+  # through a bridge running on the host (see the README and
+  # backend/scripts/hermes-bridge.mjs).
+  WORKLESS_AGENT_ENABLED: ${WORKLESS_AGENT_ENABLED:-false}
+  WORKLESS_ASSISTANT_ENABLED: ${WORKLESS_ASSISTANT_ENABLED:-false}
+  WORKLESS_AGENT_PROVIDER: ${WORKLESS_AGENT_PROVIDER:-hermes}
+  WORKLESS_AGENT_BASE_URL: ${WORKLESS_AGENT_BASE_URL:-}
+  WORKLESS_AGENT_API_KEY: ${WORKLESS_AGENT_API_KEY:-}
+  WORKLESS_AGENT_MODEL: ${WORKLESS_AGENT_MODEL:-hermes}
+  WORKLESS_ASSISTANT_TIMEOUT: ${WORKLESS_ASSISTANT_TIMEOUT:-180}
 
 services:
   postgres:
@@ -81,6 +91,11 @@ services:
       dockerfile: Dockerfile.backend
     container_name: workless-backend
     environment: *app-env
+    # Lets the container reach a bridge running on the host (the agent binary is
+    # not in this image). No effect on Docker Desktop, where the name already
+    # resolves; required on Linux.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -127,6 +142,8 @@ services:
     container_name: workless-queue
     command: php artisan queue:work redis --sleep=3 --tries=3
     environment: *app-env
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     depends_on:
       migrate:
         condition: service_completed_successfully

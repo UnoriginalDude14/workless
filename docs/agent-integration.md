@@ -78,6 +78,27 @@ the prompt and the risk:
 - `WORKLESS_ASSISTANT_ENABLED` is separate from `WORKLESS_AGENT_ENABLED`: a workflow
   starting an agent and a human talking to one are not the same risk.
 
+## Reaching an agent from a container
+
+The image has no `hermes` binary. `backend/scripts/hermes-bridge.mjs` runs on the host and
+exposes the agent as `/v1/chat/completions`, which is exactly what the `http` transport
+expects:
+
+```bash
+node backend/scripts/hermes-bridge.mjs --port 8645        # host
+WORKLESS_AGENT_PROVIDER=openai-compatible
+WORKLESS_AGENT_BASE_URL=http://host.docker.internal:8645/v1
+```
+
+The bridge is the smallest honest thing that works: Node stdlib only, one agent at a time
+(the machine has one CPU budget), the prompt as an argv entry, a stripped environment, a
+timeout that kills. It returns the standard `chat.completion` shape so nothing in Workless
+needs to know it is not talking to a vendor.
+
+Known limits, on purpose: no streaming (`stream: true` is ignored, the call returns when
+the agent is done), no token usage (zeros — the bridge does not count), and no
+per-request model selection: `hermes -z` uses the agent's configured model.
+
 ## Adding another agent
 
 Answer three questions, then write a transport — not a step type.

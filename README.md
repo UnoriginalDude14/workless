@@ -300,6 +300,33 @@ It shares `AgentClient` with the `agent` step — same transports, same stripped
 environment, same timeout — because two copies of that logic would drift on the part that
 matters (the environment the agent inherits).
 
+### Running the Assistant from Docker
+
+The default image has no `hermes` binary, so the CLI transport cannot work there. Run the
+bridge on the host, where Hermes is installed, and point the container at it:
+
+```bash
+# on the host
+node backend/scripts/hermes-bridge.mjs --port 8645
+```
+
+```bash
+# in the .env of the stack
+WORKLESS_AGENT_ENABLED=true
+WORKLESS_ASSISTANT_ENABLED=true
+WORKLESS_AGENT_PROVIDER=openai-compatible
+WORKLESS_AGENT_BASE_URL=http://host.docker.internal:8645/v1
+```
+
+`docker-compose.yml` already maps `host.docker.internal` for Linux, and the bridge only
+needs Node — no dependency. It answers `/v1/chat/completions` by running
+`hermes -z <prompt>`, one agent at a time, with the same guarantees as the PHP side: the
+prompt as an argv entry, a stripped environment, a timeout that kills. `hermes proxy` is
+the other option, but it forwards to OAuth upstreams (Nous, xAI) and does chat only.
+
+`BRIDGE_TOKEN=…` requires a bearer token on every call; without it, anyone who can reach
+the port can run your agent.
+
 ## Contributing
 
 Bug reports with a failing test are the most useful thing you can send. See

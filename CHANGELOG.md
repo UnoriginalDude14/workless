@@ -7,6 +7,18 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 ## [Unreleased]
 
 ### Added
+- **The agent is reachable from a container.** The transport is now an instance setting
+  (`WORKLESS_AGENT_PROVIDER`, `WORKLESS_AGENT_BASE_URL`) instead of a per-step choice, so
+  the Assistant and the `agent` step both use it. On top of that,
+  `backend/scripts/hermes-bridge.mjs` exposes `hermes -z` as an OpenAI-compatible
+  `/v1/chat/completions` on the host, which is what makes the CLI-only agent usable from
+  the Docker image (no binary inside). The bridge is Node stdlib only, runs one agent at
+  a time, passes the prompt as an argv entry, strips its own environment, kills on
+  timeout, and takes an optional `BRIDGE_TOKEN`. `docker-compose.yml` maps
+  `host.docker.internal` on Linux and passes the agent variables through.
+  Proven end to end over real HTTP: bridge on the host, Workless pointed at it with
+  `provider=openai-compatible`, and a question about the demo workspace answered
+  `transport=http` in 24.9 s with the right step counts (3, 3, 3, 1).
 - **An Assistant section, where you talk to the agent about this workspace.**
   `/dashboard/assistant` (sidebar entry) sends your question to the agent with the
   workspace as context: its name, its workflows (id, status, step count) and the last five

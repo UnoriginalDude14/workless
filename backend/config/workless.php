@@ -89,7 +89,12 @@ return [
     */
     'agent' => [
         'enabled' => (bool) env('WORKLESS_AGENT_ENABLED', false),
+        // `hermes` runs the binary; `openai-compatible` talks HTTP to anything
+        // that answers /chat/completions — the only transport available from a
+        // container, where the binary is not installed.
+        'provider' => env('WORKLESS_AGENT_PROVIDER', 'hermes'),
         'binary' => env('WORKLESS_AGENT_BINARY', 'hermes'),
+        'base_url' => env('WORKLESS_AGENT_BASE_URL'),
         'timeout' => (int) env('WORKLESS_AGENT_TIMEOUT', 120),
         'api_key' => env('WORKLESS_AGENT_API_KEY'),
         'model' => env('WORKLESS_AGENT_MODEL', 'hermes'),
