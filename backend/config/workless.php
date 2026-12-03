@@ -76,6 +76,27 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Agent step
+    |--------------------------------------------------------------------------
+    |
+    | Off by default, and for the same reason as the code step, only more so: an
+    | agent runs commands and reads files on the worker machine. The `cli`
+    | transport needs the binary where the worker runs — not inside the default
+    | Docker image; use the `http` transport from a container.
+    |
+    | 'binary' may be a path or a command with arguments ("php fake-agent.php").
+    |
+    */
+    'agent' => [
+        'enabled' => (bool) env('WORKLESS_AGENT_ENABLED', false),
+        'binary' => env('WORKLESS_AGENT_BINARY', 'hermes'),
+        'timeout' => (int) env('WORKLESS_AGENT_TIMEOUT', 120),
+        'api_key' => env('WORKLESS_AGENT_API_KEY'),
+        'model' => env('WORKLESS_AGENT_MODEL', 'hermes'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Metrics
     |--------------------------------------------------------------------------
     |

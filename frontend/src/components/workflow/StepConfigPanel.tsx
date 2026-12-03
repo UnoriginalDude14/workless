@@ -287,11 +287,13 @@ export default function StepConfigPanel({
 
   const [config, setConfig] = useState<Record<string, unknown>>({ ...existingConfig });
   const [label, setLabel] = useState((node.data?.label as string) || "");
-  const isCustomStep = !KNOWN_STEP_TYPES.has(stepType);
+  // Types the switch below draws field by field. Everything else — `agent`, or a
+  // runner registered in configuration — is described by its runner
+  // (DescribesConfig) or edited as raw JSON.
+  const hasHandWrittenForm = KNOWN_STEP_TYPES.has(stepType) && stepType !== "schedule";
+  const isCustomStep = !hasHandWrittenForm;
 
-  // A configured runner may describe its own fields (DescribesConfig). When it
-  // does, the panel renders the same widgets as a built-in step instead of the
-  // JSON box — the schema comes from the runner, not from a copy in the client.
+  // The schema comes from the runner, not from a copy in the client.
   const { data: stepTypesData } = useQuery({
     queryKey: ["step-types"],
     queryFn: () => stepTypesApi.list(),
@@ -307,7 +309,11 @@ export default function StepConfigPanel({
     placeholder: field.placeholder,
     options: field.options,
   }));
-  const fields = isCustomStep && describedFields.length > 0 ? describedFields : declaredFields;
+  const fields =
+    hasHandWrittenForm || describedFields.length === 0
+      ? declaredFields
+      : [{ key: "label", label: "Label", type: "text" as const, placeholder: "Step label" }, ...describedFields];
+  const showsJsonEditor = !hasHandWrittenForm && describedFields.length === 0;
   const [rawConfig, setRawConfig] = useState(() => JSON.stringify(existingConfig, null, 2));
   const [rawError, setRawError] = useState<string | null>(null);
   const [loadedNodeId, setLoadedNodeId] = useState(node.id);
@@ -520,7 +526,7 @@ export default function StepConfigPanel({
             )}
           </div>
         ))}
-        {isCustomStep && describedFields.length === 0 && (
+        {showsJsonEditor && (
           <div>
             <label className="block text-xs font-medium text-zinc-400 mb-1.5">
               Config (JSON)
