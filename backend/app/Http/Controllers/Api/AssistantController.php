@@ -1,0 +1,71 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\AssistantMessage;
+use App\Services\AssistantService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+/**
+ * The Assistant section: the agent, with the workspace in front of it.
+ *
+ * The conversation is per workspace and per user, and it is stored: the agent
+ * needs the previous turns, and a run of questions should survive a reload.
+ */
+class AssistantController extends Controller
+{
+    public function index(Request $request): JsonResponse
+    {
+        $workspace = $request->attributes->get('workspace');
+
+        $messages = AssistantMessage::query()
+            ->where('workspace_id', $workspace->id)
+            ->where('user_id', $request->user()->id)
+            ->latest('id')
+            ->limit(50)
+            ->get()
+            ->reverse()
+            ->values();
+
+        return response()->json([
+            'data' => $messages,
+            'meta' => [
+                'enabled' => app(AssistantService::class)->enabled(),
+                'count' => $messages->count(),
+            ],
+        ]);
+    }
+
+    public function store(Request $request, AssistantService $assistant): JsonResponse
+    {
+        if (! $assistant->enabled()) {
+            return response()->json([
+                'message' => 'The Assistant is disabled on this instance. Set WORKLESS_AGENT_ENABLED=true and '
+                    .'WORKLESS_ASSISTANT_ENABLED=true, with an agent binary or endpoint configured.',
+            ], 503);
+        }
+
+        $validated = $request->validate([
+            'content' => 'required|string|max:8000',
+        ]);
+
+        $workspace = $request->attributes->get('workspace');
+
+        [$question, $answer] = $assistant->ask($workspace, $request->user(), $validated['content']);
+
+        return response()->json([
+            'data' => [$question, $answer],
+        ], 201);
+    }
+
+    public function destroy(Request $request, AssistantService $assistant): JsonResponse
+    {
+        $workspace = $request->attributes->get('workspace');
+
+        $deleted = $assistant->reset($workspace, $request->user());
+
+        return response()->json(['message' => 'Conversation cleared.', 'deleted' => $deleted]);
+    }
+}

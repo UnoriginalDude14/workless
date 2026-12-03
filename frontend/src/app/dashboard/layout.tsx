@@ -15,6 +15,7 @@ import {
   UserCheck,
   LogOut,
   Loader2,
+  Bot,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -24,6 +25,7 @@ import { useCurrentUser } from "@/lib/use-current-user";
 
 const navItems = [
   { href: "/dashboard", label: "Dashboard", icon: Home },
+  { href: "/dashboard/assistant", label: "Assistant", icon: Bot },
   { href: "/dashboard/workflows", label: "Workflows", icon: Workflow },
   { href: "/dashboard/executions", label: "Exécutions", icon: PlayCircle },
   { href: "/dashboard/approvals", label: "Approvals", icon: UserCheck },

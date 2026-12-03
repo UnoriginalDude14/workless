@@ -61,6 +61,23 @@ WORKLESS_AGENT_API_KEY=…              # http transport only
   spawns.
 - **A timeout kills the process.** A run does not hang because an agent went quiet.
 
+## The Assistant section
+
+`/dashboard/assistant` is the same agent, reached from the dashboard instead of from a
+workflow. It shares `AgentClient`, so it inherits every guarantee above; what differs is
+the prompt and the risk:
+
+- the prompt is built server-side (`AssistantService::prompt`) and carries the workspace,
+  its workflows, the last five executions and the previous turns. The page never composes
+  it, so the interface can change without changing what the agent knows;
+- it is **read-only**, and the prompt says so. Acting from the conversation is a later
+  step, with its own confirmation design — an agent that says "done" without a tool call
+  is worse than one that says it cannot;
+- the conversation is stored per workspace and per user, so two members of the same team
+  do not read each other's questions;
+- `WORKLESS_ASSISTANT_ENABLED` is separate from `WORKLESS_AGENT_ENABLED`: a workflow
+  starting an agent and a human talking to one are not the same risk.
+
 ## Adding another agent
 
 Answer three questions, then write a transport — not a step type.

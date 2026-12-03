@@ -280,3 +280,14 @@ export type StepTypeInfo = {
   built_in: boolean;
   fields: StepTypeField[];
 };
+
+/** One turn of the Assistant conversation. */
+export type AssistantMessage = {
+  id: number;
+  role: "user" | "assistant";
+  content: string;
+  transport: string | null;
+  duration_ms: number | null;
+  error: string | null;
+  created_at: string;
+};

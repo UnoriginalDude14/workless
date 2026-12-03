@@ -39,6 +39,11 @@ export default defineConfig({
         WORKLESS_STEPS: JSON.stringify({
           echo_test: "Tests\\Fixtures\\EchoRunner",
         }),
+        // The Assistant needs an agent; the same fixture stands in for it, and
+        // echoes the prompt so the page test can see the workspace context.
+        WORKLESS_AGENT_ENABLED: "true",
+        WORKLESS_ASSISTANT_ENABLED: "true",
+        WORKLESS_AGENT_BINARY: "php tests/Fixtures/fake-agent.php",
       },
     },
     {
