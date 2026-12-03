@@ -34,6 +34,11 @@ export default defineConfig({
         QUEUE_CONNECTION: "sync",
         CACHE_STORE: "array",
         SESSION_DRIVER: "array",
+        // A runner that lives outside the built-in list: the suites prove it
+        // executes and that the builder renders it without knowing it.
+        WORKLESS_STEPS: JSON.stringify({
+          echo_test: "Tests\\Fixtures\\EchoRunner",
+        }),
       },
     },
     {

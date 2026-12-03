@@ -1,0 +1,78 @@
+"use client";
+
+import { memo } from "react";
+import { Handle, Position, type NodeProps, type Node } from "@xyflow/react";
+import { Puzzle } from "lucide-react";
+
+type GenericStepData = {
+  label?: string;
+  stepType?: string;
+  executionStatus?: string;
+  [key: string]: unknown;
+};
+
+type GenericStepNodeType = Node<GenericStepData, string>;
+
+/**
+ * A step type the builder has no component for — typically a runner registered
+ * in `config/workless.php`.
+ *
+ * React Flow needs an entry in `nodeTypes` for every node type on the canvas,
+ * so without this a configured runner would run on the backend and be invisible
+ * here. The node deliberately looks generic: it shows the type it is, so nobody
+ * mistakes it for one of the hand-designed ones.
+ */
+function GenericStepNode({ data, selected }: NodeProps<GenericStepNodeType>) {
+  const execStatus = data.executionStatus;
+
+  const borderColor =
+    execStatus === "failed"
+      ? "#ef4444"
+      : execStatus === "completed"
+        ? "#22c55e"
+        : execStatus === "running"
+          ? "#3b82f6"
+          : "#71717a";
+
+  return (
+    <div
+      className="relative px-5 py-3 rounded-xl bg-zinc-800 text-white border-2 border-dashed transition-shadow"
+      style={{
+        borderColor,
+        boxShadow: selected ? `0 0 0 2px ${borderColor}` : undefined,
+      }}
+    >
+      <Handle
+        type="target"
+        position={Position.Top}
+        className="!bg-zinc-600 !border-zinc-700 !w-3 !h-3"
+      />
+      <div className="flex items-center gap-2">
+        <div
+          className="flex items-center justify-center w-7 h-7 rounded-md"
+          style={{ backgroundColor: "rgba(113,113,122,0.25)" }}
+        >
+          <Puzzle className="h-4 w-4" style={{ color: "#a1a1aa" }} />
+        </div>
+        <div className="flex flex-col">
+          <span className="text-sm font-medium text-zinc-100">
+            {data.label || data.stepType || "Custom step"}
+          </span>
+          <span className="text-[10px] uppercase tracking-wide text-zinc-500">
+            {data.stepType ?? "custom"}
+          </span>
+        </div>
+        {execStatus === "running" && (
+          <span className="w-2 h-2 rounded-full bg-blue-500 animate-ping" />
+        )}
+      </div>
+      <Handle
+        type="source"
+        position={Position.Bottom}
+        className="!bg-zinc-600 !border-zinc-700 !w-3 !h-3"
+      />
+    </div>
+  );
+}
+
+export default memo(GenericStepNode);

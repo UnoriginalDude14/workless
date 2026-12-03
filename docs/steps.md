@@ -305,12 +305,35 @@ Re-runs the downstream branch until a condition holds or `max_iterations` is rea
 
 ## Writing a new step type
 
-1. Implement `App\Services\StepRunner\StepRunnerInterface` — `run(array $input, array $config): array`.
+1. Implement `App\Services\StepRunner\StepRunnerInterface` —
+   `run(array $input, array $config): array`.
 2. Return `['success' => bool, ...]`; put anything the next step needs at the top level.
-3. Use `InterpolatesInput` for `{{…}}` support, and `IntegrationResolver::for()` to read
-   the workspace's credentials instead of hardcoding a key.
-4. Register the type in `StepRunnerService::$runners` — **one key per type**, plus an
-   alias if you need a second name.
-5. Add the palette entry and the node component in the builder: three maps in
-   `frontend/src/app/dashboard/workflows/[id]/page.tsx` plus a branch in
-   `StepConfigPanel.tsx`. This is the part that is not generic yet.
+3. Use `InterpolatesInput` for `{{…}}` support, and `IntegrationResolver` to read the
+   workspace's credentials instead of hardcoding a key.
+
+Then register it, without touching the engine:
+
+```php
+// config/workless.php
+'steps' => ['my_type' => App\Steps\MyRunner::class],
+```
+
+or, for a container, in the environment:
+
+```bash
+WORKLESS_STEPS='{"my_type":"App\\Steps\\MyRunner"}'
+```
+
+The class is resolved through the container, so it may declare constructor
+dependencies. Registering an existing key **replaces** that type for this instance. A
+class that does not implement the interface fails at boot, with the type and the class
+in the message — not at the first run.
+
+`GET /api/steps/types` lists what the instance can execute and flags the configured
+ones with `built_in: false`.
+
+**In the builder**, a configured type is drawn as a generic card (dashed border, its
+type in small caps) and edited as raw JSON, because the panel has no form for fields it
+does not know. That is deliberate: guessing a form is how a field ends up writing
+`content` into a runner that reads `text`. What is missing is a schema each runner could
+publish, so the palette and the panel could be generated — the honest state today.

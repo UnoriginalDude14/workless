@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState, useEffect } from "react";
+import { useCallback, useRef, useState, useEffect, useMemo } from "react";
 import {
   ReactFlow,
   Background,
@@ -9,6 +9,7 @@ import {
   ReactFlowProvider,
   type Edge,
   type Node,
+  type NodeTypes,
   ReactFlowInstance,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
@@ -67,6 +68,7 @@ import CodeNode from "@/components/workflow/nodes/CodeNode";
 import WebhookNode from "@/components/workflow/nodes/WebhookNode";
 import ApprovalNode from "@/components/workflow/nodes/ApprovalNode";
 import AiNode from "@/components/workflow/nodes/AiNode";
+import GenericStepNode from "@/components/workflow/nodes/GenericStepNode";
 
 const nodeTypes = {
   trigger: TriggerNode,
@@ -189,6 +191,25 @@ export default function WorkflowBuilderPage() {
     sourceLabel?: string;
     targetLabel?: string;
   }>({ open: false });
+
+  // A step type can exist on the server without a bespoke card here: runners
+  // registered in config/workless.php, or a workflow imported from another
+  // instance. React Flow needs an entry in nodeTypes for every type on the
+  // canvas, so unknown ones fall back to the generic card. Keyed on the type
+  // list, not on `nodes`, so the map stays referentially stable while dragging.
+  const customTypesKey = nodes
+    .map((node) => node.type)
+    .filter((type): type is string => !!type && !(type in nodeTypes))
+    .sort()
+    .join(",");
+  const resolvedNodeTypes = useMemo<NodeTypes>(() => {
+    if (!customTypesKey) return nodeTypes;
+    const merged: NodeTypes = { ...nodeTypes };
+    for (const type of customTypesKey.split(",")) {
+      merged[type] = GenericStepNode as unknown as NodeTypes[string];
+    }
+    return merged;
+  }, [customTypesKey]);
 
   // Derived undo/redo state
   const canUndo = historyIndex > 0;
@@ -1072,7 +1093,7 @@ export default function WorkflowBuilderPage() {
               onDragOver={onDragOver}
               onNodeClick={onNodeClick}
               onPaneClick={onPaneClick}
-              nodeTypes={nodeTypes}
+              nodeTypes={resolvedNodeTypes}
               edgeTypes={edgeTypes}
               fitView
               colorMode="dark"
