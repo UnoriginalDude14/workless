@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Models\Workflow;
 use App\Models\Workspace;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -139,6 +140,43 @@ class AssistantTest extends TestCase
 
         Sanctum::actingAs($second);
         $this->getJson('/api/assistant/messages')->assertOk()->assertJsonCount(0, 'data');
+    }
+
+    public function test_the_instance_can_point_the_assistant_at_an_http_agent(): void
+    {
+        // The container case: no binary, an endpoint instead. Nothing about the
+        // Assistant changes — only where the agent is reached.
+        config([
+            'workless.agent.enabled' => true,
+            'workless.agent.provider' => 'openai-compatible',
+            'workless.agent.base_url' => 'http://agent.test/v1',
+            'workless.assistant.enabled' => true,
+        ]);
+
+        Http::fake([
+            'agent.test/*' => Http::response(['choices' => [['message' => ['content' => 'answer over http']]]]),
+        ]);
+
+        $workspace = Workspace::factory()->create(['name' => 'Ops']);
+        $user = $this->member($workspace);
+        Sanctum::actingAs($user);
+
+        Workflow::factory()->create([
+            'workspace_id' => $workspace->id,
+            'name' => 'Nightly report',
+            'status' => 'active',
+        ]);
+
+        $response = $this->postJson('/api/assistant/messages', ['content' => 'where is it?'])->assertCreated();
+
+        $this->assertSame('answer over http', $response->json('data.1.content'));
+        $this->assertSame('http', $response->json('data.1.transport'));
+
+        Http::assertSent(function ($request) {
+            return $request->url() === 'http://agent.test/v1/chat/completions'
+                && str_contains($request['messages'][0]['content'], 'Nightly report')
+                && str_contains($request['messages'][0]['content'], 'Ops');
+        });
     }
 
     public function test_an_empty_message_is_rejected(): void

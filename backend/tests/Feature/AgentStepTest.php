@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Services\StepRunner\StepRunnerService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 /**
@@ -94,6 +95,27 @@ class AgentStepTest extends TestCase
 
         $this->assertFalse($result['success']);
         $this->assertStringContainsString('needs a prompt', $result['error']);
+    }
+
+    public function test_it_follows_the_instance_transport_when_the_step_says_nothing(): void
+    {
+        config([
+            'workless.agent.enabled' => true,
+            'workless.agent.provider' => 'openai-compatible',
+            'workless.agent.base_url' => 'http://agent.test/v1',
+        ]);
+
+        Http::fake([
+            'agent.test/*' => Http::response([
+                'choices' => [['message' => ['content' => 'from the endpoint']]],
+            ]),
+        ]);
+
+        $result = app(StepRunnerService::class)->run('agent', [], ['prompt' => 'do it']);
+
+        $this->assertTrue($result['success']);
+        $this->assertSame('from the endpoint', $result['text']);
+        $this->assertSame('http', $result['transport']);
     }
 
     public function test_it_describes_its_configuration(): void
