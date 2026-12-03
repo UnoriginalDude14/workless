@@ -6,6 +6,7 @@ use App\Jobs\DispatcherJob;
 use App\Models\Execution;
 use App\Models\Step;
 use App\Models\Workflow;
+use App\Models\Workspace;
 use App\Services\StepRunner\DatabaseQueryRunner;
 use App\Services\StepRunner\FileUploadRunner;
 use App\Services\StepRunner\SubWorkflowRunner;
@@ -110,7 +111,7 @@ class UtilityRunnersTest extends TestCase
 
         $child = $this->workflowWithOneStep('Child');
 
-        $result = (new SubWorkflowRunner)->run(
+        $result = (new SubWorkflowRunner)->forWorkspace($child->workspace_id)->run(
             ['order_id' => 42],
             ['workflow_id' => $child->id, 'input' => ['id' => '{{order_id}}']]
         );
@@ -133,7 +134,7 @@ class UtilityRunnersTest extends TestCase
 
         $child = $this->workflowWithOneStep('Unique child name');
 
-        $result = (new SubWorkflowRunner)->run([], ['workflow' => 'Unique child name']);
+        $result = (new SubWorkflowRunner)->forWorkspace($child->workspace_id)->run([], ['workflow' => 'Unique child name']);
 
         $this->assertTrue($result['success']);
         $this->assertSame($child->id, $result['data']['workflow_id']);
@@ -145,7 +146,7 @@ class UtilityRunnersTest extends TestCase
 
         $child = $this->workflowWithOneStep();
 
-        $result = (new SubWorkflowRunner)->run(
+        $result = (new SubWorkflowRunner)->forWorkspace($child->workspace_id)->run(
             ['_workflow_depth' => 3],
             ['workflow_id' => $child->id, 'max_depth' => 3]
         );
@@ -159,14 +160,86 @@ class UtilityRunnersTest extends TestCase
     {
         Queue::fake();
 
-        $missing = (new SubWorkflowRunner)->run([], ['workflow_id' => 999999]);
+        $workspace = Workspace::factory()->create();
+
+        $missing = (new SubWorkflowRunner)->forWorkspace($workspace->id)->run([], ['workflow_id' => 999999]);
         $this->assertFalse($missing['success']);
         $this->assertStringContainsString('not found', $missing['error']);
 
-        $empty = Workflow::factory()->create(['name' => 'Empty']);
-        $noSteps = (new SubWorkflowRunner)->run([], ['workflow_id' => $empty->id]);
+        $empty = Workflow::factory()->create(['workspace_id' => $workspace->id, 'name' => 'Empty']);
+        $noSteps = (new SubWorkflowRunner)->forWorkspace($workspace->id)->run([], ['workflow_id' => $empty->id]);
         $this->assertFalse($noSteps['success']);
         $this->assertStringContainsString('no steps', $noSteps['error']);
+    }
+
+    public function test_sub_workflow_refuses_a_workflow_from_another_workspace(): void
+    {
+        Queue::fake();
+
+        $mine = Workspace::factory()->create();
+        $theirs = Workspace::factory()->create();
+        $foreign = Workflow::factory()->create(['workspace_id' => $theirs->id, 'name' => 'Foreign report']);
+        Step::factory()->create(['workflow_id' => $foreign->id, 'step_type' => 'delay']);
+
+        $runner = (new SubWorkflowRunner)->forWorkspace($mine->id);
+
+        $byId = $runner->run([], ['workflow_id' => $foreign->id]);
+        $this->assertFalse($byId['success']);
+        $this->assertStringContainsString('not found', $byId['error']);
+
+        $byName = $runner->run([], ['workflow' => 'Foreign report']);
+        $this->assertFalse($byName['success']);
+        $this->assertStringContainsString('not found', $byName['error']);
+
+        Queue::assertNothingPushed();
+    }
+
+    public function test_sub_workflow_name_is_resolved_inside_the_workspace_only(): void
+    {
+        Queue::fake();
+
+        $mine = Workspace::factory()->create();
+        $theirs = Workspace::factory()->create();
+
+        $theirsWf = Workflow::factory()->create(['workspace_id' => $theirs->id, 'name' => 'Nightly']);
+        Step::factory()->create(['workflow_id' => $theirsWf->id, 'step_type' => 'delay']);
+
+        $mineWf = Workflow::factory()->create(['workspace_id' => $mine->id, 'name' => 'Nightly']);
+        Step::factory()->create(['workflow_id' => $mineWf->id, 'step_type' => 'delay']);
+
+        $result = (new SubWorkflowRunner)->forWorkspace($mine->id)->run([], ['workflow' => 'Nightly']);
+
+        $this->assertTrue($result['success']);
+        $this->assertSame($mineWf->id, $result['data']['workflow_id']);
+    }
+
+    public function test_sub_workflow_refuses_an_ambiguous_name(): void
+    {
+        Queue::fake();
+
+        $workspace = Workspace::factory()->create();
+
+        foreach ([1, 2] as $i) {
+            $wf = Workflow::factory()->create(['workspace_id' => $workspace->id, 'name' => 'Twice']);
+            Step::factory()->create(['workflow_id' => $wf->id, 'step_type' => 'delay']);
+        }
+
+        $result = (new SubWorkflowRunner)->forWorkspace($workspace->id)->run([], ['workflow' => 'Twice']);
+
+        $this->assertFalse($result['success']);
+        $this->assertStringContainsString('ambiguous', $result['error']);
+    }
+
+    public function test_sub_workflow_refuses_without_a_workspace(): void
+    {
+        Queue::fake();
+
+        $child = $this->workflowWithOneStep('No tenant');
+
+        $result = (new SubWorkflowRunner)->run([], ['workflow_id' => $child->id]);
+
+        $this->assertFalse($result['success']);
+        $this->assertStringContainsString('not found', $result['error']);
     }
 
     // ------------------------------------------------------------------- files

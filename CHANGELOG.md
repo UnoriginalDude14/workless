@@ -129,6 +129,12 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
   asserts the graph it creates, so a recipe cannot rot (#9).
 
 ### Fixed
+- A `sub_workflow` step resolved its target globally: a member of workspace A
+  could name a workflow in workspace B by id or by name and the engine
+  dispatched it, running B's steps with B's integrations. The runner is now
+  scoped to the parent execution's workspace, an id from another tenant answers
+  exactly like an unknown id, an ambiguous name is refused, and a run with no
+  workspace context sees nothing (#57).
 - `docs/api.md` carries the full route index now (58 routes, method and path) and
   `DocumentationTest` fails, naming each missing route, when one is added without
   documenting it. The README had drifted to "55 routes" while the router served

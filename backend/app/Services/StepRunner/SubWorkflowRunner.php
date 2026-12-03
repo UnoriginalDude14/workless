@@ -15,30 +15,61 @@ use Illuminate\Support\Facades\Log;
  * the parent step returns immediately. `_workflow_depth` carries the call depth
  * through the input to stop runaway recursion.
  */
-class SubWorkflowRunner implements StepRunnerInterface
+class SubWorkflowRunner implements StepRunnerInterface, WorkspaceAware
 {
     use InterpolatesInput;
 
     private const DEFAULT_MAX_DEPTH = 3;
+
+    /**
+     * The caller's workspace. A sub-workflow is resolved inside it and nowhere
+     * else: without this, a step config could name a workflow in another
+     * tenant and the engine would dispatch it, with that tenant's integrations.
+     */
+    private ?int $workspaceId = null;
+
+    public function forWorkspace(?int $workspaceId): static
+    {
+        $this->workspaceId = $workspaceId;
+
+        return $this;
+    }
 
     public function run(array $input, array $config): array
     {
         $workflowId = $config['workflow_id'] ?? null;
         $workflowName = trim((string) ($config['workflow'] ?? ''));
 
+        // Fail closed: no workspace context means nothing is visible.
+        if ($this->workspaceId === null) {
+            return $this->notFound();
+        }
+
         $workflow = null;
 
         if ($workflowId !== null && $workflowId !== '') {
-            $workflow = Workflow::find((int) $workflowId);
+            $workflow = Workflow::query()
+                ->where('workspace_id', $this->workspaceId)
+                ->find((int) $workflowId);
         } elseif ($workflowName !== '') {
-            $workflow = Workflow::where('name', $workflowName)->first();
+            $candidates = Workflow::query()
+                ->where('workspace_id', $this->workspaceId)
+                ->where('name', $workflowName)
+                ->limit(2)
+                ->get();
+
+            if ($candidates->count() > 1) {
+                return [
+                    'success' => false,
+                    'error' => "Sub-workflow name '{$workflowName}' is ambiguous in this workspace; use workflow_id.",
+                ];
+            }
+
+            $workflow = $candidates->first();
         }
 
         if (! $workflow) {
-            return [
-                'success' => false,
-                'error' => 'Sub-workflow not found. Provide workflow_id or an exact workflow name.',
-            ];
+            return $this->notFound();
         }
 
         if ($workflow->steps()->count() === 0) {
@@ -107,6 +138,21 @@ class SubWorkflowRunner implements StepRunnerInterface
                 'depth' => $payload['_workflow_depth'],
             ],
             'message' => "Sub-workflow '{$workflow->name}' dispatched (execution #{$execution->id}).",
+        ];
+    }
+
+    /**
+     * One answer for every "not here" case — an id from another workspace, an
+     * unknown name, or no tenant context. Identical text on purpose: a distinct
+     * message would confirm that the id exists somewhere.
+     *
+     * @return array{success: false, error: string}
+     */
+    private function notFound(): array
+    {
+        return [
+            'success' => false,
+            'error' => 'Sub-workflow not found. Provide workflow_id or an exact workflow name.',
         ];
     }
 
