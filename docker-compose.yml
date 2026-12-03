@@ -33,6 +33,8 @@ x-app-env: &app-env
   # makes the agent exit 2 (there is no model called "hermes").
   WORKLESS_AGENT_MODEL: ${WORKLESS_AGENT_MODEL:-}
   WORKLESS_ASSISTANT_TIMEOUT: ${WORKLESS_ASSISTANT_TIMEOUT:-180}
+  # `http_request` refuses private & link-local targets unless this is true.
+  WORKLESS_HTTP_ALLOW_PRIVATE: ${WORKLESS_HTTP_ALLOW_PRIVATE:-false}
 
 services:
   postgres:

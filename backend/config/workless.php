@@ -156,6 +156,22 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Outbound HTTP
+    |--------------------------------------------------------------------------
+    |
+    | A workflow author is a member, not an operator, so `http_request` refuses
+    | loopback, private, link-local and unique-local targets — checked after DNS
+    | resolution — and does not follow redirects. A self-hosted instance that
+    | needs to call its own LAN sets WORKLESS_HTTP_ALLOW_PRIVATE=true and accepts
+    | that every workflow author can then reach that LAN too.
+    |
+    */
+    'http' => [
+        'allow_private' => (bool) env('WORKLESS_HTTP_ALLOW_PRIVATE', false),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Metrics
     |--------------------------------------------------------------------------
     |

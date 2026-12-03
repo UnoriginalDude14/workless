@@ -24,6 +24,17 @@ class HttpRequestRunner implements StepRunnerInterface
             ];
         }
 
+        // A member writes this URL: the destination is checked before anything
+        // is sent, on the resolved address, and redirects are not followed.
+        $rejection = HttpTargetGuard::rejection($url);
+
+        if ($rejection !== null) {
+            return [
+                'success' => false,
+                'error' => $rejection,
+            ];
+        }
+
         $rawHeaders = $config['headers'] ?? [];
 
         // The builder stores headers as a JSON string; API clients send an object.
@@ -49,7 +60,9 @@ class HttpRequestRunner implements StepRunnerInterface
         }
 
         try {
-            $request = Http::withHeaders($headers)->timeout($timeout);
+            $request = Http::withHeaders($headers)
+                ->withOptions(['allow_redirects' => false])
+                ->timeout($timeout);
 
             if (in_array($method, ['POST', 'PUT', 'PATCH', 'DELETE'], true) && $body !== null) {
                 $payload = is_string($body) ? $body : (string) json_encode($body);

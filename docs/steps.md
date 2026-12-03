@@ -60,6 +60,12 @@ palette under "Types de cette instance".
 **Fails when:** cURL errors (`cURL error 7: Failed to connect…`), or the response is not
 2xx — the error is `HTTP 404: <first 400 bytes of the body>`.
 
+**Refused before sending:** a non-`http(s)` scheme, or a host that resolves to a
+loopback, private (RFC1918), link-local (`169.254/16`), unique-local (`fc00::/7`), CGNAT
+or `0.0.0.0` address. The check runs on the resolved address, not the literal host, and
+redirects come back as-is — they are never followed. `WORKLESS_HTTP_ALLOW_PRIVATE=true`
+lifts the address check; see README, "Known limitations".
+
 ```json
 { "method": "GET", "url": "https://api.github.com/repos/{{owner}}/{{repo}}" }
 ```

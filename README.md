@@ -89,6 +89,14 @@ Stated up front so nobody discovers them at 2am:
   injected by the runner. Free SQL still exists for a single-tenant instance
   behind `WORKLESS_DATABASE_RAW_QUERY=true`, and turning it on means every
   workflow author can read every row of every workspace.
+- **`http_request` cannot reach the instance's own network.** A workflow author
+  is a member, not an operator, so the step refuses loopback, private (RFC1918),
+  link-local (`169.254/16`, where the cloud metadata endpoint lives), unique-local
+  (`fc00::/7`), CGNAT and `0.0.0.0` targets — checked on the address that will be
+  contacted, after DNS resolution, not on the literal host — and it does not
+  follow redirects. An instance that genuinely needs to call its own LAN sets
+  `WORKLESS_HTTP_ALLOW_PRIVATE=true`, and accepts that every workflow author can
+  then reach that LAN too.
 - **The `code` step needs a `node` binary.** The shipped backend image bundles
   Node, so the step works under `docker compose` and on a local checkout with
   Node 20+ on `PATH`; a custom image built without Node fails the step with
