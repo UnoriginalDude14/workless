@@ -11,7 +11,6 @@ use App\Services\StepRunner\DatabaseQueryRunner;
 use App\Services\StepRunner\FileUploadRunner;
 use App\Services\StepRunner\SubWorkflowRunner;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -22,30 +21,130 @@ class UtilityRunnersTest extends TestCase
 
     // ---------------------------------------------------------------- database
 
-    public function test_database_query_returns_rows_with_bindings(): void
+    public function test_database_query_returns_only_the_workspace_rows(): void
     {
-        DB::table('users')->insert([
-            'name' => 'Ada',
-            'email' => 'ada@example.com',
-            'password' => bcrypt('secret'),
-        ]);
+        $mine = Workspace::factory()->create();
+        $theirs = Workspace::factory()->create();
 
-        $result = (new DatabaseQueryRunner)->run([], [
-            'query' => 'select id, name from users where name = ?',
-            'bindings' => ['Ada'],
+        $myWorkflow = Workflow::factory()->create(['workspace_id' => $mine->id]);
+        $theirWorkflow = Workflow::factory()->create(['workspace_id' => $theirs->id]);
+
+        Execution::factory()->count(2)->create(['workflow_id' => $myWorkflow->id, 'status' => 'completed']);
+        Execution::factory()->create(['workflow_id' => $theirWorkflow->id, 'status' => 'failed']);
+
+        $result = (new DatabaseQueryRunner)->forWorkspace($mine->id)->run([], [
+            'table' => 'executions',
+            'columns' => 'id, status',
             'limit' => 10,
         ]);
 
         $this->assertTrue($result['success']);
-        $this->assertSame(1, $result['data']['row_count']);
-        $this->assertSame('Ada', $result['data']['rows'][0]['name']);
-        $this->assertFalse($result['data']['truncated']);
+        $this->assertSame(2, $result['data']['row_count']);
+        $this->assertSame(['completed', 'completed'], array_column($result['data']['rows'], 'status'));
+    }
+
+    public function test_database_query_scopes_a_table_that_belongs_to_a_workflow(): void
+    {
+        $mine = Workspace::factory()->create();
+        $theirs = Workspace::factory()->create();
+
+        $myWorkflow = Workflow::factory()->create(['workspace_id' => $mine->id]);
+        $theirWorkflow = Workflow::factory()->create(['workspace_id' => $theirs->id]);
+
+        Step::factory()->create(['workflow_id' => $myWorkflow->id, 'step_type' => 'delay']);
+        Step::factory()->create(['workflow_id' => $theirWorkflow->id, 'step_type' => 'delay']);
+
+        $rows = (new DatabaseQueryRunner)->forWorkspace($mine->id)->run([], [
+            'table' => 'steps',
+            'columns' => 'id, workflow_id',
+        ])['data']['rows'];
+
+        $this->assertCount(1, $rows);
+        $this->assertSame($myWorkflow->id, (int) $rows[0]['workflow_id']);
+    }
+
+    public function test_database_query_filters_and_orders_inside_the_workspace(): void
+    {
+        $workspace = Workspace::factory()->create();
+        $workflow = Workflow::factory()->create(['workspace_id' => $workspace->id]);
+
+        Execution::factory()->create(['workflow_id' => $workflow->id, 'status' => 'completed']);
+        Execution::factory()->create(['workflow_id' => $workflow->id, 'status' => 'failed']);
+        Execution::factory()->create(['workflow_id' => $workflow->id, 'status' => 'failed']);
+
+        $result = (new DatabaseQueryRunner)->forWorkspace($workspace->id)->run([], [
+            'table' => 'executions',
+            'columns' => 'id, status',
+            'filter_column' => 'status',
+            'filter_value' => 'failed',
+            'order_by' => 'id',
+            'direction' => 'desc',
+            'limit' => 10,
+        ]);
+
+        $this->assertTrue($result['success']);
+        $this->assertSame(2, $result['data']['row_count']);
+
+        $ids = array_column($result['data']['rows'], 'id');
+        $this->assertGreaterThan((int) $ids[1], (int) $ids[0]);
+    }
+
+    public function test_database_query_refuses_raw_sql(): void
+    {
+        $result = (new DatabaseQueryRunner)->forWorkspace(Workspace::factory()->create()->id)->run([], [
+            'query' => 'select * from executions',
+        ]);
+
+        $this->assertFalse($result['success']);
+        $this->assertStringContainsString('Raw SQL is no longer accepted', $result['error']);
+    }
+
+    public function test_database_query_refuses_a_table_outside_the_allowlist(): void
+    {
+        $workspace = Workspace::factory()->create();
+
+        foreach (['users', 'api_keys', 'integrations', 'executions; drop table users'] as $table) {
+            $result = (new DatabaseQueryRunner)->forWorkspace($workspace->id)->run([], ['table' => $table]);
+
+            $this->assertFalse($result['success'], $table.' should be refused');
+        }
+
+        $named = (new DatabaseQueryRunner)->forWorkspace($workspace->id)->run([], ['table' => 'users']);
+        $this->assertStringContainsString('executions, schedules, steps, workflows', $named['error']);
+    }
+
+    public function test_database_query_refuses_to_filter_on_the_workspace(): void
+    {
+        $result = (new DatabaseQueryRunner)->forWorkspace(Workspace::factory()->create()->id)->run([], [
+            'table' => 'executions',
+            'filters' => [['column' => 'workspace_id', 'operator' => '!=', 'value' => 0]],
+        ]);
+
+        $this->assertFalse($result['success']);
+        $this->assertStringContainsString('workspace_id is injected', $result['error']);
+    }
+
+    public function test_database_query_refuses_an_unsafe_column_or_operator(): void
+    {
+        $workspace = Workspace::factory()->create();
+
+        $column = (new DatabaseQueryRunner)->forWorkspace($workspace->id)->run([], [
+            'table' => 'executions',
+            'columns' => '(select config_encrypted from integrations limit 1)',
+        ]);
+        $this->assertFalse($column['success']);
+
+        $operator = (new DatabaseQueryRunner)->forWorkspace($workspace->id)->run([], [
+            'table' => 'executions',
+            'filters' => [['column' => 'status', 'operator' => 'or 1=1 --', 'value' => 'x']],
+        ]);
+        $this->assertFalse($operator['success']);
     }
 
     public function test_database_query_clamps_the_limit(): void
     {
-        $result = (new DatabaseQueryRunner)->run([], [
-            'query' => 'select 1 as one',
+        $result = (new DatabaseQueryRunner)->forWorkspace(Workspace::factory()->create()->id)->run([], [
+            'table' => 'executions',
             'limit' => 5000,
         ]);
 
@@ -53,46 +152,34 @@ class UtilityRunnersTest extends TestCase
         $this->assertSame(1000, $result['data']['limit']);
     }
 
-    public function test_database_query_refuses_writes_and_stacked_statements(): void
+    public function test_database_query_refuses_without_a_workspace(): void
     {
-        $runner = new DatabaseQueryRunner;
+        $result = (new DatabaseQueryRunner)->run([], ['table' => 'executions']);
 
-        foreach ([
-            'update users set name = "x"',
-            'delete from users',
-            'drop table users',
-            'select 1; delete from users',
-            'select * into backup from users',
-            'insert into users (name) values ("x")',
-        ] as $sql) {
-            $result = $runner->run([], ['query' => $sql]);
-            $this->assertFalse($result['success'], "Should refuse: {$sql}");
-        }
+        $this->assertFalse($result['success']);
+        $this->assertStringContainsString('needs a workspace', $result['error']);
     }
 
-    public function test_database_query_allows_keywords_inside_string_literals(): void
+    public function test_database_query_refuses_a_chosen_connection(): void
     {
-        $result = (new DatabaseQueryRunner)->run([], [
-            'query' => 'select ? as label',
-            'bindings' => ['create'],
+        $result = (new DatabaseQueryRunner)->forWorkspace(Workspace::factory()->create()->id)->run([], [
+            'table' => 'executions',
+            'connection' => 'pgsql',
         ]);
 
-        $this->assertTrue($result['success']);
-        $this->assertSame('create', $result['data']['rows'][0]['label']);
+        $this->assertFalse($result['success']);
+        $this->assertStringContainsString('connection cannot be chosen', $result['error']);
     }
 
-    public function test_database_query_reports_unknown_connection_and_sql_errors(): void
+    public function test_database_query_reports_a_sql_error(): void
     {
-        $unknown = (new DatabaseQueryRunner)->run([], [
-            'query' => 'select 1',
-            'connection' => 'nope',
+        $result = (new DatabaseQueryRunner)->forWorkspace(Workspace::factory()->create()->id)->run([], [
+            'table' => 'executions',
+            'columns' => 'no_such_column',
         ]);
-        $this->assertFalse($unknown['success']);
-        $this->assertStringContainsString('Unknown database connection', $unknown['error']);
 
-        $broken = (new DatabaseQueryRunner)->run([], ['query' => 'select from missing_table']);
-        $this->assertFalse($broken['success']);
-        $this->assertStringContainsString('Query failed', $broken['error']);
+        $this->assertFalse($result['success']);
+        $this->assertStringContainsString('Query failed', $result['error']);
     }
 
     // ------------------------------------------------------------ sub-workflow

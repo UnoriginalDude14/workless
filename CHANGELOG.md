@@ -128,6 +128,16 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
   credentials it needs in `docs/recipes.md`. `RecipeTest` imports every file and
   asserts the graph it creates, so a recipe cannot rot (#9).
 
+### Changed
+- A `database_query` step no longer takes SQL. Its config is `table` (one of
+  `executions`, `schedules`, `steps`, `workflows`), `columns`, `filters`,
+  `order_by`, `direction` and `limit`; the engine builds the statement and
+  injects the workspace predicate, which no filter can override. `query`, `sql`,
+  `bindings` and a chosen `connection` are refused with a message pointing at
+  the new shape. This is what stops `select * from executions` from reading
+  every tenant's rows (#58). The `sql-digest` template and the `nightly-export`
+  recipe are migrated in the same change.
+
 ### Fixed
 - A `sub_workflow` step resolved its target globally: a member of workspace A
   could name a workflow in workspace B by id or by name and the engine

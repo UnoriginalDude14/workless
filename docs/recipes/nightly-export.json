@@ -1,6 +1,6 @@
 {
   "name": "Nightly export",
-  "description": "Every night, reads the last executions with a read-only query and writes the rows to S3-compatible storage. Needs an `s3` disk in config/filesystems.php and an active schedule.",
+  "description": "Every night, reads the workspace's last executions and writes the rows to S3-compatible storage. Needs an `s3` disk in config/filesystems.php and an active schedule.",
   "tags": ["schedule", "export", "s3"],
   "steps": [
     {
@@ -14,7 +14,10 @@
       "step_type": "database_query",
       "label": "Read the executions",
       "config": {
-        "query": "select id, workflow_id, status, created_at from executions order by id desc",
+        "table": "executions",
+        "columns": "id, workflow_id, status, created_at",
+        "order_by": "id",
+        "direction": "desc",
         "limit": 500
       },
       "position_x": 260,

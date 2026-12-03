@@ -140,11 +140,34 @@ function getFieldsForStepType(stepType: string): ConfigField[] {
         },
       ];
     case "database_query":
+      // No SQL box: the step declares a table and the engine builds a statement
+      // scoped to the caller's workspace.
       return [
         { key: "label", label: "Label", type: "text", placeholder: "Database query" },
-        { key: "query", label: "SQL (SELECT only)", type: "textarea", placeholder: "select id, name from users where name = ?" },
-        { key: "bindings", label: "Bindings (comma-separated)", type: "text", placeholder: "Ada, 42" },
-        { key: "connection", label: "Connection", type: "text", placeholder: "(optional) default connection" },
+        {
+          key: "table",
+          label: "Table",
+          type: "select",
+          options: [
+            { label: "executions", value: "executions" },
+            { label: "workflows", value: "workflows" },
+            { label: "schedules", value: "schedules" },
+            { label: "steps", value: "steps" },
+          ],
+        },
+        { key: "columns", label: "Columns", type: "text", placeholder: "* or id, status" },
+        { key: "filter_column", label: "Filter column", type: "text", placeholder: "status" },
+        { key: "filter_value", label: "Filter value", type: "text", placeholder: "failed" },
+        { key: "order_by", label: "Order by", type: "text", placeholder: "id" },
+        {
+          key: "direction",
+          label: "Direction",
+          type: "select",
+          options: [
+            { label: "Ascending", value: "asc" },
+            { label: "Descending", value: "desc" },
+          ],
+        },
         { key: "limit", label: "Row limit", type: "number", placeholder: "100" },
       ];
     case "sub_workflow":

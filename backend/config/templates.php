@@ -169,8 +169,8 @@ return [
     ],
 
     'sql-digest' => [
-        'name' => 'Digest SQL quotidien',
-        'description' => 'Lit une requête SELECT en lecture seule, la commente avec un LLM et l\'envoie par email.',
+        'name' => 'Digest quotidien des exécutions',
+        'description' => 'Lit les dernières exécutions du workspace, les commente avec un LLM et les envoie par email.',
         'category' => 'Données',
         'icon' => 'Database',
         'steps' => [
@@ -179,9 +179,12 @@ return [
                 'config' => [], 'x' => 0, 'y' => 160,
             ],
             [
-                'key' => 'query', 'type' => 'database_query', 'label' => 'Lire les chiffres',
+                'key' => 'query', 'type' => 'database_query', 'label' => 'Lire les exécutions',
                 'config' => [
-                    'query' => 'select date(created_at) as jour, count(*) as total from users group by 1 order by 1 desc',
+                    'table' => 'executions',
+                    'columns' => 'status, created_at',
+                    'order_by' => 'created_at',
+                    'direction' => 'desc',
                     'limit' => 30,
                 ], 'x' => 280, 'y' => 160,
             ],
@@ -190,7 +193,7 @@ return [
                 'config' => [
                     'provider' => 'openai',
                     'model' => 'gpt-4o-mini',
-                    'prompt' => "Voici les inscriptions par jour. Dis en 3 phrases ce qui ressort :\n{{input}}",
+                    'prompt' => "Voici les 30 dernières exécutions du workspace. Dis en 3 phrases ce qui ressort :\n{{input}}",
                     'max_tokens' => 300,
                 ], 'x' => 560, 'y' => 160,
             ],

@@ -6,13 +6,16 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Run a read-only SQL query and expose the rows to the next steps.
+ * Read rows from one of the engine's own tables, scoped to the caller's workspace.
  *
- * Only a single SELECT / WITH statement is accepted: any write, DDL or stacked
- * statement is refused before touching the database. The result set is capped
- * by wrapping the query in a sub-select with a LIMIT.
+ * The step does not take SQL any more. The config is written by a member, and a
+ * query builder fed by a member is a query that reads every tenant: `select *
+ * from executions` returned the whole instance. So the step declares a table
+ * from a fixed list, the columns it wants and optional filters, and the engine
+ * builds the statement — with the workspace predicate injected and never taken
+ * from the config.
  */
-class DatabaseQueryRunner implements StepRunnerInterface
+class DatabaseQueryRunner implements StepRunnerInterface, WorkspaceAware
 {
     use InterpolatesInput;
 
@@ -20,55 +23,109 @@ class DatabaseQueryRunner implements StepRunnerInterface
 
     private const MAX_LIMIT = 1000;
 
+    /**
+     * The only tables a step may read, and how a row belongs to a workspace.
+     *
+     * A table is scoped by its own column or through the workflow it hangs from.
+     * Anything else (users, api_keys, integrations…) is refused: the step is for
+     * a workflow's own data, not for the instance.
+     */
+    private const TABLES = [
+        'executions' => 'executions.workflow_id in (select id from workflows where workspace_id = ?)',
+        'schedules' => 'schedules.workflow_id in (select id from workflows where workspace_id = ?)',
+        'steps' => 'steps.workflow_id in (select id from workflows where workspace_id = ?)',
+        'workflows' => 'workflows.workspace_id = ?',
+    ];
+
+    private const OPERATORS = ['=', '!=', '<', '<=', '>', '>=', 'like'];
+
+    /**
+     * The caller's workspace, set by the service before every run. Null means
+     * there is no tenant context, and nothing is visible.
+     */
+    private ?int $workspaceId = null;
+
+    public function forWorkspace(?int $workspaceId): static
+    {
+        $this->workspaceId = $workspaceId;
+
+        return $this;
+    }
+
     public function run(array $input, array $config): array
     {
-        $sql = trim((string) ($config['query'] ?? $config['sql'] ?? ''));
-
-        if ($sql === '') {
-            return ['success' => false, 'error' => 'A SQL query is required.'];
+        if (array_key_exists('query', $config) || array_key_exists('sql', $config)) {
+            return [
+                'success' => false,
+                'error' => 'Raw SQL is no longer accepted by a database_query step; declare the table, the columns and the filters instead (see docs/steps.md).',
+            ];
         }
 
-        $violation = $this->readOnlyViolation($sql);
-
-        if ($violation !== null) {
-            return ['success' => false, 'error' => $violation];
+        if (array_key_exists('connection', $config) && trim((string) $config['connection']) !== '') {
+            return [
+                'success' => false,
+                'error' => 'A database_query step reads the application tables; the connection cannot be chosen.',
+            ];
         }
 
-        $connectionName = trim((string) ($config['connection'] ?? ''));
-        $connections = config('database.connections', []);
-
-        if ($connectionName !== '' && ! array_key_exists($connectionName, $connections)) {
-            return ['success' => false, 'error' => "Unknown database connection '{$connectionName}'."];
+        if ($this->workspaceId === null) {
+            return [
+                'success' => false,
+                'error' => 'A database_query step needs a workspace, and this run has none.',
+            ];
         }
+
+        $table = strtolower(trim((string) ($config['table'] ?? '')));
+
+        if ($table === '' || ! array_key_exists($table, self::TABLES)) {
+            return [
+                'success' => false,
+                'error' => 'A database_query step reads one of: '.implode(', ', array_keys(self::TABLES)).". '{$table}' is not one of them.",
+            ];
+        }
+
+        $columns = $this->columns($config['columns'] ?? '*');
+
+        if ($columns === null) {
+            return ['success' => false, 'error' => 'columns must be * or a comma-separated list of column names.'];
+        }
+
+        $filters = $this->filters($config, $input);
+
+        if (is_string($filters)) {
+            return ['success' => false, 'error' => $filters];
+        }
+
+        $orderBy = trim((string) ($config['order_by'] ?? ''));
+
+        if ($orderBy !== '' && ! $this->isIdentifier($orderBy)) {
+            return ['success' => false, 'error' => "order_by must be a column name, and '{$orderBy}' is not one."];
+        }
+
+        $direction = strtolower(trim((string) ($config['direction'] ?? ''))) === 'desc' ? 'desc' : 'asc';
 
         $limit = isset($config['limit']) && is_numeric($config['limit'])
             ? (int) $config['limit']
             : self::DEFAULT_LIMIT;
         $limit = max(1, min($limit, self::MAX_LIMIT));
 
-        $bindings = $config['bindings'] ?? [];
+        $bindings = [$this->workspaceId];
+        $sql = 'select '.$columns.' from '.$table.' where ('.self::TABLES[$table].')';
 
-        // The builder sends a comma-separated string; API clients send an array.
-        if (is_string($bindings)) {
-            $bindings = $bindings === '' ? [] : array_map('trim', explode(',', $bindings));
+        foreach ($filters as $filter) {
+            $sql .= ' and '.$filter['column'].' '.$filter['operator'].' ?';
+            $bindings[] = $filter['value'];
         }
 
-        if (! is_array($bindings)) {
-            return ['success' => false, 'error' => 'bindings must be a list of values.'];
+        if ($orderBy !== '') {
+            $sql .= ' order by '.$orderBy.' '.$direction;
         }
 
-        // Interpolate placeholders inside string bindings only; never rebuild the SQL.
-        $bindings = array_map(
-            fn ($value) => is_string($value) ? $this->interpolate($value, $input) : $value,
-            array_values($bindings)
-        );
-
-        $wrapped = 'SELECT * FROM ('.rtrim(rtrim($sql), ';').') AS workless_query LIMIT '.$limit;
+        $sql .= ' limit '.$limit;
 
         try {
             $started = microtime(true);
-            $rows = DB::connection($connectionName !== '' ? $connectionName : null)
-                ->select($wrapped, $bindings);
+            $rows = DB::connection()->select($sql, $bindings);
             $duration = (int) round((microtime(true) - $started) * 1000);
         } catch (\Throwable $e) {
             Log::warning('DatabaseQueryRunner: query failed', ['error' => $e->getMessage()]);
@@ -95,32 +152,99 @@ class DatabaseQueryRunner implements StepRunnerInterface
     }
 
     /**
-     * @return string|null an error message, or null when the statement is safe
+     * `*`, or a comma-separated list of plain column names. An expression would
+     * be SQL again: `(select …)` in the column list reads another table.
      */
-    private function readOnlyViolation(string $sql): ?string
+    private function columns(mixed $raw): ?string
     {
-        // Strip a trailing semicolon, then refuse any other one (stacked statements).
-        $body = rtrim(trim($sql), ';');
+        if (is_string($raw)) {
+            $raw = trim($raw);
 
-        if (str_contains($body, ';')) {
-            return 'Only a single statement is allowed.';
+            if ($raw === '' || $raw === '*') {
+                return '*';
+            }
+
+            $raw = array_map('trim', explode(',', $raw));
         }
 
-        if (! preg_match('/^(select|with)\b/i', $body)) {
-            return 'Only SELECT (or WITH … SELECT) queries are allowed.';
+        if (! is_array($raw) || $raw === []) {
+            return null;
         }
 
-        // Ignore keywords that only appear inside string literals.
-        $scan = preg_replace("/'(?:''|[^'])*'/", "''", $body) ?? $body;
+        $columns = [];
 
-        if (preg_match('/\b(insert|update|delete|drop|alter|truncate|create|grant|revoke|copy|call|do|merge|vacuum)\b/i', $scan)) {
-            return 'Write and DDL keywords are not allowed in a database_query step.';
+        foreach ($raw as $column) {
+            if (! is_string($column) || ! $this->isIdentifier($column)) {
+                return null;
+            }
+
+            $columns[] = $column;
         }
 
-        if (preg_match('/\binto\b/i', $scan)) {
-            return 'SELECT … INTO is not allowed in a database_query step.';
+        return implode(', ', $columns);
+    }
+
+    /**
+     * @return list<array{column: string, operator: string, value: mixed}>|string an error message
+     */
+    private function filters(array $config, array $input): array|string
+    {
+        $filters = [];
+
+        // The builder panel sends one equality filter as two fields.
+        $column = trim((string) ($config['filter_column'] ?? ''));
+
+        if ($column !== '') {
+            $filters[] = [
+                'column' => $column,
+                'operator' => '=',
+                'value' => $config['filter_value'] ?? null,
+            ];
         }
 
-        return null;
+        $declared = $config['filters'] ?? [];
+
+        foreach (is_array($declared) ? $declared : [] as $filter) {
+            if (! is_array($filter)) {
+                return 'Each filter must be an object with column, operator and value.';
+            }
+
+            $filters[] = [
+                'column' => (string) ($filter['column'] ?? ''),
+                'operator' => strtolower(trim((string) ($filter['operator'] ?? '='))),
+                'value' => $filter['value'] ?? null,
+            ];
+        }
+
+        foreach ($filters as $index => $filter) {
+            $name = trim($filter['column']);
+
+            if ($name === 'workspace_id') {
+                return 'workspace_id is injected by the engine and cannot be filtered on.';
+            }
+
+            if (! $this->isIdentifier($name)) {
+                return "Filter column '{$name}' is not a plain column name.";
+            }
+
+            if (! in_array($filter['operator'], self::OPERATORS, true)) {
+                return "Filter operator '{$filter['operator']}' is not allowed; use one of ".implode(' ', self::OPERATORS).'.';
+            }
+
+            if ($filter['value'] === null || ! is_scalar($filter['value'])) {
+                return "The filter on '{$name}' needs a scalar value.";
+            }
+
+            $filters[$index]['value'] = is_string($filter['value'])
+                ? $this->interpolate($filter['value'], $input)
+                : $filter['value'];
+        }
+
+        return $filters;
+    }
+
+    private function isIdentifier(string $value): bool
+    {
+        return (bool) preg_match('/^[a-z_][a-z0-9_]*$/i', $value);
     }
 }

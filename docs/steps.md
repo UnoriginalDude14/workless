@@ -243,19 +243,31 @@ One model completion. A key stored on the workspace's Integrations page wins ove
 
 ## `database_query`
 
-Read-only SQL against the application database.
+Read rows from one of the engine's own tables, scoped to the caller's workspace.
 
 | Key | Required | Default | Notes |
 |---|---|---|---|
-| `query` (or `sql`) | **yes** | — | must start with `SELECT` or `WITH` |
-| `bindings` | no | `[]` | positional `?` or named `:param` |
-| `limit` | no | `1000` | hard cap, `truncated` is set beyond it |
-| `connection` | no | default | a named connection from `config/database.php` |
+| `table` | **yes** | — | one of `executions`, `schedules`, `steps`, `workflows` |
+| `columns` | no | `*` | comma-separated column names — an expression is refused |
+| `filter_column` / `filter_value` | no | — | one equality filter |
+| `filters` | no | `[]` | list of `{column, operator, value}`; operator is one of `=` `!=` `<` `<=` `>` `>=` `like` |
+| `order_by` | no | — | a column name |
+| `direction` | no | `asc` | `asc` or `desc` |
+| `limit` | no | `100` | capped at `1000`; `truncated` is set when the cap is reached |
 
-**Refused before reaching the database:** `INSERT`, `UPDATE`, `DELETE`, DDL,
-`SELECT … INTO`, and stacked statements.
+**No SQL.** The step used to run whatever `SELECT` the config held, and `select *
+from executions` returned every workspace's rows. The engine now builds the
+statement: the workspace predicate is injected — `workspace_id = ?`, or through
+the workflow for `executions`, `schedules` and `steps` — and a filter on
+`workspace_id` is refused. A table outside the list, a column that is not a
+plain name, and a chosen `connection` are refused too.
 
-**Returns:** `rows`, `row_count`, `truncated`, `duration_ms`.
+**Returns:** `rows`, `row_count`, `truncated`, `limit`, `duration_ms`.
+
+```json
+{ "table": "executions", "columns": "id, status", "filter_column": "status",
+  "filter_value": "failed", "order_by": "id", "direction": "desc", "limit": 50 }
+```
 
 ---
 
