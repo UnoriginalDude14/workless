@@ -59,7 +59,7 @@ export function RunRibbon({ steps }: { steps: ExecutionStepResult[] }) {
                     (state === "failed" ? " outline outline-1 outline-offset-2 outline-brick" : "")
                   }
                 />
-                <span className="mt-1.5 block truncate font-mono text-[9px] tabular-nums text-faint">
+                <span aria-hidden className="mt-1.5 block truncate font-mono text-[9px] tabular-nums text-faint">
                   {String(index + 1).padStart(2, "0")}
                 </span>
               </a>
