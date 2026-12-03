@@ -7,6 +7,12 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 ## [Unreleased]
 
 ### Docs
+- **`docs/steps.md`**: every step type documented from the runners themselves — required
+  and optional config keys with their defaults, what each one returns, how it fails, and
+  the procedure to add a new type (including the three frontend maps that are still
+  hand-written). Written by reading the code, not from memory: the condition operators,
+  the transform operations, and the `loop` clamp (1–50) are the ones the runners
+  actually implement.
 - README gains a **Scope** section and `WORKLESS.md` a rewritten vision: the engine is
   generalist by construction, with no vertical assumed and no dated roadmap; orientation
   will be added progressively, from real use. The same section states what is *not*
