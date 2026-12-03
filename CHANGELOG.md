@@ -7,6 +7,12 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 ## [Unreleased]
 
 ### Added
+- **A CLI with exit codes.** `workless:types`, `workless:run` (with `--input`, `--workspace`,
+  `--priority`, `--wait`, `--json`), `workless:logs` and `workless:validate`. `run --wait`
+  exits 0 only when the execution completed, 1 when it failed, 2 when it could not start —
+  the run is started through a new `ExecutionStarter` service, which the API controller now
+  uses too, so the two cannot drift on the pinning step. `validate` reports every problem at
+  once (unknown type, missing type, out-of-range connection, cycle) against an export file.
 - **A runner can describe its own config.** `App\Services\StepRunner\DescribesConfig`
   is optional: `describe()` returns the fields the runner reads (`key`, `label`,
   `type`, `required`, `placeholder`, `help`, `options`), and the builder renders them

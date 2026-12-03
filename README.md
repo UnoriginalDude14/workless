@@ -258,6 +258,26 @@ GET  /executions/1          → status: completed | duration_ms: 706
 | [`WORKLESS.md`](./WORKLESS.md) | The full specification: data model, step catalogue, roadmap |
 | [`AGENTS.md`](./AGENTS.md) | Context file for coding agents working on this repo |
 
+## CLI
+
+Four commands, and exit codes that mean something — that is what makes them usable in a
+pipeline rather than a convenience wrapper around the API.
+
+| Command | What it does |
+|---|---|
+| `workless:types [--json]` | the step types this instance can execute, and which of them are registered by configuration |
+| `workless:run {workflow} [--input=json\|@file] [--workspace=] [--priority=] [--wait] [--json]` | start an execution; with `--wait` it follows the run and exits **0** only if it completed, **1** if it failed, **2** if it could not start |
+| `workless:logs {execution} [--json]` | the step results of a run: status, attempts, duration, error |
+| `workless:validate {file}` | check an exported workflow — known types, connection indices that exist, no cycle — without touching the database |
+
+```bash
+php artisan workless:validate ./workflow.json
+php artisan workless:run nightly-report --workspace=ops --input=@payload.json --wait
+php artisan workless:logs 1284
+```
+
+`--wait` needs a worker consuming the queue, or `QUEUE_CONNECTION=sync`.
+
 ## Contributing
 
 Bug reports with a failing test are the most useful thing you can send. See

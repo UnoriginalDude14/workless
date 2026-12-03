@@ -3,13 +3,12 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Jobs\DispatcherJob;
-use App\Models\Execution;
 use App\Models\Step;
 use App\Models\StepConnection;
 use App\Models\Workflow;
 use App\Models\WorkflowVersion;
 use App\Rules\ValidStepType;
+use App\Services\ExecutionStarter;
 use App\Services\WorkflowSnapshot;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -202,23 +201,17 @@ class WorkflowController extends Controller
             return response()->json(['message' => 'This workflow has no steps to run.'], 422);
         }
 
-        // Pin the graph that is about to run, not whatever was deployed last.
-        $version = app(WorkflowSnapshot::class)->pin($workflow);
-
-        $execution = Execution::create([
-            'workflow_id' => $workflow->id,
-            'workflow_version_id' => $version?->id,
-            'triggered_by' => 'manual',
-            'status' => 'pending',
-            'input_data' => $request->input('input_data', $request->input('input', [])),
-        ]);
-
-        // Dispatch to priority queue (manual executions = high priority)
+        // Manual executions are high priority.
         $priority = in_array($request->input('priority', 'high'), ['high', 'default', 'low'])
             ? $request->input('priority', 'high')
             : 'high';
 
-        DispatcherJob::dispatch($execution)->onQueue($priority);
+        $execution = app(ExecutionStarter::class)->start(
+            $workflow,
+            $request->input('input_data', $request->input('input', [])),
+            'manual',
+            $priority,
+        );
 
         return response()->json([
             'message' => 'Execution created.',
