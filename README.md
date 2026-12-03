@@ -249,6 +249,7 @@ GET  /executions/1          → status: completed | duration_ms: 706
 |---|---|
 | [`docs/architecture.md`](./docs/architecture.md) | Engine internals: dispatch loop, states, revision, retry, error port |
 | [`docs/api.md`](./docs/api.md) | Verified API session, endpoint by endpoint |
+| [`docs/steps.md`](./docs/steps.md) | Every step type: config keys, defaults, returns, failures, and how to add one |
 | [`WORKLESS.md`](./WORKLESS.md) | The full specification: data model, step catalogue, roadmap |
 | [`AGENTS.md`](./AGENTS.md) | Context file for coding agents working on this repo |
 
