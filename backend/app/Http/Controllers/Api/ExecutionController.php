@@ -8,8 +8,10 @@ use App\Models\Execution;
 use App\Models\ExecutionStepResult;
 use App\Models\Workflow;
 use App\Services\ExecutionReplay;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ExecutionController extends Controller
@@ -215,6 +217,88 @@ class ExecutionController extends Controller
         return response()->json($payload, 200, [
             'Content-Disposition' => 'attachment; filename="workless-execution-'.$execution->id.'.audit.json"',
         ]);
+    }
+
+    /**
+     * The same audit pack, as a document.
+     *
+     * The JSON is for machines; this is for the person who has to explain a run
+     * to someone else. One file, no script, no external asset: open it, print it,
+     * send it. Styled with the app's palette, and inverted for printing.
+     */
+    public function auditHtml(Request $request, Execution $execution): View
+    {
+        $workspace = $request->attributes->get('workspace');
+
+        if ($execution->workflow->workspace_id !== $workspace->id) {
+            abort(404);
+        }
+
+        $snapshot = $this->snapshot($execution);
+        $version = $execution->workflowVersion;
+
+        $steps = collect($snapshot['step_results'] ?? [])
+            ->sortBy('id')
+            ->values()
+            ->map(function (array $result): array {
+                $started = $result['started_at'] ? Carbon::parse($result['started_at']) : null;
+                $completed = $result['completed_at'] ? Carbon::parse($result['completed_at']) : null;
+
+                return [
+                    'label' => $result['step']['label'] ?? 'Étape #'.$result['step_id'],
+                    'type' => $result['step']['step_type'] ?? null,
+                    'status' => $result['status'] ?? 'pending',
+                    'attempts' => $result['attempt_number'] ?? 1,
+                    'duration' => $this->readableDuration($started, $completed),
+                    'error' => $result['error_message'] ?? null,
+                ];
+            })
+            ->all();
+
+        $startedAt = $execution->started_at ? Carbon::parse($execution->started_at) : null;
+        $completedAt = $execution->completed_at ? Carbon::parse($execution->completed_at) : null;
+
+        return view('audit.execution', [
+            'schema' => 'workless.execution.audit/v1',
+            'generated_at' => now()->toIso8601String(),
+            'workspace' => ['id' => $workspace->id, 'name' => $workspace->name],
+            'workflow' => ['id' => $execution->workflow->id, 'name' => $execution->workflow->name],
+            'version' => $version ? [
+                'id' => $version->id,
+                'version_number' => $version->version_number,
+                'definition' => $version->definition,
+            ] : null,
+            'execution' => [
+                'id' => $execution->id,
+                'status' => $execution->status,
+                'triggered_by' => $execution->triggered_by,
+                'error_message' => $execution->error_message,
+            ],
+            'duration' => $this->readableDuration($startedAt, $completedAt),
+            'started' => $startedAt?->toDateTimeString() ?? '—',
+            'steps' => $steps,
+            'logs' => array_slice($snapshot['logs'] ?? [], -50),
+        ]);
+    }
+
+    /** Milliseconds, said the way a person reads them. */
+    private function readableDuration(?Carbon $from, ?Carbon $to): string
+    {
+        if (! $from || ! $to) {
+            return '—';
+        }
+
+        $ms = (int) $from->diffInMilliseconds($to);
+
+        if ($ms < 1000) {
+            return $ms.' ms';
+        }
+
+        if ($ms < 60000) {
+            return number_format($ms / 1000, 1).' s';
+        }
+
+        return intdiv($ms, 60000).' min '.round(($ms % 60000) / 1000).' s';
     }
 
     /**

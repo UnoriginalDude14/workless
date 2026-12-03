@@ -3,10 +3,10 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { approvalsApi, type Approval } from "@/lib/api";
+import { Masthead, MetaItem } from "@/components/shell/masthead";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import {
-  UserCheck,
   ThumbsUp,
   ThumbsDown,
   CheckCircle2,
@@ -66,16 +66,17 @@ export default function ApprovalsPage() {
 
   return (
     <div className="p-6 max-w-5xl mx-auto space-y-8">
-      {/* Header */}
-      <div className="flex items-center gap-3">
-        <div className="flex items-center justify-center w-10 h-10 rounded-none bg-pink-900/30 border border-pink-800/50">
-          <UserCheck className="h-5 w-5 text-pink-400" />
-        </div>
-        <div>
-          <h1 className="text-xl font-bold text-paper">Approvals</h1>
-          <p className="text-sm text-faint">Human-in-the-Loop</p>
-        </div>
-      </div>
+      <Masthead
+        index="05 — moteur"
+        title="Approvals"
+        description="Les runs qui attendent une décision humaine avant de continuer."
+        meta={
+          <>
+            <MetaItem label="en attente" value={pendingApprovals.length} />
+            <MetaItem label="historique" value={allApprovals.length} />
+          </>
+        }
+      />
 
       {/* Pending Approvals */}
       <section>

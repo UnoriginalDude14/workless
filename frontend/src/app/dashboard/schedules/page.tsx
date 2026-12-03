@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Masthead } from "@/components/shell/masthead";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Clock,
@@ -262,24 +263,17 @@ export default function SchedulesPage() {
 
   return (
     <div className="p-6 space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-paper">
-            Schedules
-          </h1>
-          <p className="text-sm text-faint mt-1">
-            Gérez vos tâches planifiées (cron)
-          </p>
-        </div>
-        <Button
-          className="bg-signal hover:bg-signal"
-          onClick={openNew}
-        >
-          <Plus className="h-4 w-4 mr-2" />
-          Nouveau schedule
-        </Button>
-      </div>
+      <Masthead
+        index="06 — moteur"
+        title="Schedules"
+        description="Les tâches planifiées (cron) de ce workspace, et l'état de leur dernier passage."
+        meta={
+          <Button onClick={openNew}>
+            <Plus className="h-4 w-4 mr-2" />
+            Nouveau schedule
+          </Button>
+        }
+      />
 
       {/* Search */}
       <div className="relative">

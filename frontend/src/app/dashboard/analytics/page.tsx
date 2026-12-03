@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Masthead } from "@/components/shell/masthead";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { Activity, CheckCircle2, Clock, XCircle } from "lucide-react";
@@ -101,14 +102,12 @@ export default function AnalyticsPage() {
 
   return (
     <div className="p-6 space-y-6">
-      <div className="flex items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-paper">Analytics</h1>
-          <p className="mt-1 text-sm text-faint">
-            Exécutions réelles du workspace sur {days} jours
-          </p>
-        </div>
-        <div className="flex gap-1">
+      <Masthead
+        index="09 — système"
+        title="Analytics"
+        description={`Exécutions réelles du workspace sur ${days} jours — rien n'est estimé.`}
+        meta={
+          <div className="flex gap-1">
           {WINDOWS.map((value) => (
             <button
               key={value}
@@ -122,11 +121,12 @@ export default function AnalyticsPage() {
               {value} j
             </button>
           ))}
-        </div>
-      </div>
+          </div>
+        }
+      />
 
       {isError && (
-        <Card className="border-brick/40 bg-brick/15/30 p-4 text-sm text-brick">
+        <Card className="border-brick/40 bg-brick/10 p-4 text-sm text-brick">
           Impossible de charger les statistiques.
         </Card>
       )}

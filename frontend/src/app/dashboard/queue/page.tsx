@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Masthead, MetaItem } from "@/components/shell/masthead";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Circle,
@@ -364,13 +365,17 @@ export default function QueueMonitorPage() {
 
   return (
     <div className="p-6 space-y-6">
-      {/* Header */}
-      <div>
-        <h1 className="text-2xl font-bold text-paper">Queue Monitor</h1>
-        <p className="text-sm text-faint mt-1">
-          BullMQ-style priority queue management
-        </p>
-      </div>
+      <Masthead
+        index="08 — système"
+        title="Queue"
+        description="Ce que les workers ont en main, et ce qui attend derrière."
+        meta={
+          <>
+            <MetaItem label="workers actifs" value={stats?.active_workers ?? "—"} />
+            <MetaItem label="en file" value={stats?.total_queued ?? "—"} />
+          </>
+        }
+      />
 
       {/* Stats Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

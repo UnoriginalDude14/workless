@@ -153,7 +153,7 @@ export default function CompareExecutionsPage() {
               {comparison.first_divergence.right_status ?? "non atteinte"} dans l&apos;autre.
             </div>
           ) : (
-            <div className="rounded-none border border-ok/40 bg-ok/15/30 p-3 text-sm text-ok">
+            <div className="rounded-none border border-ok/40 bg-ok/10 p-3 text-sm text-ok">
               Aucune divergence de statut : les deux exécutions se sont comportées pareil.
             </div>
           )}
