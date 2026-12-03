@@ -265,15 +265,15 @@ export default function SchedulesPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-zinc-100">
+          <h1 className="text-2xl font-bold text-paper">
             Schedules
           </h1>
-          <p className="text-sm text-zinc-500 mt-1">
+          <p className="text-sm text-faint mt-1">
             Gérez vos tâches planifiées (cron)
           </p>
         </div>
         <Button
-          className="bg-violet-600 hover:bg-violet-500"
+          className="bg-signal hover:bg-signal"
           onClick={openNew}
         >
           <Plus className="h-4 w-4 mr-2" />
@@ -283,10 +283,10 @@ export default function SchedulesPage() {
 
       {/* Search */}
       <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-500" />
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-faint" />
         <Input
           placeholder="Rechercher un schedule..."
-          className="pl-9 bg-zinc-900 border-zinc-800 text-zinc-100 placeholder:text-zinc-500"
+          className="pl-9 bg-surface border-rule text-paper placeholder:text-faint"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
@@ -294,20 +294,20 @@ export default function SchedulesPage() {
 
       {/* List */}
       {isLoading ? (
-        <div className="text-center py-12 text-zinc-500">Chargement...</div>
+        <div className="text-center py-12 text-faint">Chargement...</div>
       ) : (
         <div className="space-y-3">
           {filtered.length === 0 ? (
-            <Card className="border-zinc-800 bg-zinc-900 p-12 text-center">
-              <Clock className="h-12 w-12 text-zinc-700 mx-auto mb-4" />
-              <h3 className="text-lg font-medium text-zinc-400 mb-2">
+            <Card className="border-rule bg-surface p-12 text-center">
+              <Clock className="h-12 w-12 text-faint mx-auto mb-4" />
+              <h3 className="text-lg font-medium text-muted mb-2">
                 Aucun schedule
               </h3>
-              <p className="text-sm text-zinc-600 mb-4">
+              <p className="text-sm text-faint mb-4">
                 Créez votre premier schedule pour planifier des tâches
               </p>
               <Button
-                className="bg-violet-600 hover:bg-violet-500"
+                className="bg-signal hover:bg-signal"
                 onClick={openNew}
               >
                 <Plus className="h-4 w-4 mr-2" />
@@ -318,44 +318,44 @@ export default function SchedulesPage() {
             filtered.map((schedule) => (
               <Card
                 key={schedule.id}
-                className="border-zinc-800 bg-zinc-900 p-4 hover:bg-zinc-800/50 transition-colors"
+                className="border-rule bg-surface p-4 hover:bg-raised/50 transition-colors"
               >
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-violet-600/10 border border-violet-600/20">
-                      <Clock className="h-5 w-5 text-violet-400" />
+                    <div className="flex h-10 w-10 items-center justify-center rounded-none bg-signal/10 border border-signal/20">
+                      <Clock className="h-5 w-5 text-signal-text" />
                     </div>
                     <div>
                       <div className="flex items-center gap-2">
-                        <p className="font-medium text-zinc-200">
+                        <p className="font-medium text-paper">
                           {schedule.name}
                         </p>
                         <Badge
                           variant="outline"
                           className={`text-xs ${
                             schedule.is_active
-                              ? "bg-emerald-900/30 text-emerald-400 border-emerald-800"
-                              : "bg-zinc-800 text-zinc-500"
+                              ? "bg-ok/15 text-ok border-ok/40"
+                              : "bg-raised text-faint"
                           }`}
                         >
                           {schedule.is_active ? "Actif" : "Inactif"}
                         </Badge>
                       </div>
                       <div className="flex items-center gap-2 mt-1">
-                        <code className="text-xs bg-zinc-800 px-1.5 py-0.5 rounded text-zinc-300 font-mono">
+                        <code className="text-xs bg-raised px-1.5 py-0.5 text-paper font-mono">
                           {schedule.cron_expression}
                         </code>
-                        <span className="text-xs text-zinc-600">
+                        <span className="text-xs text-faint">
                           → {getWorkflowName(schedule.workflow_id)}
                         </span>
                       </div>
                       {schedule.description && (
-                        <p className="text-xs text-zinc-500 mt-1">
+                        <p className="text-xs text-faint mt-1">
                           {schedule.description}
                         </p>
                       )}
                       {schedule.last_run_at && (
-                        <p className="text-xs text-zinc-600 mt-0.5">
+                        <p className="text-xs text-faint mt-0.5">
                           Dernier run:{" "}
                           {new Date(schedule.last_run_at).toLocaleString()}
                         </p>
@@ -368,8 +368,8 @@ export default function SchedulesPage() {
                       size="icon"
                       className={`h-8 w-8 ${
                         schedule.is_active
-                          ? "text-emerald-500 hover:text-emerald-400"
-                          : "text-zinc-600 hover:text-zinc-400"
+                          ? "text-ok hover:text-ok"
+                          : "text-faint hover:text-muted"
                       }`}
                       onClick={() => toggleMutation.mutate(schedule)}
                       title={
@@ -389,19 +389,19 @@ export default function SchedulesPage() {
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="h-8 w-8 text-zinc-500"
+                          className="h-8 w-8 text-faint"
                         >
                           <MoreHorizontal className="h-4 w-4" />
                         </Button>
                       </DropdownMenuTrigger>
-                      <DropdownMenuContent className="bg-zinc-900 border-zinc-800 text-zinc-200">
+                      <DropdownMenuContent className="bg-surface border-rule text-paper">
                         <DropdownMenuItem
                           onClick={() => openEdit(schedule)}
                         >
                           Modifier
                         </DropdownMenuItem>
                         <DropdownMenuItem
-                          className="text-red-400"
+                          className="text-brick"
                           onClick={(e) => {
                             e.preventDefault();
                             if (
@@ -430,20 +430,20 @@ export default function SchedulesPage() {
       {/* New/Edit Modal */}
       {showNewModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
-          <Card className="w-full max-w-lg border-zinc-800 bg-zinc-900 p-6">
-            <h2 className="text-lg font-semibold text-zinc-100 mb-4">
+          <Card className="w-full max-w-lg border-rule bg-surface p-6">
+            <h2 className="text-lg font-semibold text-paper mb-4">
               {editSchedule
                 ? "Modifier le schedule"
                 : "Nouveau schedule"}
             </h2>
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-zinc-400 mb-1" htmlFor="schedule-name">
+                <label className="block text-sm font-medium text-muted mb-1" htmlFor="schedule-name">
                   Nom *
                 </label>
                 <Input
                   id="schedule-name"
-                  className="bg-zinc-800 border-zinc-700 text-zinc-100"
+                  className="bg-raised border-rule-strong text-paper"
                   placeholder="Mon schedule"
                   value={formName}
                   onChange={(e) => setFormName(e.target.value)}
@@ -451,24 +451,24 @@ export default function SchedulesPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-zinc-400 mb-1" htmlFor="schedule-description">
+                <label className="block text-sm font-medium text-muted mb-1" htmlFor="schedule-description">
                   Description
                 </label>
                 <textarea
                   id="schedule-description"
-                  className="w-full rounded-md border border-zinc-700 bg-zinc-800 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:ring-1 focus:ring-violet-500 min-h-[60px] resize-y"
+                  className="w-full rounded-none border border-rule-strong bg-raised px-3 py-2 text-sm text-paper placeholder:text-faint focus:outline-none focus:ring-1 focus:border-signal min-h-[60px] resize-y"
                   placeholder="Description optionnelle..."
                   value={formDescription}
                   onChange={(e) => setFormDescription(e.target.value)}
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-zinc-400 mb-1" htmlFor="schedule-cron">
+                <label className="block text-sm font-medium text-muted mb-1" htmlFor="schedule-cron">
                   Expression Cron *
                 </label>
                 <Input
                   id="schedule-cron"
-                  className="bg-zinc-800 border-zinc-700 text-zinc-100 font-mono"
+                  className="bg-raised border-rule-strong text-paper font-mono"
                   placeholder="*/5 * * * *"
                   value={formCron}
                   onChange={(e) => {
@@ -483,20 +483,20 @@ export default function SchedulesPage() {
                   }}
                 />
                 {cronError && (
-                  <p className="text-xs text-red-400 mt-1">{cronError}</p>
+                  <p className="text-xs text-brick mt-1">{cronError}</p>
                 )}
-                <p className="text-xs text-zinc-600 mt-1">
+                <p className="text-xs text-faint mt-1">
                   Format: minute heure jour mois jour_semaine (ex: */5 * * * *
                   = toutes les 5 min)
                 </p>
               </div>
               <div>
-                <label className="block text-sm font-medium text-zinc-400 mb-1" htmlFor="schedule-workflow">
+                <label className="block text-sm font-medium text-muted mb-1" htmlFor="schedule-workflow">
                   Workflow associé *
                 </label>
                 <select
                   id="schedule-workflow"
-                  className="w-full rounded-md border border-zinc-700 bg-zinc-800 px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:ring-1 focus:ring-violet-500"
+                  className="w-full rounded-none border border-rule-strong bg-raised px-3 py-2 text-sm text-paper focus:outline-none focus:ring-1 focus:border-signal"
                   value={formWorkflowId}
                   onChange={(e) => setFormWorkflowId(e.target.value)}
                 >
@@ -512,13 +512,13 @@ export default function SchedulesPage() {
                 <input
                   type="checkbox"
                   id="is_active"
-                  className="rounded border-zinc-700 bg-zinc-800 text-violet-600 focus:ring-violet-500"
+                  className="rounded border-rule-strong bg-raised text-signal-text focus:border-signal"
                   checked={formActive}
                   onChange={(e) => setFormActive(e.target.checked)}
                 />
                 <label
                   htmlFor="is_active"
-                  className="text-sm text-zinc-300"
+                  className="text-sm text-paper"
                 >
                   Actif
                 </label>
@@ -526,7 +526,7 @@ export default function SchedulesPage() {
               <div className="flex justify-end gap-2 pt-2">
                 <Button
                   variant="ghost"
-                  className="text-zinc-400"
+                  className="text-muted"
                   onClick={() => {
                     setShowNewModal(false);
                     setEditSchedule(null);
@@ -536,7 +536,7 @@ export default function SchedulesPage() {
                   Annuler
                 </Button>
                 <Button
-                  className="bg-violet-600 hover:bg-violet-500"
+                  className="bg-signal hover:bg-signal"
                   onClick={handleSubmit}
                   disabled={isPending}
                 >

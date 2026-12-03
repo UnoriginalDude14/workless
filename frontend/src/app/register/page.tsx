@@ -11,7 +11,7 @@ import { ApiError, authApi } from "@/lib/api";
 import { setToken } from "@/lib/auth";
 
 const fieldClass =
-  "bg-zinc-950 border-zinc-800 text-zinc-100 placeholder:text-zinc-600";
+  "bg-ground border-rule text-paper placeholder:text-faint";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -47,21 +47,21 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="min-h-screen bg-zinc-950 flex items-center justify-center p-4">
-      <Card className="w-full max-w-sm border-zinc-800 bg-zinc-900 p-6">
+    <div className="min-h-screen bg-ground flex items-center justify-center p-4">
+      <Card className="w-full max-w-sm border-rule bg-surface p-6">
         <div className="text-center mb-6">
           <div className="flex justify-center mb-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-violet-600">
-              <Workflow className="h-5 w-5 text-white" />
+            <div className="flex h-10 w-10 items-center justify-center rounded-none bg-signal">
+              <Workflow className="h-5 w-5 text-paper" />
             </div>
           </div>
-          <h1 className="text-xl font-bold text-zinc-100">Inscription</h1>
-          <p className="text-sm text-zinc-500 mt-1">Créez votre compte Workless</p>
+          <h1 className="text-xl font-bold text-paper">Inscription</h1>
+          <p className="text-sm text-faint mt-1">Créez votre compte Workless</p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="text-sm font-medium text-zinc-300 block mb-1.5" htmlFor="name">
+            <label className="text-sm font-medium text-paper block mb-1.5" htmlFor="name">
               Nom
             </label>
             <Input
@@ -75,7 +75,7 @@ export default function RegisterPage() {
             />
           </div>
           <div>
-            <label className="text-sm font-medium text-zinc-300 block mb-1.5" htmlFor="email">
+            <label className="text-sm font-medium text-paper block mb-1.5" htmlFor="email">
               Email
             </label>
             <Input
@@ -90,7 +90,7 @@ export default function RegisterPage() {
             />
           </div>
           <div>
-            <label className="text-sm font-medium text-zinc-300 block mb-1.5" htmlFor="password">
+            <label className="text-sm font-medium text-paper block mb-1.5" htmlFor="password">
               Mot de passe
             </label>
             <Input
@@ -106,8 +106,8 @@ export default function RegisterPage() {
             />
           </div>
           <div>
-            <label className="text-sm font-medium text-zinc-300 block mb-1.5" htmlFor="workspace">
-              Espace de travail <span className="text-zinc-600">(optionnel)</span>
+            <label className="text-sm font-medium text-paper block mb-1.5" htmlFor="workspace">
+              Espace de travail <span className="text-faint">(optionnel)</span>
             </label>
             <Input
               id="workspace"
@@ -119,7 +119,7 @@ export default function RegisterPage() {
           </div>
 
           {error && (
-            <p role="alert" className="rounded-md border border-rose-900 bg-rose-950/40 px-3 py-2 text-sm text-rose-300">
+            <p role="alert" className="rounded-none border border-brick/40 bg-brick/10 px-3 py-2 text-sm text-brick">
               {error}
             </p>
           )}
@@ -127,15 +127,15 @@ export default function RegisterPage() {
           <Button
             type="submit"
             disabled={pending}
-            className="w-full bg-violet-600 hover:bg-violet-500 text-white"
+            className="w-full bg-signal hover:bg-signal text-paper"
           >
             {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Créer mon compte"}
           </Button>
         </form>
 
-        <p className="text-center text-sm text-zinc-500 mt-6">
+        <p className="text-center text-sm text-faint mt-6">
           Déjà un compte ?{" "}
-          <Link href="/login" className="text-violet-400 hover:text-violet-300">
+          <Link href="/login" className="text-signal-text hover:text-signal-text">
             Se connecter
           </Link>
         </p>

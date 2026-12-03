@@ -25,14 +25,30 @@ export type ExecutionStatus = (typeof EXECUTION_STATUSES)[number];
  * map, so indexing it with a step status must stay legal.
  */
 export const STATUS_STYLES: Record<string, string> = {
-  pending: "bg-zinc-800 text-zinc-400",
-  running: "bg-blue-950 text-blue-300",
-  paused: "bg-amber-950 text-amber-300",
-  completed: "bg-emerald-950 text-emerald-300",
-  completed_with_errors: "bg-amber-950 text-amber-200",
-  failed: "bg-rose-950 text-rose-300",
-  cancelled: "bg-zinc-800 text-zinc-500",
-  skipped: "bg-zinc-800 text-zinc-500",
+  pending: "bg-raised text-muted",
+  running: "bg-ochre/15 text-ochre",
+  paused: "bg-ochre/15 text-ochre",
+  completed: "bg-ok/15 text-ok",
+  completed_with_errors: "bg-ochre/15 text-ochre",
+  failed: "bg-brick/15 text-brick",
+  cancelled: "bg-raised text-faint",
+  skipped: "bg-raised text-faint",
+};
+
+/**
+ * Ink per status, for the printed stamp (`.stamp`): the status is a solid square
+ * and a word, not a filled pill. Kept beside STATUS_STYLES so a new status has
+ * one obvious place to be given a colour.
+ */
+export const STATUS_INK: Record<string, string> = {
+  pending: "text-idle",
+  running: "text-ochre",
+  paused: "text-ochre",
+  completed: "text-ok",
+  completed_with_errors: "text-ochre",
+  failed: "text-brick",
+  cancelled: "text-idle",
+  skipped: "text-idle",
 };
 
 /** Status filter of the executions list: "all" first, then every status. */

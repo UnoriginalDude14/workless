@@ -21,21 +21,21 @@ import type { FailedJob } from "@/lib/api";
 const priorityColors: Record<string, { bg: string; text: string; bar: string; border: string }> = {
   high: {
     bg: "bg-red-500/10",
-    text: "text-red-400",
+    text: "text-brick",
     bar: "bg-red-500",
-    border: "border-red-500/20",
+    border: "border-brick/20",
   },
   default: {
     bg: "bg-amber-500/10",
-    text: "text-amber-400",
+    text: "text-ochre",
     bar: "bg-amber-500",
-    border: "border-amber-500/20",
+    border: "border-ochre/20",
   },
   low: {
-    bg: "bg-emerald-500/10",
-    text: "text-emerald-400",
-    bar: "bg-emerald-500",
-    border: "border-emerald-500/20",
+    bg: "bg-ok/12",
+    text: "text-ok",
+    bar: "bg-ok",
+    border: "border-ok/20",
   },
 };
 
@@ -49,13 +49,13 @@ function ProgressBar({ value, max, color }: { value: number; max: number; color:
   const pct = max > 0 ? Math.round((value / max) * 100) : 0;
   return (
     <div className="flex items-center gap-2">
-      <div className="flex-1 h-2 bg-zinc-800 rounded-full overflow-hidden">
+      <div className="flex-1 h-2 bg-raised rounded-none overflow-hidden">
         <div
-          className={`h-full rounded-full transition-all duration-500 ${color}`}
+          className={`h-full rounded-none transition-all duration-500 ${color}`}
           style={{ width: `${pct}%` }}
         />
       </div>
-      <span className="text-xs text-zinc-400 w-8 text-right font-mono">{value}</span>
+      <span className="text-xs text-muted w-8 text-right font-mono">{value}</span>
     </div>
   );
 }
@@ -73,11 +73,11 @@ function PriorityQueueCard({
   const maxVal = Math.max(data.pending, data.delayed, data.reserved, 1);
 
   return (
-    <Card className={`border-zinc-800 bg-zinc-900 ${colors.border}`}>
+    <Card className={`border-rule bg-surface ${colors.border}`}>
       <CardContent className="p-4">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
-            <div className={`w-2.5 h-2.5 rounded-full ${colors.bar}`} />
+            <div className={`w-2.5 h-2.5 rounded-none ${colors.bar}`} />
             <h3 className={`font-semibold text-sm ${colors.text}`}>{name}</h3>
           </div>
           <Badge
@@ -90,15 +90,15 @@ function PriorityQueueCard({
         <div className="space-y-2">
           <ProgressBar value={data.pending} max={maxVal} color={colors.bar} />
           <div className="flex justify-between text-xs">
-            <span className="text-zinc-500">Pending</span>
+            <span className="text-faint">Pending</span>
           </div>
           <ProgressBar value={data.reserved} max={maxVal} color={colors.bar} />
           <div className="flex justify-between text-xs">
-            <span className="text-zinc-500">Reserved</span>
+            <span className="text-faint">Reserved</span>
           </div>
           <ProgressBar value={data.delayed} max={maxVal} color={colors.bar} />
           <div className="flex justify-between text-xs">
-            <span className="text-zinc-500">Delayed</span>
+            <span className="text-faint">Delayed</span>
           </div>
         </div>
       </CardContent>
@@ -173,20 +173,20 @@ function FailedJobsTable() {
   };
 
   return (
-    <Card className="border-zinc-800 bg-zinc-900">
-      <div className="p-4 border-b border-zinc-800 flex items-center justify-between">
+    <Card className="border-rule bg-surface">
+      <div className="p-4 border-b border-rule flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <AlertCircle className="h-5 w-5 text-red-400" />
-          <h2 className="text-lg font-semibold text-zinc-100">Failed Jobs</h2>
+          <AlertCircle className="h-5 w-5 text-brick" />
+          <h2 className="text-lg font-semibold text-paper">Failed Jobs</h2>
           {meta && (
-            <span className="text-xs text-zinc-500">({meta.total} total)</span>
+            <span className="text-xs text-faint">({meta.total} total)</span>
           )}
         </div>
         <div className="flex items-center gap-2">
           <Button
             variant="ghost"
             size="sm"
-            className="text-zinc-400 hover:text-zinc-100 text-xs"
+            className="text-muted hover:text-paper text-xs"
             onClick={() => retryAllMutation.mutate()}
             disabled={retryAllMutation.isPending || jobs.length === 0}
           >
@@ -196,7 +196,7 @@ function FailedJobsTable() {
           <Button
             variant="ghost"
             size="sm"
-            className="text-red-400 hover:text-red-300 text-xs"
+            className="text-brick hover:text-brick text-xs"
             onClick={() => {
               if (confirm("Remove all failed jobs?")) {
                 forgetAllMutation.mutate();
@@ -211,10 +211,10 @@ function FailedJobsTable() {
       </div>
 
       {isLoading ? (
-        <div className="p-8 text-center text-zinc-500">Loading...</div>
+        <div className="p-8 text-center text-faint">Loading...</div>
       ) : jobs.length === 0 ? (
-        <div className="p-8 text-center text-zinc-500">
-          <AlertCircle className="h-8 w-8 mx-auto mb-2 text-zinc-700" />
+        <div className="p-8 text-center text-faint">
+          <AlertCircle className="h-8 w-8 mx-auto mb-2 text-faint" />
           <p className="text-sm">No failed jobs</p>
         </div>
       ) : (
@@ -222,38 +222,38 @@ function FailedJobsTable() {
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-zinc-800">
-                  <th className="text-left px-4 py-3 text-zinc-500 font-medium text-xs uppercase tracking-wider">ID</th>
-                  <th className="text-left px-4 py-3 text-zinc-500 font-medium text-xs uppercase tracking-wider">Queue</th>
-                  <th className="text-left px-4 py-3 text-zinc-500 font-medium text-xs uppercase tracking-wider">Payload</th>
-                  <th className="text-left px-4 py-3 text-zinc-500 font-medium text-xs uppercase tracking-wider">Failed At</th>
-                  <th className="text-right px-4 py-3 text-zinc-500 font-medium text-xs uppercase tracking-wider">Actions</th>
+                <tr className="border-b border-rule">
+                  <th className="text-left px-4 py-3 text-faint font-medium text-xs uppercase tracking-wider">ID</th>
+                  <th className="text-left px-4 py-3 text-faint font-medium text-xs uppercase tracking-wider">Queue</th>
+                  <th className="text-left px-4 py-3 text-faint font-medium text-xs uppercase tracking-wider">Payload</th>
+                  <th className="text-left px-4 py-3 text-faint font-medium text-xs uppercase tracking-wider">Failed At</th>
+                  <th className="text-right px-4 py-3 text-faint font-medium text-xs uppercase tracking-wider">Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {jobs.map((job: FailedJob) => (
-                  <tr key={job.id} className="border-b border-zinc-800/50 hover:bg-zinc-800/30 transition-colors">
-                    <td className="px-4 py-3 text-zinc-300 font-mono text-xs">#{job.id}</td>
+                  <tr key={job.id} className="border-b border-rule hover:bg-raised/30 transition-colors">
+                    <td className="px-4 py-3 text-paper font-mono text-xs">#{job.id}</td>
                     <td className="px-4 py-3">
                       <Badge
                         variant="outline"
                         className={`text-xs ${
                           job.queue === "high"
-                            ? "bg-red-500/10 text-red-400 border-red-500/20"
+                            ? "bg-red-500/10 text-brick border-brick/20"
                             : job.queue === "low"
-                            ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
-                            : "bg-amber-500/10 text-amber-400 border-amber-500/20"
+                            ? "bg-ok/12 text-ok border-ok/20"
+                            : "bg-amber-500/10 text-ochre border-ochre/20"
                         }`}
                       >
                         {job.queue}
                       </Badge>
                     </td>
-                    <td className="px-4 py-3 text-zinc-400 font-mono text-xs max-w-[200px] truncate">
+                    <td className="px-4 py-3 text-muted font-mono text-xs max-w-[200px] truncate">
                       <span title={JSON.stringify(job.payload)}>
                         {truncatePayload(job.payload)}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-zinc-400 text-xs whitespace-nowrap">
+                    <td className="px-4 py-3 text-muted text-xs whitespace-nowrap">
                       {new Date(job.failed_at).toLocaleString()}
                     </td>
                     <td className="px-4 py-3 text-right">
@@ -261,7 +261,7 @@ function FailedJobsTable() {
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="h-7 w-7 text-zinc-500 hover:text-emerald-400"
+                          className="h-7 w-7 text-faint hover:text-ok"
                           onClick={() => retryMutation.mutate(job.id)}
                           disabled={retryMutation.isPending}
                           title="Retry"
@@ -271,7 +271,7 @@ function FailedJobsTable() {
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="h-7 w-7 text-zinc-500 hover:text-red-400"
+                          className="h-7 w-7 text-faint hover:text-brick"
                           onClick={() => {
                             if (confirm("Remove this failed job?")) {
                               forgetMutation.mutate(job.id);
@@ -292,15 +292,15 @@ function FailedJobsTable() {
 
           {/* Pagination */}
           {meta && meta.last_page > 1 && (
-            <div className="flex items-center justify-between px-4 py-3 border-t border-zinc-800">
-              <span className="text-xs text-zinc-500">
+            <div className="flex items-center justify-between px-4 py-3 border-t border-rule">
+              <span className="text-xs text-faint">
                 Page {meta.current_page} of {meta.last_page}
               </span>
               <div className="flex items-center gap-1">
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="h-7 w-7 text-zinc-400 hover:text-zinc-100"
+                  className="h-7 w-7 text-muted hover:text-paper"
                   disabled={page <= 1}
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
                 >
@@ -318,15 +318,15 @@ function FailedJobsTable() {
                   .map((p, idx, arr) => (
                     <span key={p} className="flex items-center">
                       {idx > 0 && arr[idx - 1] !== p - 1 && (
-                        <span className="text-zinc-600 px-1">...</span>
+                        <span className="text-faint px-1">...</span>
                       )}
                       <Button
                         variant="ghost"
                         size="sm"
                         className={`h-7 min-w-[28px] px-1 text-xs ${
                           p === page
-                            ? "bg-violet-600/10 text-violet-400"
-                            : "text-zinc-400 hover:text-zinc-100"
+                            ? "bg-signal/10 text-signal-text"
+                            : "text-muted hover:text-paper"
                         }`}
                         onClick={() => setPage(p)}
                       >
@@ -337,7 +337,7 @@ function FailedJobsTable() {
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="h-7 w-7 text-zinc-400 hover:text-zinc-100"
+                  className="h-7 w-7 text-muted hover:text-paper"
                   disabled={page >= meta.last_page}
                   onClick={() => setPage((p) => Math.min(meta.last_page, p + 1))}
                 >
@@ -366,60 +366,60 @@ export default function QueueMonitorPage() {
     <div className="p-6 space-y-6">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold text-zinc-100">Queue Monitor</h1>
-        <p className="text-sm text-zinc-500 mt-1">
+        <h1 className="text-2xl font-bold text-paper">Queue Monitor</h1>
+        <p className="text-sm text-faint mt-1">
           BullMQ-style priority queue management
         </p>
       </div>
 
       {/* Stats Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Card className="border-zinc-800 bg-zinc-900 relative overflow-hidden">
+        <Card className="border-rule bg-surface relative overflow-hidden">
           <div className="absolute inset-0 bg-gradient-to-br from-blue-600 to-cyan-600 opacity-5" />
           <CardContent className="p-4 relative z-10">
             <div className="flex items-center justify-between">
-              <p className="text-sm text-zinc-500">Queued Jobs</p>
-              <Circle className="h-5 w-5 text-blue-400" />
+              <p className="text-sm text-faint">Queued Jobs</p>
+              <Circle className="h-5 w-5 text-ochre" />
             </div>
-            <p className="text-3xl font-bold mt-2 text-zinc-100">
+            <p className="text-3xl font-bold mt-2 text-paper">
               {statsLoading ? "..." : stats?.total_queued ?? 0}
             </p>
-            <p className="text-xs text-zinc-600 mt-1">Total jobs in queues</p>
+            <p className="text-xs text-faint mt-1">Total jobs in queues</p>
           </CardContent>
         </Card>
 
-        <Card className="border-zinc-800 bg-zinc-900 relative overflow-hidden">
+        <Card className="border-rule bg-surface relative overflow-hidden">
           <div className="absolute inset-0 bg-gradient-to-br from-emerald-600 to-teal-600 opacity-5" />
           <CardContent className="p-4 relative z-10">
             <div className="flex items-center justify-between">
-              <p className="text-sm text-zinc-500">Active Workers</p>
-              <Activity className="h-5 w-5 text-emerald-400" />
+              <p className="text-sm text-faint">Active Workers</p>
+              <Activity className="h-5 w-5 text-ok" />
             </div>
-            <p className="text-3xl font-bold mt-2 text-zinc-100">
+            <p className="text-3xl font-bold mt-2 text-paper">
               {statsLoading ? "..." : stats?.active_workers ?? 0}
             </p>
-            <p className="text-xs text-zinc-600 mt-1">Currently processing</p>
+            <p className="text-xs text-faint mt-1">Currently processing</p>
           </CardContent>
         </Card>
 
-        <Card className="border-zinc-800 bg-zinc-900 relative overflow-hidden">
+        <Card className="border-rule bg-surface relative overflow-hidden">
           <div className="absolute inset-0 bg-gradient-to-br from-red-600 to-rose-600 opacity-5" />
           <CardContent className="p-4 relative z-10">
             <div className="flex items-center justify-between">
-              <p className="text-sm text-zinc-500">Failed Jobs</p>
-              <AlertCircle className="h-5 w-5 text-red-400" />
+              <p className="text-sm text-faint">Failed Jobs</p>
+              <AlertCircle className="h-5 w-5 text-brick" />
             </div>
-            <p className="text-3xl font-bold mt-2 text-zinc-100">
+            <p className="text-3xl font-bold mt-2 text-paper">
               {statsLoading ? "..." : stats?.failed_jobs ?? 0}
             </p>
-            <p className="text-xs text-zinc-600 mt-1">Requires attention</p>
+            <p className="text-xs text-faint mt-1">Requires attention</p>
           </CardContent>
         </Card>
       </div>
 
       {/* Priority Queue Cards */}
       <div>
-        <h2 className="text-lg font-semibold text-zinc-100 mb-3">
+        <h2 className="text-lg font-semibold text-paper mb-3">
           Priority Queues
         </h2>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -445,15 +445,15 @@ export default function QueueMonitorPage() {
           {!queues && statsLoading && (
             <>
               {[1, 2, 3].map((i) => (
-                <Card key={i} className="border-zinc-800 bg-zinc-900 p-4 animate-pulse">
-                  <div className="h-4 bg-zinc-800 rounded w-24 mb-4" />
+                <Card key={i} className="border-rule bg-surface p-4 animate-pulse">
+                  <div className="h-4 bg-raised w-24 mb-4" />
                   <div className="space-y-2">
-                    <div className="h-2 bg-zinc-800 rounded" />
-                    <div className="h-2 bg-zinc-800 rounded w-3/4" />
-                    <div className="h-2 bg-zinc-800 rounded" />
-                    <div className="h-2 bg-zinc-800 rounded w-3/4" />
-                    <div className="h-2 bg-zinc-800 rounded" />
-                    <div className="h-2 bg-zinc-800 rounded w-3/4" />
+                    <div className="h-2 bg-raised rounded" />
+                    <div className="h-2 bg-raised w-3/4" />
+                    <div className="h-2 bg-raised rounded" />
+                    <div className="h-2 bg-raised w-3/4" />
+                    <div className="h-2 bg-raised rounded" />
+                    <div className="h-2 bg-raised w-3/4" />
                   </div>
                 </Card>
               ))}

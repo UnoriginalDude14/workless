@@ -9,14 +9,14 @@ import { executionsApi } from "@/lib/api";
 import type { ComparisonStep, ComparisonSummary } from "@/types";
 
 const STATUS_STYLES: Record<string, string> = {
-  pending: "text-zinc-400",
-  running: "text-blue-300",
-  paused: "text-amber-300",
-  completed: "text-emerald-300",
-  completed_with_errors: "text-amber-200",
-  failed: "text-rose-300",
-  cancelled: "text-zinc-500",
-  skipped: "text-zinc-500",
+  pending: "text-muted",
+  running: "text-ochre",
+  paused: "text-ochre",
+  completed: "text-ok",
+  completed_with_errors: "text-ochre",
+  failed: "text-brick",
+  cancelled: "text-faint",
+  skipped: "text-faint",
 };
 
 function duration(ms: number | null): string {
@@ -27,32 +27,32 @@ function duration(ms: number | null): string {
 
 function Side({ label, side }: { label: string; side: ComparisonSummary }) {
   return (
-    <div className="rounded-lg border border-zinc-800 bg-zinc-900/40 p-4">
+    <div className="rounded-none border border-rule bg-surface/40 p-4">
       <div className="flex items-baseline justify-between">
-        <span className="text-xs uppercase tracking-wide text-zinc-500">{label}</span>
-        <Link href={`/dashboard/executions/${side.id}`} className="text-xs text-zinc-400 hover:text-zinc-200">
+        <span className="text-xs uppercase tracking-wide text-faint">{label}</span>
+        <Link href={`/dashboard/executions/${side.id}`} className="text-xs text-muted hover:text-paper">
           #{side.id}
         </Link>
       </div>
-      <p className={`mt-1 text-lg font-medium ${STATUS_STYLES[side.status] ?? "text-zinc-300"}`}>
+      <p className={`mt-1 text-lg font-medium ${STATUS_STYLES[side.status] ?? "text-paper"}`}>
         {side.status.replace(/_/g, " ")}
       </p>
-      <dl className="mt-3 space-y-1 text-xs text-zinc-500">
+      <dl className="mt-3 space-y-1 text-xs text-faint">
         <div className="flex justify-between gap-3">
           <dt>duration</dt>
-          <dd className="text-zinc-300">{duration(side.duration_ms)}</dd>
+          <dd className="text-paper">{duration(side.duration_ms)}</dd>
         </div>
         <div className="flex justify-between gap-3">
           <dt>trigger</dt>
-          <dd className="text-zinc-300">{side.triggered_by ?? "—"}</dd>
+          <dd className="text-paper">{side.triggered_by ?? "—"}</dd>
         </div>
         <div className="flex justify-between gap-3">
           <dt>definition</dt>
-          <dd className="text-zinc-300">{side.version_number ? `v${side.version_number}` : "—"}</dd>
+          <dd className="text-paper">{side.version_number ? `v${side.version_number}` : "—"}</dd>
         </div>
       </dl>
       {side.error_message && (
-        <p className="mt-3 line-clamp-3 text-xs text-rose-300">{side.error_message}</p>
+        <p className="mt-3 line-clamp-3 text-xs text-brick">{side.error_message}</p>
       )}
     </div>
   );
@@ -61,33 +61,33 @@ function Side({ label, side }: { label: string; side: ComparisonSummary }) {
 function StepRow({ step, divergent }: { step: ComparisonStep; divergent: boolean }) {
   return (
     <tr
-      className={`border-b border-zinc-800/60 last:border-0 ${
-        divergent ? "bg-amber-950/20" : ""
+      className={`border-b border-rule last:border-0 ${
+        divergent ? "bg-ochre/15/20" : ""
       }`}
     >
       <td className="px-4 py-2.5">
-        <div className="text-sm text-zinc-200">{step.label ?? `step #${step.step_id}`}</div>
-        <div className="text-xs text-zinc-500">{step.step_type ?? "—"}</div>
+        <div className="text-sm text-paper">{step.label ?? `step #${step.step_id}`}</div>
+        <div className="text-xs text-faint">{step.step_type ?? "—"}</div>
       </td>
-      <td className={`px-4 py-2.5 text-sm ${STATUS_STYLES[step.left.status ?? ""] ?? "text-zinc-500"}`}>
+      <td className={`px-4 py-2.5 text-sm ${STATUS_STYLES[step.left.status ?? ""] ?? "text-faint"}`}>
         {step.left.status ?? "not reached"}
         {step.left.attempts !== null && step.left.attempts > 1 && (
-          <span className="ml-1 text-xs text-zinc-500">×{step.left.attempts}</span>
+          <span className="ml-1 text-xs text-faint">×{step.left.attempts}</span>
         )}
       </td>
-      <td className={`px-4 py-2.5 text-sm ${STATUS_STYLES[step.right.status ?? ""] ?? "text-zinc-500"}`}>
+      <td className={`px-4 py-2.5 text-sm ${STATUS_STYLES[step.right.status ?? ""] ?? "text-faint"}`}>
         {step.right.status ?? "not reached"}
         {step.right.attempts !== null && step.right.attempts > 1 && (
-          <span className="ml-1 text-xs text-zinc-500">×{step.right.attempts}</span>
+          <span className="ml-1 text-xs text-faint">×{step.right.attempts}</span>
         )}
       </td>
-      <td className="px-4 py-2.5 text-xs text-zinc-400">{duration(step.left.duration_ms)}</td>
-      <td className="px-4 py-2.5 text-xs text-zinc-400">{duration(step.right.duration_ms)}</td>
+      <td className="px-4 py-2.5 text-xs text-muted">{duration(step.left.duration_ms)}</td>
+      <td className="px-4 py-2.5 text-xs text-muted">{duration(step.right.duration_ms)}</td>
       <td className="px-4 py-2.5 text-xs">
         {step.same_output ? (
-          <span className="text-zinc-500">same</span>
+          <span className="text-faint">same</span>
         ) : (
-          <span className="text-amber-300">changed</span>
+          <span className="text-ochre">changed</span>
         )}
       </td>
     </tr>
@@ -114,21 +114,21 @@ export default function CompareExecutionsPage() {
         <div>
           <Link
             href={`/dashboard/executions/${executionId}`}
-            className="inline-flex items-center text-sm text-zinc-500 hover:text-zinc-300"
+            className="inline-flex items-center text-sm text-faint hover:text-paper"
           >
             <ArrowLeft className="mr-1 h-4 w-4" /> Retour à l&apos;exécution
           </Link>
-          <h1 className="mt-2 flex items-center gap-2 text-2xl font-bold text-zinc-100">
-            <GitCompare className="h-5 w-5 text-violet-400" />
+          <h1 className="mt-2 flex items-center gap-2 text-2xl font-bold text-paper">
+            <GitCompare className="h-5 w-5 text-signal-text" />
             Comparaison
           </h1>
         </div>
       </div>
 
-      {isLoading && <Card className="p-8 text-center text-zinc-500">Chargement…</Card>}
+      {isLoading && <Card className="p-8 text-center text-faint">Chargement…</Card>}
 
       {error && (
-        <Card className="p-6 text-sm text-rose-300">{(error as Error).message}</Card>
+        <Card className="p-6 text-sm text-brick">{(error as Error).message}</Card>
       )}
 
       {comparison && (
@@ -139,28 +139,28 @@ export default function CompareExecutionsPage() {
           </div>
 
           {!comparison.same_definition && (
-            <div className="rounded-lg border border-amber-900/60 bg-amber-950/30 p-3 text-sm text-amber-200">
+            <div className="rounded-none border border-ochre/40 bg-ochre/10 p-3 text-sm text-ochre">
               Le workflow a changé entre les deux exécutions : les définitions diffèrent, la
               comparaison porte sur les étapes encore présentes.
             </div>
           )}
 
           {comparison.first_divergence ? (
-            <div className="rounded-lg border border-amber-900/60 bg-amber-950/30 p-3 text-sm text-amber-200">
+            <div className="rounded-none border border-ochre/40 bg-ochre/10 p-3 text-sm text-ochre">
               Première divergence à l&apos;étape{" "}
               <span className="font-medium">{comparison.first_divergence.label ?? comparison.first_divergence.step_id}</span>{" "}
               — {comparison.first_divergence.left_status ?? "non atteinte"} ici,{" "}
               {comparison.first_divergence.right_status ?? "non atteinte"} dans l&apos;autre.
             </div>
           ) : (
-            <div className="rounded-lg border border-emerald-900/60 bg-emerald-950/30 p-3 text-sm text-emerald-200">
+            <div className="rounded-none border border-ok/40 bg-ok/15/30 p-3 text-sm text-ok">
               Aucune divergence de statut : les deux exécutions se sont comportées pareil.
             </div>
           )}
 
           <Card className="overflow-hidden">
             <table className="w-full text-left">
-              <thead className="border-b border-zinc-800 bg-zinc-900/60 text-xs uppercase tracking-wide text-zinc-500">
+              <thead className="border-b border-rule bg-surface text-xs uppercase tracking-wide text-faint">
                 <tr>
                   <th className="px-4 py-2 font-medium">Étape</th>
                   <th className="px-4 py-2 font-medium">Ici</th>

@@ -48,17 +48,17 @@ export default function TemplateBrowser({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
-      <div className="max-h-[85vh] w-full max-w-4xl overflow-y-auto rounded-xl border border-zinc-800 bg-zinc-950 p-6">
+      <div className="max-h-[85vh] w-full max-w-4xl overflow-y-auto rounded-none border border-rule bg-ground p-6">
         <div className="mb-6 flex items-center justify-between">
           <div>
-            <h2 className="text-xl font-bold text-zinc-100">Créer à partir d&apos;un template</h2>
-            <p className="mt-1 text-sm text-zinc-500">
+            <h2 className="text-xl font-bold text-paper">Créer à partir d&apos;un template</h2>
+            <p className="mt-1 text-sm text-faint">
               Un workflow complet (étapes + connexions) prêt à configurer.
             </p>
           </div>
           <Button
             variant="ghost"
-            className="text-zinc-500 hover:text-zinc-300"
+            className="text-faint hover:text-paper"
             onClick={() => onOpenChange(false)}
           >
             ✕
@@ -66,35 +66,35 @@ export default function TemplateBrowser({
         </div>
 
         {isLoading ? (
-          <p className="p-6 text-sm text-zinc-500">Chargement…</p>
+          <p className="p-6 text-sm text-faint">Chargement…</p>
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {templates.map((template) => (
               <Card
                 key={template.key}
-                className="flex flex-col border-zinc-800 bg-zinc-900 p-4 transition-colors hover:bg-zinc-800/50"
+                className="flex flex-col border-rule bg-surface p-4 transition-colors hover:bg-raised/50"
               >
                 <div className="mb-3 flex items-start gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-violet-600/20 bg-violet-600/10 text-violet-400">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-none border border-signal/20 bg-signal/10 text-signal-text">
                     {ICONS[template.icon] || <Workflow className="h-6 w-6" />}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <h3 className="text-sm font-medium leading-tight text-zinc-200">{template.name}</h3>
-                    <p className="mt-1 line-clamp-2 text-xs text-zinc-500">{template.description}</p>
+                    <h3 className="text-sm font-medium leading-tight text-paper">{template.name}</h3>
+                    <p className="mt-1 line-clamp-2 text-xs text-faint">{template.description}</p>
                   </div>
                 </div>
                 <div className="mb-3 flex flex-wrap items-center gap-2">
-                  <Badge variant="outline" className="border-zinc-700 text-xs text-zinc-500">
+                  <Badge variant="outline" className="border-rule-strong text-xs text-faint">
                     {template.steps} étapes
                   </Badge>
-                  <Badge variant="outline" className="border-violet-700/50 text-xs text-violet-400">
+                  <Badge variant="outline" className="border-violet-700/50 text-xs text-signal-text">
                     {template.category}
                   </Badge>
                 </div>
                 <div className="mt-auto">
                   <Button
                     size="sm"
-                    className="w-full bg-violet-600 text-xs hover:bg-violet-500"
+                    className="w-full bg-signal text-xs hover:bg-signal"
                     disabled={instantiate.isPending}
                     onClick={() => instantiate.mutate(template.key)}
                   >

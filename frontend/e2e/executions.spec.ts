@@ -52,7 +52,7 @@ test("the executions list paginates and the filter resets the page", async ({ pa
   await page.goto("/dashboard/executions");
 
   // Page 1: 20 rows, "Précédent" disabled at the first edge.
-  await expect(page.getByText("Page 1 / 2")).toBeVisible();
+  await expect(page.getByText("page 1 / 2")).toBeVisible();
   await expect(page.getByText("21 exécution(s)")).toBeVisible();
   await expect(page.locator("tbody tr")).toHaveCount(20);
   await expect(page.getByRole("button", { name: "Précédent" })).toBeDisabled();
@@ -60,7 +60,7 @@ test("the executions list paginates and the filter resets the page", async ({ pa
 
   // Page 2 (the last page): one row, "Suivant" disabled at the last edge.
   await page.getByRole("button", { name: "Suivant" }).click();
-  await expect(page.getByText("Page 2 / 2")).toBeVisible();
+  await expect(page.getByText("page 2 / 2")).toBeVisible();
   await expect(page.locator("tbody tr")).toHaveCount(1);
   await expect(page.getByRole("button", { name: "Précédent" })).toBeEnabled();
   await expect(page.getByRole("button", { name: "Suivant" })).toBeDisabled();
@@ -74,7 +74,7 @@ test("the executions list paginates and the filter resets the page", async ({ pa
 
   // Back to "Toutes": the filter reset the page to 1 (20 rows, not page 2).
   await page.getByRole("button", { name: "Toutes" }).click();
-  await expect(page.getByText("Page 1 / 2")).toBeVisible();
+  await expect(page.getByText("page 1 / 2")).toBeVisible();
   await expect(page.locator("tbody tr")).toHaveCount(20);
 
   await api.dispose();

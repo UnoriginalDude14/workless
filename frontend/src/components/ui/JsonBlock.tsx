@@ -9,8 +9,8 @@ export function JsonBlock({ value, muted = false }: { value: unknown; muted?: bo
   return (
     <pre
       data-testid="json-block"
-      className={`max-h-64 overflow-auto rounded bg-zinc-950 p-2 text-[11px] ${
-        muted ? "text-zinc-500" : "text-zinc-400"
+      className={`max-h-64 overflow-auto bg-ground p-2 text-[11px] ${
+        muted ? "text-faint" : "text-muted"
       }`}
     >
       {JSON.stringify(value ?? {}, null, 2)}

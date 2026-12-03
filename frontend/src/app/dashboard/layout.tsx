@@ -9,7 +9,7 @@ import {
   Cable,
   BarChart3,
   Home,
-  ChevronDown,
+  ChevronLeft,
   Clock,
   Activity,
   UserCheck,
@@ -23,16 +23,21 @@ import { authApi } from "@/lib/api";
 import { clearToken } from "@/lib/auth";
 import { useCurrentUser } from "@/lib/use-current-user";
 
+/**
+ * The shell is an index, not a menu: numbered sections on a hairline rail, the
+ * way a printed document lists its parts. No fills, no pills — the only colour
+ * in the rail is the rust bar on the section you are reading.
+ */
 const navItems = [
-  { href: "/dashboard", label: "Dashboard", icon: Home },
-  { href: "/dashboard/assistant", label: "Assistant", icon: Bot },
-  { href: "/dashboard/workflows", label: "Workflows", icon: Workflow },
-  { href: "/dashboard/executions", label: "Exécutions", icon: PlayCircle },
-  { href: "/dashboard/approvals", label: "Approvals", icon: UserCheck },
-  { href: "/dashboard/schedules", label: "Schedules", icon: Clock },
-  { href: "/dashboard/integrations", label: "Intégrations", icon: Cable },
-  { href: "/dashboard/queue", label: "Queue", icon: Activity },
-  { href: "/dashboard/analytics", label: "Analytics", icon: BarChart3 },
+  { href: "/dashboard", label: "Tableau", icon: Home, section: "sommaire" },
+  { href: "/dashboard/assistant", label: "Assistant", icon: Bot, section: "sommaire" },
+  { href: "/dashboard/workflows", label: "Workflows", icon: Workflow, section: "moteur" },
+  { href: "/dashboard/executions", label: "Exécutions", icon: PlayCircle, section: "moteur" },
+  { href: "/dashboard/approvals", label: "Approvals", icon: UserCheck, section: "moteur" },
+  { href: "/dashboard/schedules", label: "Schedules", icon: Clock, section: "moteur" },
+  { href: "/dashboard/integrations", label: "Intégrations", icon: Cable, section: "système" },
+  { href: "/dashboard/queue", label: "Queue", icon: Activity, section: "système" },
+  { href: "/dashboard/analytics", label: "Analytics", icon: BarChart3, section: "système" },
 ];
 
 export default function DashboardLayout({
@@ -70,71 +75,97 @@ export default function DashboardLayout({
 
   if (!ready) {
     return (
-      <div className="flex h-screen items-center justify-center bg-zinc-950 text-zinc-500">
+      <div className="flex h-screen items-center justify-center bg-ground text-muted">
         <Loader2 className="h-5 w-5 animate-spin" />
       </div>
     );
   }
 
   return (
-    <div className="flex h-screen bg-zinc-950 text-zinc-100">
-      {/* Sidebar */}
+    <div className="flex h-screen flex-col bg-ground text-paper md:flex-row">
+      {/* A sidebar on a desk, a scrollable index strip on a phone. */}
       <aside
         className={cn(
-          "flex flex-col border-r border-zinc-800 bg-zinc-900 transition-all duration-200",
-          collapsed ? "w-16" : "w-60"
+          "flex shrink-0 overflow-x-auto border-b border-rule bg-surface transition-[width] duration-150 md:flex-col md:overflow-x-visible md:overflow-y-auto md:border-b-0 md:border-r",
+          "w-full md:w-auto",
+          collapsed ? "md:w-[68px]" : "md:w-[236px]"
         )}
       >
-        {/* Logo */}
-        <div className="flex h-14 items-center gap-2 border-b border-zinc-800 px-4">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-violet-600">
-            <Workflow className="h-4 w-4 text-white" />
-          </div>
-          {!collapsed && (
-            <span className="font-bold text-lg tracking-tight">Workless</span>
-          )}
+        {/* The one place the product says its name */}
+        <div className="hidden shrink-0 border-rule px-5 py-5 md:block md:border-b">
+          <Link href="/dashboard" className="block">
+            <span className="font-display text-[22px] leading-none tracking-tight text-paper">
+              Workless
+            </span>
+            {!collapsed && <span className="eyebrow mt-2 block">moteur de workflows</span>}
+          </Link>
         </div>
 
-        {/* Navigation */}
-        <nav className="flex-1 space-y-1 p-2">
-          {navItems.map((item) => {
-            const isActive = pathname === item.href || pathname.startsWith(item.href + "/");
+        <nav className="flex flex-1 items-stretch md:block md:overflow-y-auto md:py-3">
+          {navItems.map((item, index) => {
+            const isActive =
+              pathname === item.href || pathname.startsWith(item.href + "/");
+            // The group title is printed once: on the first item of a new section.
+            const startsSection = index === 0 || navItems[index - 1].section !== item.section;
+
             return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={cn(
-                  "flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors",
-                  isActive
-                    ? "bg-violet-600/10 text-violet-400"
-                    : "text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800"
+              <div key={item.href}>
+                {startsSection && !collapsed && (
+                  <p className="eyebrow hidden px-5 pt-4 pb-2 md:block">{item.section}</p>
                 )}
-                title={collapsed ? item.label : undefined}
-              >
-                <item.icon className="h-4 w-4 shrink-0" />
-                {!collapsed && <span>{item.label}</span>}
-              </Link>
+                {startsSection && collapsed && (
+                  <div className="mx-4 my-2 hidden h-px bg-rule md:block" />
+                )}
+                <Link
+                  href={item.href}
+                  title={collapsed ? item.label : undefined}
+                  className={cn(
+                    "relative flex shrink-0 items-center gap-3 py-2 pr-4 text-sm transition-colors md:shrink",
+                    collapsed ? "justify-center px-0" : "pl-4 md:pl-5",
+                    isActive ? "text-paper" : "text-muted hover:text-paper"
+                  )}
+                >
+                  {/* The only colour in the rail: a 2px rust bar on the current section */}
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "absolute left-0 top-0 h-full w-[2px]",
+                      isActive ? "bg-signal" : "bg-transparent"
+                    )}
+                  />
+                  <span className="font-mono text-[10px] tabular-nums text-faint">
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+                  <item.icon className="h-[15px] w-[15px] shrink-0 opacity-70" />
+                  {!collapsed && <span className="truncate">{item.label}</span>}
+                </Link>
+              </div>
             );
           })}
         </nav>
 
-        {/* User */}
-        <div className="border-t border-zinc-800 p-3">
-          <div className="flex items-center gap-2">
-            <div className="flex h-7 w-7 items-center justify-center rounded-full bg-violet-600 text-xs font-bold uppercase">
-              {user?.name?.charAt(0) ?? "?"}
-            </div>
+        {/* Account: initials in a square, the way a ledger signs a page */}
+        <div className="hidden border-t border-rule px-4 py-3 md:block">
+          <div className={cn("flex items-center gap-3", collapsed && "justify-center")}>
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center border border-rule-strong font-mono text-[11px] text-paper">
+              {user?.name?.charAt(0)?.toUpperCase() ?? "?"}
+            </span>
             {!collapsed && (
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium truncate">{user?.name ?? "Compte"}</p>
-                <p className="text-xs text-zinc-500 truncate">{user?.email ?? ""}</p>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[13px] leading-tight text-paper">
+                  {user?.name ?? "Compte"}
+                </p>
+                <p className="truncate font-mono text-[10px] text-faint">
+                  {user?.email ?? ""}
+                </p>
               </div>
             )}
             {!collapsed && (
               <button
                 onClick={handleLogout}
                 title="Se déconnecter"
-                className="rounded p-1 text-zinc-500 hover:bg-zinc-800 hover:text-zinc-200"
+                aria-label="Se déconnecter"
+                className="text-faint transition-colors hover:text-brick"
               >
                 <LogOut className="h-4 w-4" />
               </button>
@@ -142,24 +173,16 @@ export default function DashboardLayout({
           </div>
         </div>
 
-        {/* Collapse toggle */}
         <button
           onClick={() => setCollapsed(!collapsed)}
-          className="border-t border-zinc-800 p-3 text-zinc-500 hover:text-zinc-300"
+          aria-label={collapsed ? "Déplier l'index" : "Replier l'index"}
+          className="hidden items-center justify-center border-t border-rule py-2 text-faint hover:text-paper md:flex"
         >
-          <ChevronDown
-            className={cn(
-              "h-4 w-4 transition-transform mx-auto",
-              collapsed ? "rotate-90" : "rotate-0"
-            )}
-          />
+          <ChevronLeft className={cn("h-4 w-4 transition-transform", collapsed && "rotate-180")} />
         </button>
       </aside>
 
-      {/* Main content */}
-      <main className="flex-1 overflow-auto bg-zinc-950">
-        {children}
-      </main>
+      <main className="flex-1 overflow-auto bg-ground">{children}</main>
     </div>
   );
 }

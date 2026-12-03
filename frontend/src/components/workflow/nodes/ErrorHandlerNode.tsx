@@ -38,17 +38,17 @@ function ErrorHandlerNode({ data, selected }: NodeProps<ErrorHandlerNodeType>) {
 
   return (
     <div
-      className={`relative px-5 py-3 rounded-2xl bg-zinc-800 text-white border-2 border-dashed transition-shadow ${getPulseClass()} ${getSelectedShadow()}`}
+      className={`relative px-5 py-3 rounded-2xl bg-raised text-paper border-2 border-dashed transition-shadow ${getPulseClass()} ${getSelectedShadow()}`}
       style={{ borderColor: getBorderColor() }}
     >
       <Handle
         type="target"
         position={Position.Top}
-        className="!bg-zinc-600 !border-zinc-700 !w-3 !h-3"
+        className="!bg-rule-strong !border-rule-strong !w-3 !h-3"
       />
       <div className="flex items-center gap-2">
         <div
-          className="flex items-center justify-center w-7 h-7 rounded-full"
+          className="flex items-center justify-center w-7 h-7 rounded-none"
           style={{ backgroundColor: execStatus === "failed" ? "rgba(239,68,68,0.2)" : "rgba(249,115,22,0.2)" }}
         >
           {execStatus === "failed" ? (
@@ -57,11 +57,11 @@ function ErrorHandlerNode({ data, selected }: NodeProps<ErrorHandlerNodeType>) {
             <ShieldAlert className="h-4 w-4" style={{ color: getBorderColor() }} />
           )}
         </div>
-        <span className="text-sm font-medium text-zinc-100">
+        <span className="text-sm font-medium text-paper">
           {data.label || "Error Handler"}
         </span>
         {execStatus === "running" && (
-          <span className="w-2 h-2 rounded-full bg-blue-500 animate-ping" />
+          <span className="w-2 h-2 rounded-none bg-blue-500 animate-ping" />
         )}
         {execStatus === "completed" && (
           <span className="text-green-500 text-xs">✓</span>
@@ -71,10 +71,10 @@ function ErrorHandlerNode({ data, selected }: NodeProps<ErrorHandlerNodeType>) {
       <Handle
         type="source"
         position={Position.Bottom}
-        className="!bg-zinc-600 !border-zinc-700 !w-3 !h-3"
+        className="!bg-rule-strong !border-rule-strong !w-3 !h-3"
       />
       <div className="absolute -top-2 -right-2">
-        <span className="text-[10px] font-bold uppercase bg-amber-600 text-white px-1.5 py-0.5 rounded-full">
+        <span className="text-[10px] font-bold uppercase bg-amber-600 text-paper px-1.5 py-0.5 rounded-none">
           ERR
         </span>
       </div>
