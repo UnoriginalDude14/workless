@@ -74,8 +74,11 @@ that the rest of the project depends on.
 ## Rules that keep the engine honest
 
 - **A step type exists only if a runner exists.** `StepRunnerService` maps every
-  type; `TemplateTest` fails when a template references a type with no runner and
-  no trigger exemption. Never document a type you did not register.
+  type, built in or registered through `config/workless.php` (`steps`) — and
+  `TemplateTest` fails when a template references a type with no runner and no
+  trigger exemption. Never document a type you did not register. A runner that
+  implements `DescribesConfig` also declares the fields its config holds, which is
+  what the builder renders; `docs/steps.md` is the reference for them.
 - **Triggers are not executed.** `DispatcherJob::TRIGGER_TYPES` (`webhook`,
   `schedule`) are skipped for entry resolution and dependency checks.
 - **Runner failures are data, not exceptions.** A runner returns
