@@ -69,10 +69,15 @@ class AgentClient
         $stderr = trim($process->getErrorOutput());
 
         if (! $process->isSuccessful()) {
+            // Agents often explain themselves on stdout, not stderr — Hermes
+            // prints "Model 'x' isn't available" there and exits 2. Reporting
+            // only stderr produced "exited with code 2." and nothing to act on.
+            $detail = $stderr !== '' ? $stderr : $stdout;
+
             return [
                 'success' => false,
                 'error' => 'The agent exited with code '.$process->getExitCode()
-                    .($stderr !== '' ? ': '.mb_substr($stderr, 0, 500) : '.'),
+                    .($detail !== '' ? ': '.mb_substr($detail, 0, 500) : '.'),
                 'exit_code' => $process->getExitCode(),
             ];
         }

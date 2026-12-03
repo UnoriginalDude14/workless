@@ -287,13 +287,20 @@ count) and the last five executions with their error, so "why did the nightly ru
 is answerable without pasting anything. The conversation is stored per workspace and per
 user, and the next question carries the previous turns.
 
-It is read-only, and it says so: the agent cannot run, edit or delete anything from that
-conversation. Enabling it takes the agent step's switch plus its own:
+**It can act.** When you ask for something to change, the agent ends its answer with one
+structured block; Workless parses it, checks the workspace, executes it, and shows the
+real outcome as its own card in the conversation — the execution id, or the reason it was
+refused. Three actions: `run_workflow`, `cancel_execution`, `set_workflow_status`. The
+list is closed, the ids are resolved **inside the current workspace**, and the example in
+the prompt uses id `0` so a model that parrots its instructions cannot start anything.
+
+Enabling it takes the agent step's switch plus its own:
 
 ```bash
 WORKLESS_AGENT_ENABLED=true
 WORKLESS_ASSISTANT_ENABLED=true
 WORKLESS_AGENT_BINARY=hermes      # or "php wrapper.php", or the http transport
+WORKLESS_ASSISTANT_ACTIONS=true   # false for a read-only assistant
 ```
 
 It shares `AgentClient` with the `agent` step — same transports, same stripped

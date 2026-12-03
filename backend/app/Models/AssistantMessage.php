@@ -12,6 +12,7 @@ class AssistantMessage extends Model
         'user_id',
         'role',
         'content',
+        'data',
         'transport',
         'duration_ms',
         'error',
@@ -20,6 +21,7 @@ class AssistantMessage extends Model
     protected function casts(): array
     {
         return [
+            'data' => 'array',
             'duration_ms' => 'integer',
             'created_at' => 'datetime',
             'updated_at' => 'datetime',

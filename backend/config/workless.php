@@ -97,7 +97,9 @@ return [
         'base_url' => env('WORKLESS_AGENT_BASE_URL'),
         'timeout' => (int) env('WORKLESS_AGENT_TIMEOUT', 120),
         'api_key' => env('WORKLESS_AGENT_API_KEY'),
-        'model' => env('WORKLESS_AGENT_MODEL', 'hermes'),
+        // No default: `-m` means "use this model name", and inventing one
+        // makes the agent exit 2. Unset = the agent's own configured model.
+        'model' => env('WORKLESS_AGENT_MODEL'),
     ],
 
     /*
@@ -114,6 +116,10 @@ return [
     'assistant' => [
         'enabled' => (bool) env('WORKLESS_ASSISTANT_ENABLED', false),
         'timeout' => (int) env('WORKLESS_ASSISTANT_TIMEOUT', 180),
+        // The agent may ask Workless to run, cancel or re-deploy a workflow. The
+        // action is parsed, scoped to the workspace and executed server-side.
+        // Set to false for a read-only assistant.
+        'actions' => (bool) env('WORKLESS_ASSISTANT_ACTIONS', true),
     ],
 
     /*

@@ -7,6 +7,7 @@ use App\Models\Execution;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Agent\AgentClient;
+use App\Services\Assistant\AssistantActions;
 use Illuminate\Support\Collection;
 
 /**
@@ -28,7 +29,10 @@ class AssistantService
     /** How many previous messages travel with a new question. */
     private const HISTORY = 12;
 
-    public function __construct(private AgentClient $client) {}
+    public function __construct(
+        private AgentClient $client,
+        private AssistantActions $actions,
+    ) {}
 
     public function enabled(): bool
     {
@@ -37,7 +41,8 @@ class AssistantService
     }
 
     /**
-     * @return array{0: AssistantMessage, 1: AssistantMessage}
+     * @return list<AssistantMessage> the question, the answer, and the action
+     *                                the answer asked for, if any
      */
     public function ask(Workspace $workspace, User $user, string $content): array
     {
@@ -68,19 +73,47 @@ class AssistantService
             'timeout' => (int) config('workless.assistant.timeout', 180),
         ]);
 
+        $raw = $result['success']
+            ? (string) $result['text']
+            : 'The agent could not answer: '.($result['error'] ?? 'unknown error');
+
+        $parsed = $result['success'] ? $this->actions->parse($raw) : ['action' => null, 'text' => $raw];
+
         $answer = AssistantMessage::create([
             'workspace_id' => $workspace->id,
             'user_id' => $user->id,
             'role' => 'assistant',
-            'content' => $result['success']
-                ? (string) $result['text']
-                : 'The agent could not answer: '.($result['error'] ?? 'unknown error'),
+            'content' => $parsed['text'] !== '' ? $parsed['text'] : $raw,
             'transport' => $result['transport'] ?? null,
             'duration_ms' => (int) round((microtime(true) - $started) * 1000),
             'error' => $result['success'] ? null : ($result['error'] ?? null),
         ]);
 
-        return [$question, $answer];
+        $messages = [$question, $answer];
+
+        if ($parsed['action'] === null) {
+            return $messages;
+        }
+
+        // The block is executed server-side and its real outcome is stored: the
+        // conversation shows what happened, not what the agent said would.
+        $outcome = config('workless.assistant.actions', true)
+            ? $this->actions->execute($parsed['action'], $workspace, $user)
+            : [
+                'ok' => false,
+                'summary' => 'Action refusée : les actions de l\'assistant sont désactivées sur cette instance.',
+                'data' => ['action' => (string) $parsed['action']['action'], 'ok' => false, 'error' => 'actions_disabled'],
+            ];
+
+        $messages[] = AssistantMessage::create([
+            'workspace_id' => $workspace->id,
+            'user_id' => $user->id,
+            'role' => 'action',
+            'content' => $outcome['summary'],
+            'data' => $outcome['data'] + ['params' => $parsed['action'], 'user_id' => $user->id],
+        ]);
+
+        return $messages;
     }
 
     public function reset(Workspace $workspace, User $user): int
@@ -107,9 +140,26 @@ class AssistantService
             'How to answer:',
             '- Be direct and concrete. Use the ids below when you mention a workflow or an execution.',
             '- The data below is the truth; if it does not contain the answer, say so instead of guessing.',
-            '- You are read-only here: you cannot run, edit or delete anything from this conversation.',
-            '  When the user asks for a change, say what would have to be done and where.',
             '- Answer in the language the user writes in.',
+            '',
+            'Acting:',
+            'You can act on this workspace, but only when the user asks for it. To do so, end your',
+            'answer with exactly one block and nothing after it:',
+            '',
+            '```workless',
+            '{"action":"run_workflow","workflow_id":0}',
+            '```',
+            '',
+            'Replace 0 with an id from the list below; 0 is a placeholder and is refused.',
+            '',
+            'Available actions:',
+            '- run_workflow {workflow_id, input?} — start a run of that workflow;',
+            '- cancel_execution {execution_id} — cancel a pending, running or paused run;',
+            '- set_workflow_status {workflow_id, status} — status is active, draft or archived.',
+            '',
+            'Rules: never invent an id, use the ones listed above; one action per answer; emit no',
+            'block when the user only asks a question; Workless executes the block and shows the',
+            'real result to the user, so never claim an outcome you were not given.',
             '',
             'Workspace: '.$workspace->name,
             $this->workflowsContext($workspace),

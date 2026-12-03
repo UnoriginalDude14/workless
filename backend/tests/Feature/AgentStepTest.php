@@ -118,6 +118,32 @@ class AgentStepTest extends TestCase
         $this->assertSame('http', $result['transport']);
     }
 
+    public function test_it_does_not_invent_a_model_name(): void
+    {
+        $this->useFakeAgent();
+        config(['workless.agent.model' => null]);
+
+        $result = app(StepRunnerService::class)->run('agent', [], ['prompt' => 'go [emit:argv]']);
+
+        $this->assertTrue($result['success'], $result['error'] ?? '');
+        $this->assertStringContainsString('"-z"', $result['text']);
+        $this->assertStringNotContainsString('"-m"', $result['text'], 'no model was configured, so no -m');
+    }
+
+    public function test_it_reports_what_the_agent_printed_when_it_fails(): void
+    {
+        $this->useFakeAgent();
+
+        $result = app(StepRunnerService::class)->run('agent', [], [
+            'prompt' => 'noop',
+            'model' => 'stdout-fail',
+        ]);
+
+        $this->assertFalse($result['success']);
+        $this->assertStringContainsString('code 2', $result['error']);
+        $this->assertStringContainsString("isn't available", $result['error'], 'stdout must reach the error message');
+    }
+
     public function test_it_describes_its_configuration(): void
     {
         $fields = app(StepRunnerService::class)->describe('agent');

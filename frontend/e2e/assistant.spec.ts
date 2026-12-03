@@ -28,12 +28,21 @@ test("the assistant answers with the workspace context", async ({ page }) => {
   const token: string = (await register.json()).data.token;
   const auth = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
 
-  // One workflow, so the context has something to name.
-  const workflow = await api.post("/api/workflows", {
-    headers: auth,
-    data: { name: "Rapport de nuit" },
-  });
-  expect(workflow.status()).toBe(201);
+  // One workflow with a step, so the context has something to name and the
+  // agent has something it can actually start.
+  const workflowId: number = (
+    await (
+      await api.post("/api/workflows", { headers: auth, data: { name: "Rapport de nuit" } })
+    ).json()
+  ).data.id;
+  expect(
+    (
+      await api.post(`/api/workflows/${workflowId}/steps`, {
+        headers: auth,
+        data: { label: "Wait", step_type: "delay", config: {} },
+      })
+    ).status()
+  ).toBe(201);
 
   await page.goto("/login");
   await page.evaluate((value) => {
@@ -56,6 +65,19 @@ test("the assistant answers with the workspace context", async ({ page }) => {
   await expect(answer).toContainText("ANSWER:", { timeout: 20_000 });
   await expect(answer).toContainText("Atelier Jules");
   await expect(answer).toContainText("Rapport de nuit");
+
+  // Acting: the agent emits an action block, Workless executes it, and the page
+  // shows the real outcome — an execution id, not a promise.
+  await page
+    .getByPlaceholder("Écris ta question… (Entrée pour envoyer)")
+    .fill("Lance le rapport [emit:run]");
+  await page.getByRole("button", { name: "Envoyer" }).click();
+
+  await expect(page.getByText(/Exécution #\d+ lancée/)).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole("link", { name: /Voir l'exécution #\d+/ })).toBeVisible();
+
+  // The block itself never reaches the page as prose.
+  await expect(page.getByText("```workless")).toHaveCount(0);
 
   // The conversation survives a reload: it is stored, not just in memory.
   await page.reload();
