@@ -184,7 +184,11 @@ export const useWorkflowStore = create<WorkflowState>((set, get) => ({
   },
 
   addNode: (type, position, label) => {
-    const nodeType = typeToNodeType[type] || "action";
+    // A type this map does not know (a runner registered in configuration) keeps
+    // its own name, so React Flow renders the generic card. Falling back to
+    // "action" would draw a custom step as if it were a built-in action while
+    // `data.stepType` still said otherwise: the canvas would lie.
+    const nodeType = typeToNodeType[type] ?? type;
     const newId = generateId();
     const newNode: Node = {
       id: newId,

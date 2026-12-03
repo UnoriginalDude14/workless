@@ -45,11 +45,12 @@ import {
   Database,
   Layers,
   Upload,
+  Puzzle,
 } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { workflowsApi, stepsApi, connectionsApi, executionsApi, ApiError } from "@/lib/api";
+import { workflowsApi, stepsApi, connectionsApi, executionsApi, stepTypesApi, ApiError } from "@/lib/api";
 import { useWorkflowStore, type ExecutionStatus } from "@/store/workflowStore";
 import type { StepType } from "@/types";
 import StepConfigPanel from "@/components/workflow/StepConfigPanel";
@@ -227,6 +228,23 @@ export default function WorkflowBuilderPage() {
     queryFn: () => stepsApi.list(workflowId),
     enabled: !!workflowId,
   });
+
+  // Step types registered on the server (config/workless.php) are not in the
+  // hardcoded palette. Listing them is what makes "registered in configuration"
+  // usable: otherwise you can only see such a step, never create one.
+  const { data: stepTypesData } = useQuery({
+    queryKey: ["step-types"],
+    queryFn: () => stepTypesApi.list(),
+    staleTime: 60_000,
+  });
+  const customPaletteItems: PaletteItem[] = (stepTypesData?.data ?? [])
+    .filter((entry) => !entry.built_in && !paletteItems.some((item) => item.type === entry.type))
+    .map((entry) => ({
+      type: entry.type,
+      label: entry.type,
+      category: "action" as const,
+      icon: <Puzzle className="h-3.5 w-3.5" />,
+    }));
 
   // Load connections
   const { data: connectionsData } = useQuery({
@@ -1077,6 +1095,26 @@ export default function WorkflowBuilderPage() {
                 </div>
               ))}
           </div>
+
+          {/* Types registered in config/workless.php, on this instance only */}
+          {customPaletteItems.length > 0 && (
+            <div className="space-y-1 pt-2 border-t border-zinc-800">
+              <p className="text-xs text-zinc-600 mb-1">Types de cette instance</p>
+              {customPaletteItems.map((item) => (
+                <div
+                  key={item.type}
+                  draggable
+                  onDragStart={(e) => onDragStart(e, item.type)}
+                  className="flex items-center gap-2 rounded-lg border border-zinc-700 border-dashed bg-zinc-900/50 px-3 py-2 text-sm text-zinc-400 cursor-grab hover:bg-zinc-800 transition-colors"
+                  title="Enregistré dans config/workless.php — voir docs/steps.md"
+                >
+                  <div className="h-2 w-2 rounded-full bg-zinc-500" />
+                  {item.icon}
+                  <span className="font-mono text-xs">{item.label}</span>
+                </div>
+              ))}
+            </div>
+          )}
         </aside>
 
         {/* Canvas */}

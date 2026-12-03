@@ -51,11 +51,12 @@ from real use, and orientation gets added progressively, when an actual workflow
 it.
 
 What it does **not** claim today: a plugin ecosystem. A runner registered in
-`config/workless.php` (or through `WORKLESS_STEPS`) executes and appears in the builder
-as a generic card with a JSON editor, but there is no package format, no discovery, no
-install command and no schema-driven editor. Nor a sandbox for the `code` step (it is
-opt-in, not isolated), nor hardened multi-workspace isolation (the model exists; it is
-not advertised).
+`config/workless.php` (or through `WORKLESS_STEPS`) executes, appears in the palette and
+on the canvas, and — if it implements `DescribesConfig` — gets a real form built from
+the fields it declares; without a schema its config is edited as raw JSON. What is
+missing is the ecosystem around it: no package format, no discovery, no install
+command. Nor a sandbox for the `code` step (it is opt-in, not isolated), nor hardened
+multi-workspace isolation (the model exists; it is not advertised).
 
 ## Known limitations
 

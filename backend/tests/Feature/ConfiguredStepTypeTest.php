@@ -7,6 +7,7 @@ use App\Models\TeamMember;
 use App\Models\User;
 use App\Models\Workflow;
 use App\Models\Workspace;
+use App\Services\StepRunner\DescribesConfig;
 use App\Services\StepRunner\StepRunnerInterface;
 use App\Services\StepRunner\StepRunnerService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -112,18 +113,87 @@ class ConfiguredStepTypeTest extends TestCase
         $this->assertFalse($echo['built_in']);
         $this->assertTrue($data->firstWhere('type', 'http_request')['built_in']);
         $this->assertSame(1, $response->json('meta.custom'));
+
+        // The runner describes its own config, so the panel can render a form.
+        $this->assertSame([[
+            'key' => 'prefix',
+            'label' => 'Prefix',
+            'type' => 'text',
+            'required' => false,
+            'placeholder' => 'hello ',
+            'help' => 'Prepended to the input name.',
+        ]], $echo['fields']);
+
+        // A runner that says nothing still works; its node is raw JSON.
+        $this->assertSame([], $data->firstWhere('type', 'delay')['fields']);
+    }
+
+    public function test_a_malformed_field_is_dropped_instead_of_rendered(): void
+    {
+        config(['workless.steps' => ['broken_fields' => FixtureBadFieldsRunner::class]]);
+
+        $user = User::factory()->create();
+        $workspace = Workspace::factory()->create();
+        $team = Team::factory()->create(['workspace_id' => $workspace->id]);
+        TeamMember::factory()->create(['team_id' => $team->id, 'user_id' => $user->id, 'role' => 'admin']);
+        Sanctum::actingAs($user);
+
+        $data = collect($this->getJson('/api/steps/types')->assertOk()->json('data'));
+        $fields = $data->firstWhere('type', 'broken_fields')['fields'];
+
+        // The field without a key is dropped; an unknown widget falls back to
+        // text; a select whose options are all invalid is a text input too —
+        // an empty dropdown would look usable and accept nothing.
+        $this->assertSame(['weird', 'amount', 'other'], array_column($fields, 'key'));
+        $this->assertSame('text', $fields[0]['type']);
+        $this->assertSame('number', $fields[1]['type']);
+        $this->assertTrue($fields[1]['required']);
+        $this->assertSame('text', $fields[2]['type']);
+        $this->assertArrayNotHasKey('options', $fields[2]);
     }
 }
 
 /** A minimal runner: concatenates a prefix with an input field. */
-class FixtureEchoRunner implements StepRunnerInterface
+class FixtureEchoRunner implements DescribesConfig, StepRunnerInterface
 {
+    public function describe(): array
+    {
+        return [
+            [
+                'key' => 'prefix',
+                'label' => 'Prefix',
+                'type' => 'text',
+                'placeholder' => 'hello ',
+                'help' => 'Prepended to the input name.',
+            ],
+        ];
+    }
+
     public function run(array $input, array $config): array
     {
         return [
             'success' => true,
             'output' => ($config['prefix'] ?? '').($input['name'] ?? ''),
         ];
+    }
+}
+
+/** Describes configuration badly on purpose. */
+class FixtureBadFieldsRunner implements DescribesConfig, StepRunnerInterface
+{
+    public function describe(): array
+    {
+        return [
+            ['label' => 'no key at all'],
+            ['key' => 'weird', 'type' => 'colourpicker'],
+            ['key' => 'amount', 'type' => 'number', 'required' => true, 'options' => 'not-a-list'],
+            ['key' => 'other', 'type' => 'select', 'options' => [['value' => 'a'], 'junk']],
+        ];
+    }
+
+    public function run(array $input, array $config): array
+    {
+        return ['success' => true];
     }
 }
 

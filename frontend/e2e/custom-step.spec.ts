@@ -48,6 +48,7 @@ test("a configured step type renders in the builder and runs", async ({ page }) 
     },
   });
   expect(step.status()).toBe(201);
+  const stepId: number = (await step.json()).data.id;
 
   // The run executes it, through the same service as any built-in step.
   const execRes = await api.post(`/api/workflows/${workflowId}/execute`, { headers: auth });
@@ -63,10 +64,38 @@ test("a configured step type renders in the builder and runs", async ({ page }) 
   }, token);
   await page.goto(`/dashboard/workflows/${workflowId}`);
 
-  await expect(page.getByText("echo_test", { exact: true })).toBeVisible();
+  // The palette lists it under "Types de cette instance", and it can be dragged
+  // in like any built-in step: seeing a configured type is not enough, it has to
+  // be creatable from the UI.
+  const paletteEntry = page.locator('aside [draggable="true"]', { hasText: "echo_test" });
+  await expect(paletteEntry).toBeVisible();
+  await paletteEntry.dragTo(page.locator(".react-flow__pane"), {
+    targetPosition: { x: 320, y: 380 },
+  });
+  const nodes = page.locator(".react-flow__node", { hasText: "echo_test" });
+  await expect(nodes).toHaveCount(2);
 
-  // And its config is edited as JSON, because the builder has no form for it.
-  await page.getByText("echo_test", { exact: true }).click();
-  await expect(page.getByText("Config (JSON)")).toBeVisible();
-  await expect(page.locator("textarea").filter({ hasText: "prefix" })).toContainText("hello ");
+  // The runner describes its own fields, so it gets a real form rather than the
+  // JSON box — the schema comes from the runner, not from a copy in the client.
+  await nodes.first().click();
+  await expect(page.getByText("Prefix", { exact: true })).toBeVisible();
+  await expect(page.getByText("Config (JSON)")).toHaveCount(0);
+
+  const prefix = page.getByPlaceholder("hello ");
+  // Note: Laravel's TrimStrings middleware trims every string input, so the
+  // value comes back without its trailing space. Documented in docs/steps.md.
+  await expect(prefix).toHaveValue("hello");
+  await prefix.fill("yo");
+  await page.getByRole("button", { name: "Appliquer" }).click();
+
+  // Saved, and what was typed is what the API holds.
+  await page.getByRole("button", { name: "Sauvegarder" }).click();
+  await expect
+    .poll(async () => {
+      const steps = await (
+        await api.get(`/api/workflows/${workflowId}/steps`, { headers: auth })
+      ).json();
+      return steps.data.find((s: { id: number }) => s.id === stepId)?.config?.prefix;
+    })
+    .toBe("yo");
 });

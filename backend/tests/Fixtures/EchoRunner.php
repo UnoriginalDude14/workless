@@ -2,6 +2,7 @@
 
 namespace Tests\Fixtures;
 
+use App\Services\StepRunner\DescribesConfig;
 use App\Services\StepRunner\StepRunnerInterface;
 
 /**
@@ -12,8 +13,21 @@ use App\Services\StepRunner\StepRunnerInterface;
  * executable, accepted by the API, and visible in the builder as a generic node
  * with a JSON config editor.
  */
-class EchoRunner implements StepRunnerInterface
+class EchoRunner implements DescribesConfig, StepRunnerInterface
 {
+    public function describe(): array
+    {
+        return [
+            [
+                'key' => 'prefix',
+                'label' => 'Prefix',
+                'type' => 'text',
+                'placeholder' => 'hello ',
+                'help' => 'Prepended to the input name.',
+            ],
+        ];
+    }
+
     public function run(array $input, array $config): array
     {
         return [

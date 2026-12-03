@@ -256,3 +256,27 @@ export interface AnalyticsSummary {
     avg_duration_ms: number | null;
   }[];
 }
+
+/**
+ * A step type the instance can execute.
+ *
+ * `built_in` is false for a runner registered in `config/workless.php`; `fields`
+ * is what its author declared through `DescribesConfig`, empty when the runner
+ * says nothing and the node is edited as raw JSON.
+ */
+export type StepTypeField = {
+  key: string;
+  label: string;
+  type: "text" | "number" | "textarea" | "password" | "select";
+  required: boolean;
+  default?: string | number | boolean | null;
+  placeholder?: string;
+  help?: string;
+  options?: { value: string; label: string }[];
+};
+
+export type StepTypeInfo = {
+  type: string;
+  built_in: boolean;
+  fields: StepTypeField[];
+};

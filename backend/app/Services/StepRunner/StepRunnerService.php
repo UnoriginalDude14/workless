@@ -82,6 +82,21 @@ class StepRunnerService
     }
 
     /**
+     * The fields a type declares, or an empty list when it says nothing.
+     *
+     * The builder renders these as a form; a runner that does not describe
+     * itself still works, its node is edited as raw JSON.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function describe(string $type): array
+    {
+        $runner = $this->runners[$type] ?? null;
+
+        return $runner instanceof DescribesConfig ? $runner->describe() : [];
+    }
+
+    /**
      * The types that ship with Workless, without the configured ones.
      *
      * @return list<string>
