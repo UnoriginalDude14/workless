@@ -1,0 +1,65 @@
+import { test, expect, request as playwrightRequest } from "@playwright/test";
+
+const API = "http://127.0.0.1:8001";
+
+/**
+ * The Assistant section is a page, not a workflow step: a person asks a question
+ * and the agent answers with this workspace in front of it.
+ *
+ * The agent here is the fixture script (see playwright.config.ts): it echoes the
+ * prompt, which is exactly what makes this test useful — if the workspace name
+ * comes back in the bubble, the context really travelled from the database to
+ * the agent and back to the page.
+ */
+test("the assistant answers with the workspace context", async ({ page }) => {
+  const api = await playwrightRequest.newContext({ baseURL: API });
+
+  const email = `assistant-${Date.now()}@workless.test`;
+  const register = await api.post("/api/auth/register", {
+    data: {
+      name: "Assistant",
+      email,
+      password: "Password123!",
+      password_confirmation: "Password123!",
+      workspace_name: "Atelier Jules",
+    },
+  });
+  expect(register.status()).toBe(201);
+  const token: string = (await register.json()).data.token;
+  const auth = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
+
+  // One workflow, so the context has something to name.
+  const workflow = await api.post("/api/workflows", {
+    headers: auth,
+    data: { name: "Rapport de nuit" },
+  });
+  expect(workflow.status()).toBe(201);
+
+  await page.goto("/login");
+  await page.evaluate((value) => {
+    window.localStorage.setItem("workless.token", value);
+  }, token);
+
+  await page.goto("/dashboard/assistant");
+
+  // The section is in the sidebar, and it loads enabled.
+  await expect(page.getByRole("heading", { name: "Assistant" })).toBeVisible();
+
+  await page
+    .getByPlaceholder("Écris ta question… (Entrée pour envoyer)")
+    .fill("Quels workflows existent ici ?");
+  await page.getByRole("button", { name: "Envoyer" }).click();
+
+  // The answer is the prompt echoed by the fixture: workspace name and workflow
+  // name prove the context, "ANSWER:" proves it came back through the agent.
+  const answer = page.locator("div.whitespace-pre-wrap").last();
+  await expect(answer).toContainText("ANSWER:", { timeout: 20_000 });
+  await expect(answer).toContainText("Atelier Jules");
+  await expect(answer).toContainText("Rapport de nuit");
+
+  // The conversation survives a reload: it is stored, not just in memory.
+  await page.reload();
+  // The question appears twice after reload: its own bubble, and inside the
+  // echoed prompt of the answer.
+  await expect(page.getByText("Quels workflows existent ici ?").first()).toBeVisible();
+});

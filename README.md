@@ -62,7 +62,7 @@ multi-workspace isolation (the model exists; it is not advertised).
 
 Stated up front so nobody discovers them at 2am:
 
-- **Six browser specs, not a suite.** Playwright covers the builder (login → drag a
+- **Seven browser specs, not a suite.** Playwright covers the builder (login → drag a
   step → save → reload → graph persisted), the executions list and its pager, retry from
   a failed step, the comparison of two runs, a step type registered outside the built-in
   list, and an axe accessibility pass on the builder. Everything else in the client is
@@ -255,7 +255,7 @@ GET  /executions/1          → status: completed | duration_ms: 706
 | [`docs/architecture.md`](./docs/architecture.md) | Engine internals: dispatch loop, states, revision, retry, error port |
 | [`docs/api.md`](./docs/api.md) | Verified API session, endpoint by endpoint |
 | [`docs/steps.md`](./docs/steps.md) | Every step type: config keys, defaults, returns, failures, and how to add one |
-| [`docs/agents.md`](./docs/agents.md) | Calling an agent (Hermes first): transports, what the step guarantees, how to add a second agent |
+| [`docs/agent-integration.md`](./docs/agent-integration.md) | Calling an agent (Hermes first): transports, what the step guarantees, how to add a second agent |
 | [`WORKLESS.md`](./WORKLESS.md) | The full specification: data model, step catalogue, roadmap |
 | [`AGENTS.md`](./AGENTS.md) | Context file for coding agents working on this repo |
 
@@ -278,6 +278,27 @@ php artisan workless:logs 1284
 ```
 
 `--wait` needs a worker consuming the queue, or `QUEUE_CONNECTION=sync`.
+
+## Assistant
+
+`/dashboard/assistant` is a page where you talk to an agent with **this workspace in
+front of it**: the prompt carries the workspace name, its workflows (id, status, step
+count) and the last five executions with their error, so "why did the nightly run fail"
+is answerable without pasting anything. The conversation is stored per workspace and per
+user, and the next question carries the previous turns.
+
+It is read-only, and it says so: the agent cannot run, edit or delete anything from that
+conversation. Enabling it takes the agent step's switch plus its own:
+
+```bash
+WORKLESS_AGENT_ENABLED=true
+WORKLESS_ASSISTANT_ENABLED=true
+WORKLESS_AGENT_BINARY=hermes      # or "php wrapper.php", or the http transport
+```
+
+It shares `AgentClient` with the `agent` step — same transports, same stripped
+environment, same timeout — because two copies of that logic would drift on the part that
+matters (the environment the agent inherits).
 
 ## Contributing
 

@@ -7,6 +7,22 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 ## [Unreleased]
 
 ### Added
+- **An Assistant section, where you talk to the agent about this workspace.**
+  `/dashboard/assistant` (sidebar entry) sends your question to the agent with the
+  workspace as context: its name, its workflows (id, status, step count) and the last five
+  executions with their error — so "why did the nightly run fail" needs no copy-paste. The
+  conversation is stored per workspace **and per user** (one member does not read
+  another's), and the next question carries the previous turns. It is read-only and the
+  prompt says so, because an agent that claims it cancelled a run it only talked about is
+  worse than one that answers "I cannot". Gated by `WORKLESS_ASSISTANT_ENABLED` in
+  addition to `WORKLESS_AGENT_ENABLED`: the risks differ between a workflow starting an
+  agent and a person reading an answer. `AgentClient` was extracted from the step so both
+  share the transports, the stripped environment and the timeout — two copies would have
+  drifted exactly on the part that matters. New endpoints: `GET/POST/DELETE
+  /api/assistant/messages` (62 routes, `docs/api.md` up to date). Proved by
+  `AssistantTest` (context, history, per-user isolation, clear, disabled) and
+  `e2e/assistant.spec.ts`, which asks a question on the real page and finds the workspace
+  and workflow names in the answer — then reloads and finds the conversation still there.
 - **An `agent` step: a workflow can hand a task to an agent.** Two transports — `cli`
   (`hermes -z "<prompt>"` on the worker machine, the agent keeps its tools) and `http`
   (any OpenAI-compatible endpoint, `hermes proxy` included, which works from the default
@@ -18,7 +34,7 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
   `AgentRunner::describe()` feeds the panel, so the step configures itself like any other.
   Proven against the real binary, not a double: a one-step workflow run through
   `workless:run --wait` reached Hermes and stored `{"success":true,"text":"pong",…}` in
-  28 s. `docs/agents.md` states the seam, what is missing (no tool allowlist, no cost
+  28 s. `docs/agent-integration.md` states the seam, what is missing (no tool allowlist, no cost
   accounting, no streaming, no cancellation, no isolation), and how a second agent plugs
   in without touching the engine.
 - **A CLI with exit codes.** `workless:types`, `workless:run` (with `--input`, `--workspace`,

@@ -12,6 +12,7 @@ import type {
   WorkflowVersionRow,
   WorkflowVersionDetail,
   StepTypeInfo,
+  AssistantMessage,
 } from '@/types';
 import { authHeader, clearToken } from './auth';
 
@@ -200,6 +201,21 @@ export interface WorkflowTemplateSummary {
   icon: string;
   steps: number;
 }
+
+/** The Assistant: the agent, with this workspace in front of it. */
+export const assistantApi = {
+  list: () =>
+    request<{ data: AssistantMessage[]; meta: { enabled: boolean; count: number } }>(
+      '/assistant/messages'
+    ),
+  send: (content: string) =>
+    request<{ data: AssistantMessage[] }>('/assistant/messages', {
+      method: 'POST',
+      body: JSON.stringify({ content }),
+    }),
+  clear: () =>
+    request<{ message: string; deleted: number }>('/assistant/messages', { method: 'DELETE' }),
+};
 
 /** What this instance can execute, including runners from configuration. */
 export const stepTypesApi = {

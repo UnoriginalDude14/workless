@@ -54,7 +54,9 @@ class StepRunnerService
             'loop' => new LoopRunner,
 
             // An agent, not a completion: off by default (WORKLESS_AGENT_ENABLED).
-            'agent' => new AgentRunner,
+            // Resolved from the container: its transports are shared with the
+            // Assistant section.
+            'agent' => app(AgentRunner::class),
         ];
     }
 

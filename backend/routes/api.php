@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AnalyticsController;
 use App\Http\Controllers\Api\ApprovalController;
+use App\Http\Controllers\Api\AssistantController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ExecutionController;
 use App\Http\Controllers\Api\IntegrationController;
@@ -42,6 +43,11 @@ Route::middleware(['auth:sanctum', SetCurrentWorkspace::class, 'throttle:api'])-
     Route::post('/workflows/{workflow}/execute', [WorkflowController::class, 'execute'])->middleware('throttle:api-write');
     Route::post('/workflows/{workflow}/clone', [WorkflowController::class, 'clone']);
     Route::get('/workflows/{workflow}/export', [WorkflowController::class, 'export']);
+
+    // The Assistant: the agent, with this workspace in front of it.
+    Route::get('/assistant/messages', [AssistantController::class, 'index']);
+    Route::post('/assistant/messages', [AssistantController::class, 'store'])->middleware('throttle:api-write');
+    Route::delete('/assistant/messages', [AssistantController::class, 'destroy']);
 
     // What this instance can execute, including configured types.
     Route::get('/steps/types', [StepTypeController::class, 'index']);

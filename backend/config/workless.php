@@ -97,6 +97,22 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Assistant section
+    |--------------------------------------------------------------------------
+    |
+    | A human talking to the agent, from the dashboard. Separate from the agent
+    | step because the risks differ: there, a workflow starts an agent; here, a
+    | person is present and reads the answer. It still needs the agent to be
+    | enabled, since it is the same binary and the same transports.
+    |
+    */
+    'assistant' => [
+        'enabled' => (bool) env('WORKLESS_ASSISTANT_ENABLED', false),
+        'timeout' => (int) env('WORKLESS_ASSISTANT_TIMEOUT', 180),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Metrics
     |--------------------------------------------------------------------------
     |

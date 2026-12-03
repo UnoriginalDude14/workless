@@ -313,7 +313,7 @@ Re-runs the downstream branch until a condition holds or `max_iterations` is rea
 ## `agent`
 
 Hands a task to an **agent** — something with tools, not a completion. Off by default:
-an agent runs commands and reads files on the worker machine. See `docs/agents.md` for
+an agent runs commands and reads files on the worker machine. See `docs/agent-integration.md` for
 the reasoning and for adding a second agent.
 
 | Key | Required | Default | Notes |
@@ -336,7 +336,7 @@ prompt is empty, the binary is missing, the process exits non-zero (the message 
 its code and the first bytes of stderr), or the timeout is reached.
 
 **Does not:** pass any flag from the config to the agent, or inherit the backend's
-environment. Both are deliberate — see `docs/agents.md`.
+environment. Both are deliberate — see `docs/agent-integration.md`.
 
 ```json
 { "prompt": "List today's failed executions and summarise their errors.", "timeout": 180 }
