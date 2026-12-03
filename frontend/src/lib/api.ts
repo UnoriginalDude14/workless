@@ -11,6 +11,7 @@ import type {
   ExecutionComparison,
   WorkflowVersionRow,
   WorkflowVersionDetail,
+  StepTypeInfo,
 } from '@/types';
 import { authHeader, clearToken } from './auth';
 
@@ -199,6 +200,11 @@ export interface WorkflowTemplateSummary {
   icon: string;
   steps: number;
 }
+
+/** What this instance can execute, including runners from configuration. */
+export const stepTypesApi = {
+  list: () => request<{ data: StepTypeInfo[]; meta: { count: number; custom: number } }>('/steps/types'),
+};
 
 export const templatesApi = {
   list: () => request<{ data: WorkflowTemplateSummary[] }>('/templates'),

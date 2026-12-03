@@ -7,6 +7,16 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 ## [Unreleased]
 
 ### Added
+- **A runner can describe its own config.** `App\Services\StepRunner\DescribesConfig`
+  is optional: `describe()` returns the fields the runner reads (`key`, `label`,
+  `type`, `required`, `placeholder`, `help`, `options`), and the builder renders them
+  with the same widgets as a built-in step. The endpoint normalises the contract — a
+  field without a key is dropped, an unknown widget falls back to `text`, a `select`
+  with no valid option becomes a text input (an empty dropdown accepts nothing).
+- **Configured types are creatable from the UI.** The palette lists the instance's own
+  step types under "Types de cette instance"; dragging one adds it, and the store now
+  keeps an unknown type's name instead of rewriting it to `action`, so the canvas shows
+  the generic card rather than a built-in action that lies about what will run.
 - **Step types can be registered in configuration.** `config/workless.php` gains a
   `steps` map (`type => class-string`, also readable from `WORKLESS_STEPS` as JSON). The
   class is resolved through the container, so a runner may declare dependencies; a class

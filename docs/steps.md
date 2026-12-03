@@ -8,13 +8,19 @@ the next step's input.
 `{{path.to.value}}` (dot path, as in `data_get()`) and `{{input}}` (the whole input as
 JSON). Example: `"url": "https://api.example.com/orders/{{id}}"`.
 
+**Whitespace.** Framework middleware (`TrimStrings`) trims every string input, so a
+config value keeps no leading or trailing space — `"prefix": "hello "` is stored as
+`"hello"`. When a space matters, put it inside the value (`"hello world"`) or let
+interpolation add the separator.
+
 A step that returns `success: false` fails the run at that step — the execution keeps
 the error and the attempt count, and can be retried from there. Steps with an `error`
 port can route failures instead.
 
-The types below are exactly the keys of `StepRunnerService::$runners`. Adding one means
-registering a class there — the registry is not configuration-driven yet (see
-`README.md#scope`).
+The types below ship with Workless — the ones `StepRunnerService` builds in. An instance
+can add its own through configuration (see "Writing a new step type" at the end); those
+are listed by `GET /api/steps/types` with `built_in: false` and appear in the builder's
+palette under "Types de cette instance".
 
 | Type | Alias | What it does | Needs |
 |---|---|---|---|

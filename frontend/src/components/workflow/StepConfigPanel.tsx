@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import type { Node } from "@xyflow/react";
 import { useParams } from "next/navigation";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { integrationsApi, webhooksApi } from "@/lib/api";
+import { integrationsApi, stepTypesApi, webhooksApi } from "@/lib/api";
 import { toast } from "sonner";
 
 interface ConfigField {
@@ -281,13 +281,33 @@ export default function StepConfigPanel({
   onLabelChange,
 }: StepConfigPanelProps) {
   const stepType = (node.data?.stepType as string) || "action";
-  const fields = getFieldsForStepType(stepType);
+  const declaredFields = getFieldsForStepType(stepType);
   const existingConfig = (node.data?.config as Record<string, unknown>) || {};
   const workflowId = Number(useParams().id);
 
   const [config, setConfig] = useState<Record<string, unknown>>({ ...existingConfig });
   const [label, setLabel] = useState((node.data?.label as string) || "");
   const isCustomStep = !KNOWN_STEP_TYPES.has(stepType);
+
+  // A configured runner may describe its own fields (DescribesConfig). When it
+  // does, the panel renders the same widgets as a built-in step instead of the
+  // JSON box — the schema comes from the runner, not from a copy in the client.
+  const { data: stepTypesData } = useQuery({
+    queryKey: ["step-types"],
+    queryFn: () => stepTypesApi.list(),
+    enabled: isCustomStep,
+    staleTime: 60_000,
+  });
+  const describedFields: ConfigField[] = (
+    stepTypesData?.data.find((entry) => entry.type === stepType)?.fields ?? []
+  ).map((field) => ({
+    key: field.key,
+    label: field.required ? `${field.label} *` : field.label,
+    type: field.type,
+    placeholder: field.placeholder,
+    options: field.options,
+  }));
+  const fields = isCustomStep && describedFields.length > 0 ? describedFields : declaredFields;
   const [rawConfig, setRawConfig] = useState(() => JSON.stringify(existingConfig, null, 2));
   const [rawError, setRawError] = useState<string | null>(null);
   const [loadedNodeId, setLoadedNodeId] = useState(node.id);
@@ -500,7 +520,7 @@ export default function StepConfigPanel({
             )}
           </div>
         ))}
-        {isCustomStep && (
+        {isCustomStep && describedFields.length === 0 && (
           <div>
             <label className="block text-xs font-medium text-zinc-400 mb-1.5">
               Config (JSON)
@@ -517,7 +537,7 @@ export default function StepConfigPanel({
             )}
             <p className="mt-1.5 text-xs text-zinc-500 leading-relaxed">
               <span className="font-mono text-zinc-400">{stepType}</span> is registered on the
-              server, not in the builder. Its keys are documented in{" "}
+              server and does not describe its config, so it is edited as raw JSON. See{" "}
               <span className="font-mono text-zinc-400">docs/steps.md</span>.
             </p>
           </div>
