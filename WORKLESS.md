@@ -11,10 +11,15 @@ l'écart est structurel et la course est perdue d'avance. Ce qu'il ajoute est la
 d'une exécution — quelle version a tourné, à quelle étape ça a cassé, avec quelles entrées,
 et ce qu'il faut pour la rejouer.
 
-**Non acquis, à ne pas promettre** : l'architecture extensible par plugins est un objectif,
-pas un état. Aujourd'hui les types d'étapes sont enregistrés dans le code
-(`StepRunnerService::__construct`) et l'interface du builder les liste en dur ; un registre
-chargeable n'existe pas encore.
+**Acquis, et c'est le socle du généralisme** : un type d'étape peut être enregistré par
+configuration (`config/workless.php`, clé `steps`, ou `WORKLESS_STEPS`). Il s'exécute, il
+passe la validation, il apparaît dans la palette du builder et sur le canvas, et si son
+auteur implémente `DescribesConfig` il obtient un vrai formulaire au lieu d'un JSON brut.
+`GET /api/steps/types` liste ce que l'instance sait faire.
+
+**Non acquis, à ne pas promettre** : l'écosystème autour de ces types. Pas de format de
+paquet, pas de découverte, pas de commande d'installation, pas de bac à sable pour
+l'étape `code`.
 
 ---
 
