@@ -43,5 +43,11 @@ class AppServiceProvider extends ServiceProvider
         // client that loops `execute` would otherwise grow the queue unbounded.
         RateLimiter::for('api-write', fn (Request $request) => Limit::perMinute((int) config('workless.rate_limits.api_write', 60))
             ->by((string) ($request->user()?->id ?? $request->ip())));
+
+        // The scrape target has no token, so the limiter is the only thing
+        // between it and a loop that costs the database several aggregates a
+        // call. Keyed on the IP: there is no user to key on.
+        RateLimiter::for('metrics', fn (Request $request) => Limit::perMinute((int) config('workless.metrics.rate_limit', 60))
+            ->by((string) $request->ip()));
     }
 }

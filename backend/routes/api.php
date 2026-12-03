@@ -27,7 +27,7 @@ Route::post('/webhook/{token}', [WebhookController::class, 'receive'])->middlewa
 
 // Prometheus scrape target: aggregate counts only, no token needed (see the
 // controller). Disabled with WORKLESS_METRICS_ENABLED=false.
-Route::get('/metrics', MetricsController::class);
+Route::get('/metrics', MetricsController::class)->middleware('throttle:metrics');
 
 // A shared audit document. The URL carries its own signature and expiry, and the
 // `s` parameter is the run's share secret, which revocation clears — so a revoked
