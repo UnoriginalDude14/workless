@@ -29,7 +29,9 @@ x-app-env: &app-env
   WORKLESS_AGENT_PROVIDER: ${WORKLESS_AGENT_PROVIDER:-hermes}
   WORKLESS_AGENT_BASE_URL: ${WORKLESS_AGENT_BASE_URL:-}
   WORKLESS_AGENT_API_KEY: ${WORKLESS_AGENT_API_KEY:-}
-  WORKLESS_AGENT_MODEL: ${WORKLESS_AGENT_MODEL:-hermes}
+  # Empty on purpose: `-m <name>` means "use this model", and inventing one
+  # makes the agent exit 2 (there is no model called "hermes").
+  WORKLESS_AGENT_MODEL: ${WORKLESS_AGENT_MODEL:-}
   WORKLESS_ASSISTANT_TIMEOUT: ${WORKLESS_ASSISTANT_TIMEOUT:-180}
 
 services:

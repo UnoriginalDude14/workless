@@ -2,8 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Models\AssistantMessage;
 use App\Models\Execution;
 use App\Models\Step;
+use App\Models\User;
 use App\Models\Workflow;
 use App\Models\Workspace;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -62,6 +64,52 @@ class CliCommandsTest extends TestCase
         $this->assertSame('completed', $execution->status);
         $this->assertSame('cli', $execution->triggered_by);
         $this->assertNotNull($execution->workflow_version_id, 'the graph is pinned');
+    }
+
+    public function test_json_output_is_only_json(): void
+    {
+        $workflow = $this->workflowWithStep();
+
+        Artisan::call('workless:run', [
+            'workflow' => (string) $workflow->id,
+            '--wait' => true,
+            '--json' => true,
+        ]);
+
+        $output = trim(Artisan::output());
+        $decoded = json_decode($output, true);
+
+        // A human line before the document makes `| jq .` fail, which is the
+        // whole reason --json exists.
+        $this->assertIsArray($decoded, "expected one JSON document, got: {$output}");
+        $this->assertArrayHasKey('execution_id', $decoded);
+        $this->assertArrayHasKey('status', $decoded);
+    }
+
+    public function test_purge_also_clears_old_assistant_messages(): void
+    {
+        $workspace = Workspace::factory()->create();
+        $user = User::factory()->create();
+
+        $old = AssistantMessage::create([
+            'workspace_id' => $workspace->id,
+            'user_id' => $user->id,
+            'role' => 'user',
+            'content' => 'old question',
+        ]);
+        $old->forceFill(['created_at' => now()->subDays(60)])->save();
+
+        $fresh = AssistantMessage::create([
+            'workspace_id' => $workspace->id,
+            'user_id' => $user->id,
+            'role' => 'user',
+            'content' => 'fresh question',
+        ]);
+
+        Artisan::call('workless:purge-executions', ['--days' => 30]);
+
+        $this->assertNull(AssistantMessage::find($old->id), 'beyond the window: purged');
+        $this->assertNotNull(AssistantMessage::find($fresh->id), 'inside the window: kept');
     }
 
     public function test_it_refuses_an_unknown_workflow(): void

@@ -19,6 +19,8 @@ import { toast } from "sonner";
 export default function AssistantPage() {
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState("");
+  // Clearing deletes the whole thread: one click is not enough.
+  const [confirmClear, setConfirmClear] = useState(false);
   const bottomRef = useRef<HTMLDivElement | null>(null);
 
   const { data, isLoading, isError, error } = useQuery({
@@ -82,16 +84,30 @@ export default function AssistantPage() {
           </p>
         </div>
         {messages.length > 0 && (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="text-zinc-400 hover:text-red-400"
-            onClick={() => clear.mutate()}
-            disabled={clear.isPending}
-          >
-            <Trash2 className="mr-2 h-4 w-4" />
-            Effacer
-          </Button>
+          <div className="flex items-center gap-2">
+            {confirmClear && (
+              <Button variant="ghost" size="sm" className="text-zinc-400" onClick={() => setConfirmClear(false)}>
+                Annuler
+              </Button>
+            )}
+            <Button
+              variant="ghost"
+              size="sm"
+              className={confirmClear ? "text-red-400 hover:text-red-300" : "text-zinc-400 hover:text-red-400"}
+              onClick={() => {
+                if (!confirmClear) {
+                  setConfirmClear(true);
+                  return;
+                }
+                setConfirmClear(false);
+                clear.mutate();
+              }}
+              disabled={clear.isPending}
+            >
+              <Trash2 className="mr-2 h-4 w-4" />
+              {confirmClear ? "Confirmer l'effacement" : "Effacer"}
+            </Button>
+          </div>
         )}
       </header>
 

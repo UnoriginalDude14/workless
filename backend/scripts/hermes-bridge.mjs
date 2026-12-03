@@ -137,8 +137,24 @@ const server = createServer(async (req, res) => {
     }
   }
 
+  // Bounded: an agent prompt is a few kilobytes, and an unbounded body is an
+  // invitation to make the bridge eat memory.
   let raw = "";
-  for await (const chunk of req) raw += chunk;
+  let size = 0;
+
+  for await (const chunk of req) {
+    size += chunk.length;
+
+    if (size > 1_000_000) {
+      res.writeHead(413, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ error: { message: "body larger than 1 MB" } }));
+      req.destroy();
+
+      return;
+    }
+
+    raw += chunk;
+  }
 
   let payload;
   try {

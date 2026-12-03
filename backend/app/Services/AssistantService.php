@@ -171,7 +171,15 @@ class AssistantService
             $lines[] = 'Conversation so far:';
 
             foreach ($history as $message) {
-                $lines[] = ($message->role === 'user' ? 'User: ' : 'You: ').$this->oneLine($message->content);
+                // An action message was not said by the agent: labelling it "You"
+                // would teach the model that it had already acted.
+                $label = match ($message->role) {
+                    'user' => 'User: ',
+                    'action' => 'Workless: ',
+                    default => 'You: ',
+                };
+
+                $lines[] = $label.$this->oneLine($message->content);
             }
         }
 
