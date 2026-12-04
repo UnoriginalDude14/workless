@@ -151,6 +151,47 @@ class CliCommandsTest extends TestCase
             ->assertExitCode(0);
     }
 
+    public function test_json_on_a_failed_execution_exits_one_and_stays_json(): void
+    {
+        $failed = Execution::factory()->create(['status' => 'failed']);
+
+        // Artisan::call, not $this->artisan(): the pending-command helper
+        // hides the exit code once the output is captured.
+        $code = Artisan::call('workless:logs', [
+            'execution' => (string) $failed->id,
+            '--json' => true,
+        ]);
+        $this->assertSame(1, $code, 'the run failed, so must the command');
+
+        $output = trim(Artisan::output());
+        $decoded = json_decode($output, true);
+
+        // The exit code must not cost us the document: `--json | jq` needs
+        // both a valid document and a non-zero status to act on.
+        $this->assertIsArray($decoded, "expected one JSON document, got: {$output}");
+        $this->assertArrayHasKey('status', $decoded);
+        $this->assertSame('failed', $decoded['status']);
+    }
+
+    public function test_json_on_a_completed_execution_exits_zero(): void
+    {
+        $completed = Execution::factory()->create(['status' => 'completed']);
+
+        $code = Artisan::call('workless:logs', [
+            'execution' => (string) $completed->id,
+            '--json' => true,
+        ]);
+        $this->assertSame(0, $code);
+    }
+
+    public function test_text_mode_on_a_failed_execution_exits_one(): void
+    {
+        $failed = Execution::factory()->create(['status' => 'failed']);
+
+        $code = Artisan::call('workless:logs', ['execution' => (string) $failed->id]);
+        $this->assertSame(1, $code);
+    }
+
     public function test_it_validates_a_definition_file(): void
     {
         $path = sys_get_temp_dir().DIRECTORY_SEPARATOR.'workless-valid-'.getmypid().'.json';

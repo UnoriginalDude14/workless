@@ -29,6 +29,10 @@ class LogsCommand extends Command
 
         $results = $execution->executionStepResults()->with('step')->get();
 
+        // Both modes share it: `logs --json | jq` has no other way to notice
+        // that the run failed.
+        $exit = $execution->status === 'completed' ? self::SUCCESS : self::FAILURE;
+
         if ($this->option('json')) {
             $this->line(json_encode([
                 'execution_id' => $execution->id,
@@ -46,7 +50,7 @@ class LogsCommand extends Command
                 ])->all(),
             ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
 
-            return self::SUCCESS;
+            return $exit;
         }
 
         $this->line("Execution #{$execution->id} — {$execution->status}");
@@ -66,6 +70,6 @@ class LogsCommand extends Command
             ])->all()
         );
 
-        return $execution->status === 'completed' ? self::SUCCESS : self::FAILURE;
+        return $exit;
     }
 }
