@@ -125,13 +125,14 @@ export default function AnalyticsPage() {
         }
       />
 
-      {isError && (
+      {/* The error branch is exclusive: on a failed query `summary` is also
+          undefined, and the old "loading" branch hid the error behind
+          "Chargement…" forever (#92). */}
+      {isError ? (
         <Card className="border-brick/40 bg-brick/10 p-4 text-sm text-brick">
           Impossible de charger les statistiques.
         </Card>
-      )}
-
-      {isLoading || !summary || !totals ? (
+      ) : isLoading || !summary || !totals ? (
         <div className="p-10 text-center text-sm text-faint">Chargement…</div>
       ) : (
         <>

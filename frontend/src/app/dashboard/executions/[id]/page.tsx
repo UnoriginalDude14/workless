@@ -42,7 +42,7 @@ export default function ExecutionDetailPage() {
   // Revoking is irreversible for every link already sent, so it takes two clicks.
   const [confirmRevoke, setConfirmRevoke] = useState(false);
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError } = useQuery({
     queryKey: ["execution", executionId],
     queryFn: () => executionsApi.get(executionId),
     enabled: !!executionId,
@@ -171,6 +171,18 @@ export default function ExecutionDetailPage() {
     },
     onError: (error: Error) => toast.error(error.message),
   });
+
+  // A purged run or an id from another workspace answers 404: without this
+  // branch the page says "Chargement…" forever (#92).
+  if (isError) {
+    return (
+      <div className="p-10">
+        <div className="rounded-none border border-brick/40 bg-brick/10 p-3 text-sm text-brick">
+          Impossible de charger cette exécution.
+        </div>
+      </div>
+    );
+  }
 
   if (isLoading || !execution) {
     return <div className="p-10 text-sm text-faint">Chargement…</div>;

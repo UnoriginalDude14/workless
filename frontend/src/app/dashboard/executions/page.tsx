@@ -39,7 +39,7 @@ export default function ExecutionsPage() {
   const [page, setPage] = useState(1);
   const queryClient = useQueryClient();
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError } = useQuery({
     queryKey: ["executions", status, page],
     queryFn: () =>
       executionsApi.all({
@@ -151,7 +151,16 @@ export default function ExecutionsPage() {
         )}
       </div>
 
-      {isLoading ? (
+      {/* An API failure is not an empty workspace: without this branch the
+          page told a broken API apart from "no runs yet" by showing the same
+          empty state (#92). */}
+      {isError ? (
+        <div className="px-6 py-10">
+          <div className="rounded-none border border-brick/40 bg-brick/10 p-3 text-sm text-brick">
+            Impossible de charger les exécutions.
+          </div>
+        </div>
+      ) : isLoading ? (
         <p className="px-6 py-10 text-[13px] text-faint">Lecture…</p>
       ) : executions.length === 0 ? (
         <div className="px-6 py-16">
