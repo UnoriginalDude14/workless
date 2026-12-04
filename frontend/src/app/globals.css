@@ -93,14 +93,23 @@ body {
   text-underline-offset: 3px;
 }
 
-:focus-visible {
-  outline: 1px solid var(--color-signal);
-  outline-offset: 2px;
+/* In `base`, not unlayered: an unlayered rule outranks every Tailwind utility
+   regardless of specificity, so `focus-visible:outline-2` on a palette row was
+   silently flattened back to 1px. Base lays the default down; a component that
+   wants a different ring now wins, which is the whole point of the utility. */
+@layer base {
+  :focus-visible {
+    outline: 1px solid var(--color-signal);
+    outline-offset: 2px;
+  }
 }
 
-/* React Flow sets `outline: none` on the wrapper that actually receives Tab, so
-   a node had no focus ring at all. Same 2px the palette rows use. */
-.react-flow__node:focus-visible {
+/* Outside the layer on purpose: React Flow's stylesheet is unlayered and turns
+   the ring off with `.react-flow__node.selectable:focus-visible` — three
+   classes. A rule in `base` loses to an unlayered one outright, and a two-class
+   selector loses on specificity, so this carries the pane's own class to reach
+   four. No `!important`: just enough weight to win the argument it is in. */
+.react-flow .react-flow__node.selectable:focus-visible {
   outline: 2px solid var(--color-signal);
   outline-offset: 3px;
 }
