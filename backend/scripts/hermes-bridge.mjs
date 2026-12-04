@@ -17,13 +17,17 @@
  * - the prompt is one argv entry, never a shell string;
  * - the child gets a minimal environment (the bridge's API keys are not passed);
  * - one agent at a time (queued), because a machine has one CPU budget;
+ * - the queue has a depth and every request a deadline from the moment it
+ *   arrives, so a caller that already gave up cannot start an agent later;
  * - a timeout kills the process.
  *
  * No dependencies: Node's standard library only.
  *
  *   node scripts/hermes-bridge.mjs [--port 8645] [--host 127.0.0.1] [--timeout 300]
+ *                                  [--max-queue 8] [--queue-wait 30]
  *
- * Env: BRIDGE_TOKEN (optional bearer token), HERMES_BIN (default `hermes`).
+ * Env: BRIDGE_TOKEN (optional bearer token), HERMES_BIN (default `hermes`),
+ *      BRIDGE_MAX_QUEUE, BRIDGE_QUEUE_WAIT.
  */
 
 import { createServer } from "node:http";
@@ -39,6 +43,10 @@ const args = Object.fromEntries(
 const PORT = Number(args.port ?? process.env.BRIDGE_PORT ?? 8645);
 const HOST = args.host ?? process.env.BRIDGE_HOST ?? "127.0.0.1";
 const TIMEOUT_S = Number(args.timeout ?? process.env.BRIDGE_TIMEOUT ?? 300);
+/** How many requests may wait behind the running one before we refuse (429). */
+const MAX_QUEUE = Number(args["max-queue"] ?? process.env.BRIDGE_MAX_QUEUE ?? 8);
+/** How long a request may wait in that queue before it gives up (503). */
+const QUEUE_WAIT_S = Number(args["queue-wait"] ?? process.env.BRIDGE_QUEUE_WAIT ?? 30);
 const TOKEN = process.env.BRIDGE_TOKEN ?? "";
 const HERMES = process.env.HERMES_BIN ?? "hermes";
 
@@ -66,9 +74,11 @@ function transcript(messages) {
 }
 
 let queue = Promise.resolve();
+let waiting = 0;
 
-function runAgent(prompt) {
-  const task = () => new Promise((resolve) => {
+/** Spawn one agent and wait for it. Pure I/O: the queueing lives above. */
+function spawnAgent(prompt) {
+  return new Promise((resolve) => {
     const started = Date.now();
     const child = spawn(HERMES, ["-z", prompt], { env: childEnv(), windowsHide: true });
 
@@ -104,10 +114,37 @@ function runAgent(prompt) {
       }
     });
   });
+}
+
+/**
+ * Queue one run.
+ *
+ * `receivedAt` is when the request arrived, not when the child starts: a caller
+ * that has been waiting longer than the queue budget is answered 503 instead of
+ * being run for a client that is no longer listening.
+ */
+function runAgent(prompt, receivedAt) {
+  waiting += 1;
 
   // One agent at a time: the machine has one CPU budget, and a container that
   // fires ten requests should queue, not fork ten models.
-  const result = queue.then(task);
+  const result = queue.then(() => {
+    const waited = Date.now() - receivedAt;
+
+    if (waited > QUEUE_WAIT_S * 1000) {
+      return {
+        ok: false,
+        error: `this request waited ${Math.round(waited / 1000)}s for the agent, past its ${QUEUE_WAIT_S}s budget`,
+        status: 503,
+      };
+    }
+
+    return spawnAgent(prompt);
+  });
+
+  result.finally(() => {
+    waiting -= 1;
+  });
   queue = result.then(() => undefined, () => undefined);
 
   return result;
@@ -120,10 +157,16 @@ function send(res, status, payload) {
 }
 
 const server = createServer(async (req, res) => {
+  const receivedAt = Date.now();
   const url = new URL(req.url, `http://${req.headers.host ?? "localhost"}`);
 
   if (req.method === "GET" && (url.pathname === "/health" || url.pathname === "/v1/health")) {
-    return send(res, 200, { ok: true, binary: HERMES, timeout_s: TIMEOUT_S });
+    return send(res, 200, {
+      ok: true,
+      binary: HERMES,
+      timeout_s: TIMEOUT_S,
+      queue: { waiting, max: MAX_QUEUE, wait_s: QUEUE_WAIT_S },
+    });
   }
 
   if (req.method !== "POST" || !url.pathname.endsWith("/chat/completions")) {
@@ -169,7 +212,14 @@ const server = createServer(async (req, res) => {
     return send(res, 400, { error: { message: "no message content to send" } });
   }
 
-  const result = await runAgent(prompt);
+  // Refuse rather than pile up work nobody is waiting for any more.
+  if (waiting >= MAX_QUEUE) {
+    return send(res, 429, {
+      error: { message: `the bridge already has ${waiting} request(s) queued (max ${MAX_QUEUE}); retry later` },
+    });
+  }
+
+  const result = await runAgent(prompt, receivedAt);
 
   if (!result.ok) {
     return send(res, result.status ?? 502, { error: { message: result.error } });
@@ -186,7 +236,16 @@ const server = createServer(async (req, res) => {
   });
 });
 
+// A caller that went away must not keep a slot: without these, a dead socket
+// holds the request (and the queue behind it) for Node's 5-minute default.
+server.requestTimeout = (QUEUE_WAIT_S + TIMEOUT_S + 30) * 1000;
+server.headersTimeout = 30_000;
+
 server.listen(PORT, HOST, () => {
-  console.log(`hermes-bridge on http://${HOST}:${PORT} — agent: ${HERMES}, timeout: ${TIMEOUT_S}s`);
+  const actual = server.address().port;
+  console.log(
+    `hermes-bridge on http://${HOST}:${actual} — agent: ${HERMES}, timeout: ${TIMEOUT_S}s, ` +
+      `queue: ${MAX_QUEUE} waiting up to ${QUEUE_WAIT_S}s`
+  );
   if (TOKEN === "") console.log("no BRIDGE_TOKEN set: anyone who can reach this port can run the agent");
 });

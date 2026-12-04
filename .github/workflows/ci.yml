@@ -58,6 +58,21 @@ jobs:
       - name: Check formatting (Pint)
         run: ./vendor/bin/pint --test
 
+      # The bridge is plain Node and ships with no test runner; node --test is
+      # built in. The runner's own Node is older than 20, where `--test` only
+      # took files and not directories, so the version is pinned rather than
+      # inherited from the image.
+      - name: Set up Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+
+      - name: Bridge guard tests (node)
+        # A quoted glob, not a directory: Node 22 resolves a bare path as a
+        # module and never looks inside it — that is the MODULE_NOT_FOUND the
+        # two previous runs reported against `scripts` itself.
+        run: node --test "scripts/**/*.test.mjs"
+
       - name: Run tests
         run: php artisan test
 
