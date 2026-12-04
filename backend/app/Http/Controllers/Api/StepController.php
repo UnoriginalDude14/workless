@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Step;
 use App\Models\Workflow;
 use App\Rules\ValidStepType;
+use App\Services\ScheduleSync;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -59,6 +60,8 @@ class StepController extends Controller
             'label' => $request->label,
         ]);
 
+        ScheduleSync::forWorkflow($workflow);
+
         return response()->json([
             'message' => 'Step created.',
             'data' => $step,
@@ -95,6 +98,8 @@ class StepController extends Controller
             'step_type', 'config', 'position_x', 'position_y', 'label',
         ]));
 
+        ScheduleSync::forWorkflow($workflow);
+
         return response()->json([
             'message' => 'Step updated.',
             'data' => $step->fresh(),
@@ -115,6 +120,8 @@ class StepController extends Controller
         }
 
         $step->delete();
+
+        ScheduleSync::forWorkflow($workflow);
 
         return response()->json([
             'message' => 'Step deleted.',
