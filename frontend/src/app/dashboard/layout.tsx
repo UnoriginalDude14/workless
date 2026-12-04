@@ -84,6 +84,15 @@ export default function DashboardLayout({
 
   return (
     <div className="relative flex h-screen flex-col text-paper md:flex-row">
+      {/* The trigger sits *inside* the edge, not on it: the first pixels of
+          the screen belong to the compositor (niri's own edge gestures), and a
+          panel that fights the window manager is a panel that opens by
+          accident. Reach past the thread, and the index comes out. */}
+      <div
+        aria-hidden
+        className="peer fixed left-[10px] top-0 z-30 hidden h-screen w-[34px] md:block"
+      />
+
       {/* A rail on a desk, a scrollable index strip on a phone. */}
       <aside
         aria-label="Index des sections"
@@ -94,7 +103,7 @@ export default function DashboardLayout({
           "md:fixed md:left-0 md:top-0 md:z-40 md:h-screen md:w-[236px] md:-translate-x-[calc(100%-7px)]",
           "md:flex-col md:overflow-x-visible md:overflow-y-auto md:border-b-0 md:border-r md:border-r-signal/50",
           "md:shadow-[8px_0_44px_-26px_rgba(255,212,0,.8)]",
-          "md:hover:translate-x-0 md:focus-within:translate-x-0"
+          "md:peer-hover:translate-x-0 md:hover:translate-x-0 md:focus-within:translate-x-0"
         )}
       >
         {/* The one place the product says its name */}
