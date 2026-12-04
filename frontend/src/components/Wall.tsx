@@ -53,7 +53,7 @@ export function Wall() {
       ctx.fillStyle = "#050506";
       ctx.fillRect(0, 0, width, height);
 
-      const R = 215;
+      const R = 22; // ten times tighter: the gold only surrounds the pointer
       const pool = ctx.createRadialGradient(
         mouse.x,
         mouse.y,
@@ -87,13 +87,13 @@ export function Wall() {
           const dist = Math.hypot(dx, dy);
 
           // les cubes s'écartent, ils ne rétrécissent pas
-          const push = Math.max(0, 1 - dist / 215) ** 1.6 * 18;
+          const push = Math.max(0, 1 - dist / R) ** 1.4 * 6;
           const ox = (dx / (dist || 1)) * push;
           const oy = (dy / (dist || 1)) * push;
 
           const seed = ((x * 73 + y * 131) % 97) / 97;
           const wobble =
-            reduced ? 0 : Math.sin(time * 1.1 + seed * 6.28) * (push / 18) * 1.4;
+            reduced ? 0 : Math.sin(time * 1.1 + seed * 6.28) * (push / 6) * 1.2;
 
           ctx.fillStyle = "#07070a";
           ctx.fillRect(bx + ox + wobble, by + oy + wobble, size, size);
