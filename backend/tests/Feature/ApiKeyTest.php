@@ -134,6 +134,21 @@ class ApiKeyTest extends TestCase
         $this->asKey($created['key'])->deleteJson("/api/keys/{$created['id']}")->assertForbidden();
     }
 
+    public function test_two_keys_on_one_address_do_not_share_a_bucket(): void
+    {
+        config(['workless.rate_limits.api' => 2]);
+
+        $first = $this->createKey('one');
+        $second = $this->createKey('two');
+
+        $this->asKey($first['key'])->getJson('/api/workflows')->assertOk();
+        $this->asKey($first['key'])->getJson('/api/workflows')->assertOk();
+        $this->asKey($first['key'])->getJson('/api/workflows')->assertStatus(429);
+
+        // Same address, another key: its own budget, not the neighbour's.
+        $this->asKey($second['key'])->getJson('/api/workflows')->assertOk();
+    }
+
     public function test_one_workspace_cannot_revoke_another_workspaces_key(): void
     {
         $this->createKey();

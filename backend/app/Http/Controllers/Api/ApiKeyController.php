@@ -23,9 +23,9 @@ class ApiKeyController extends Controller
         $keys = ApiKey::query()
             ->where('workspace_id', $workspace->id)
             ->orderByDesc('created_at')
-            ->get(['id', 'name', 'last_used_at', 'expires_at', 'created_at']);
+            ->paginate($this->perPage($request));
 
-        return response()->json(['data' => $keys]);
+        return response()->json($keys);
     }
 
     public function store(Request $request): JsonResponse
