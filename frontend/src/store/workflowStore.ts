@@ -57,6 +57,8 @@ export type WorkflowState = {
   // Actions
   setNodes: (nodes: Node[]) => void;
   setEdges: (edges: Edge[]) => void;
+  /** Change a connection's routing type without rebuilding the whole edge list. */
+  retypeEdge: (edgeId: string, edgeType: string) => void;
   onNodesChange: OnNodesChange;
   onEdgesChange: OnEdgesChange;
   onConnect: OnConnect;
@@ -164,6 +166,14 @@ export const useWorkflowStore = create<WorkflowState>((set, get) => ({
   setNodes: (nodes) => set({ nodes, ...pushHistory(get()) }),
 
   setEdges: (edges) => set({ edges, ...pushHistory(get()) }),
+
+  retypeEdge: (edgeId, edgeType) =>
+    set((state) => ({
+      edges: state.edges.map((edge) =>
+        edge.id === edgeId ? { ...edge, data: { ...edge.data, edgeType } } : edge
+      ),
+      ...pushHistory(state),
+    })),
 
   onNodesChange: (changes) => {
     const newNodes = applyNodeChanges(changes, get().nodes);
