@@ -34,6 +34,10 @@ export default defineConfig({
         QUEUE_CONNECTION: "sync",
         CACHE_STORE: "array",
         SESSION_DRIVER: "array",
+        // The compare suite calls a server this harness starts on localhost, which
+        // `http_request` refuses by default. This is the documented opt-in for a
+        // self-hosted instance; the guard's own unit tests run without it.
+        WORKLESS_HTTP_ALLOW_PRIVATE: "true",
         // A runner that lives outside the built-in list: the suites prove it
         // executes and that the builder renders it without knowing it.
         WORKLESS_STEPS: JSON.stringify({
