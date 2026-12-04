@@ -188,7 +188,11 @@ export default function ExecutionsPage() {
             {rows.map((execution) => (
               <tr
                 key={execution.id}
-                className={"border-l-2 " + (STATUS_BAR[execution.status] ?? "border-l-rule")}
+                className={
+                  "border-l-2 " +
+                  (STATUS_BAR[execution.status] ?? "border-l-rule") +
+                  (execution.status === "failed" ? " is-failed" : "")
+                }
               >
                 <td className="font-mono text-[11px] tabular-nums text-faint">
                   <Link href={`/dashboard/executions/${execution.id}`} className="hover:text-paper">
