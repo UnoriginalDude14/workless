@@ -858,6 +858,31 @@ export default function WorkflowBuilderPage() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [selectedNode, clipboard, handleUndo, handleRedo, handleAutoLayout, handleZoomToFit, handleToggleMinimap]);
 
+  // A pinch arrives as a ctrl+wheel, and React Flow zooms at a fixed rate that
+  // reads as frozen on a trackpad. We take the gesture over: the factor is a
+  // constant, and one pinch step moves the zoom by it. Capture phase, so the
+  // pane's own handler never sees the event and cannot zoom twice.
+  const PINCH_SENSITIVITY = 0.0085;
+
+  useEffect(() => {
+    const host = canvasRef.current;
+    if (!host) return;
+
+    const onPinch = (event: WheelEvent) => {
+      if (!event.ctrlKey) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (!reactFlowInstance) return;
+
+      const factor = Math.exp(-event.deltaY * PINCH_SENSITIVITY);
+      const next = Math.min(2, Math.max(0.2, reactFlowInstance.getZoom() * factor));
+      reactFlowInstance.zoomTo(next, { duration: 0 });
+    };
+
+    host.addEventListener("wheel", onPinch, { passive: false, capture: true });
+    return () => host.removeEventListener("wheel", onPinch, { capture: true });
+  }, [reactFlowInstance]);
+
   if (workflowLoading) {
     return (
       <div className="flex items-center justify-center h-full bg-ground">
@@ -880,7 +905,9 @@ export default function WorkflowBuilderPage() {
   const isExecuting = !!executionId;
 
   return (
-    <div className="flex flex-col h-full">
+    // The builder keeps the previous palette: these are the colours its nodes
+    // and edges were drawn for, and it is the one screen with its own canvas.
+    <div data-theme="ledger" className="flex flex-col h-full">
       {/* Top bar */}
       <div className="flex items-center justify-between border-b border-rule bg-surface px-4 py-2">
         <div className="flex items-center gap-3">
@@ -1193,9 +1220,10 @@ export default function WorkflowBuilderPage() {
               panOnScrollMode={PanOnScrollMode.Free}
               zoomOnScroll={false}
               // Trackpad users pan with two fingers; a mouse-only user keeps the
-              // wheel as zoom behind the platform's modifier.
+              // wheel as zoom behind the platform's modifier. The pinch itself is
+              // handled below, at our own rate.
               zoomActivationKeyCode="Control"
-              zoomOnPinch
+              zoomOnPinch={false}
               fitView
               colorMode="dark"
               deleteKeyCode={["Backspace", "Delete"]}
