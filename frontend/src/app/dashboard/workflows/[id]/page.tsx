@@ -1197,7 +1197,9 @@ export default function WorkflowBuilderPage() {
               zoomActivationKeyCode="Control"
               zoomOnPinch
               fitView
-              colorMode="dark"
+              // 13 detects the colour mode from the document; `colorMode` is
+              // gone, and `forceColorMode` is how you pin it.
+              forceColorMode="dark"
               deleteKeyCode={["Backspace", "Delete"]}
               snapToGrid={true}
               snapGrid={[15, 15]}

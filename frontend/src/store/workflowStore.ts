@@ -6,8 +6,6 @@ import {
   type OnNodesChange,
   type OnEdgesChange,
   type OnConnect,
-  applyNodeChanges,
-  applyEdgeChanges,
   addEdge,
 } from "@xyflow/react";
 import { create } from "zustand";
@@ -175,13 +173,16 @@ export const useWorkflowStore = create<WorkflowState>((set, get) => ({
       ...pushHistory(state),
     })),
 
+  // React Flow 13 hands the handler a changeset instead of a list, and
+  // `applyNodeChanges`/`applyEdgeChanges` are no longer exported: the changeset
+  // applies itself.
   onNodesChange: (changes) => {
-    const newNodes = applyNodeChanges(changes, get().nodes);
+    const newNodes = changes.applyTo(get().nodes);
     set({ nodes: newNodes, ...pushHistory(get()) });
   },
 
   onEdgesChange: (changes) => {
-    const newEdges = applyEdgeChanges(changes, get().edges);
+    const newEdges = changes.applyTo(get().edges);
     set({ edges: newEdges, ...pushHistory(get()) });
   },
 
