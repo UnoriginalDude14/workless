@@ -23,7 +23,15 @@ class Execution extends Model
         'duration_ms',
         'error_message',
         'input_data',
+        'share_secret',
     ];
+
+    /**
+     * Never serialise the share secret: it is the tail of a URL that grants
+     * read access to the run. It is only ever handed out by the endpoint that
+     * mints the link, and only to a member of the workspace.
+     */
+    protected $hidden = ['share_secret'];
 
     protected function casts(): array
     {

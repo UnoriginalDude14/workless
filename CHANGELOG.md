@@ -7,6 +7,16 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 ## [Unreleased]
 
 ### Added
+- **A run can be shared without giving anyone an account.** `POST
+  /api/executions/{id}/audit/share` mints a signed URL (7 days,
+  `WORKLESS_AUDIT_SHARE_DAYS`) that opens the audit document at
+  `GET /api/audit/{id}` — the same self-contained HTML, no token, no login. The
+  run's `share_secret` travels inside the link, so `DELETE .../audit/share`
+  revokes **every** URL ever minted for that run at once, with no share table to
+  keep in sync; a revoked link answers 404 like an execution that never existed,
+  so it cannot confirm the run exists. The secret is hidden from every API
+  payload. `AuditShareTest`: the link opens without a token, a tampered one is
+  403, an expired one is 403, a revoked one is 404, another workspace cannot mint.
 - The `schedule` step is a form instead of a JSON box: a frequency (minutes,
   hours, daily, weekly, monthly), the pickers that go with it — a real time
   input, a weekday or a day of the month — a sentence saying when the workflow
@@ -134,6 +144,15 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
   asserts the graph it creates, so a recipe cannot rot (#9).
 
 ### Fixed
+- The Assistant could return a 504 for a run that succeeded. `POST
+  /api/assistant/messages` holds the request for the whole agent run, and the
+  two timeouts were written in two languages: `WORKLESS_ASSISTANT_TIMEOUT` is
+  180 s, while nginx capped every path at 120 s. Past two minutes the browser got
+  a gateway timeout, the backend kept waiting, **stored the answer**, and the
+  user was told it had failed. `/api/assistant` now has its own location at
+  300 s, and `AssistantTimeoutTest` reads `nginx.conf` and the PHP config and
+  fails when the proxy stops waiting longer than the assistant — verified by
+  breaking it on purpose (60 s → the test fails, naming both numbers).
 - A `sub_workflow` step resolved its target globally: a member of workspace A
   could name a workflow in workspace B by id or by name and the engine
   dispatched it, running B's steps with B's integrations. The runner is now

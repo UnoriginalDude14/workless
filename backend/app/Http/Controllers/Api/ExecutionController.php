@@ -12,6 +12,8 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ExecutionController extends Controller
@@ -234,6 +236,89 @@ class ExecutionController extends Controller
             abort(404);
         }
 
+        return view('audit.execution', $this->auditDocument($execution));
+    }
+
+    /**
+     * Mint a link that opens the same document without an account.
+     *
+     * The secret is part of the URL, so the signature covers it: clearing the
+     * column revokes every link ever minted for this run, with no share table and
+     * no revocation list to keep in sync. A member of the workspace mints it; the
+     * holder of the link only reads.
+     */
+    public function share(Request $request, Execution $execution): JsonResponse
+    {
+        $workspace = $request->attributes->get('workspace');
+
+        if ($execution->workflow->workspace_id !== $workspace->id) {
+            return response()->json(['message' => 'Not found.'], 404);
+        }
+
+        $secret = $execution->share_secret ?: Str::random(40);
+
+        if ($execution->share_secret !== $secret) {
+            // Not fillable from the outside, and never serialised (see the model).
+            $execution->forceFill(['share_secret' => $secret])->save();
+        }
+
+        $days = max(1, (int) config('workless.audit.share_days', 7));
+        $expires = now()->addDays($days);
+
+        return response()->json([
+            'data' => [
+                'url' => URL::temporarySignedRoute('audit.share', $expires, [
+                    'execution' => $execution->id,
+                    's' => $secret,
+                ]),
+                'expires_at' => $expires->toIso8601String(),
+                'days' => $days,
+            ],
+        ]);
+    }
+
+    /** Revoke every link for this run. The old URLs answer 404, not "forbidden". */
+    public function revokeShare(Request $request, Execution $execution): JsonResponse
+    {
+        $workspace = $request->attributes->get('workspace');
+
+        if ($execution->workflow->workspace_id !== $workspace->id) {
+            return response()->json(['message' => 'Not found.'], 404);
+        }
+
+        $execution->forceFill(['share_secret' => null])->save();
+
+        return response()->json(['message' => 'Share link revoked.']);
+    }
+
+    /**
+     * The document, for someone who holds a valid signature.
+     *
+     * The `signed` middleware already refused a forged or expired URL. The secret
+     * is checked again because it is what revocation clears: a link minted before
+     * the revoke compares unequal and answers 404 — the same answer as an
+     * execution that never existed, so a revoked link cannot be used to probe.
+     */
+    public function sharedAudit(Request $request, Execution $execution): View
+    {
+        $secret = (string) $request->query('s', '');
+
+        if ($execution->share_secret === null
+            || $secret === ''
+            || ! hash_equals($execution->share_secret, $secret)) {
+            abort(404);
+        }
+
+        return view('audit.execution', $this->auditDocument($execution));
+    }
+
+    /**
+     * Everything the document needs, from one run.
+     *
+     * @return array<string, mixed>
+     */
+    private function auditDocument(Execution $execution): array
+    {
         $snapshot = $this->snapshot($execution);
         $version = $execution->workflowVersion;
 
@@ -258,10 +343,10 @@ class ExecutionController extends Controller
         $startedAt = $execution->started_at ? Carbon::parse($execution->started_at) : null;
         $completedAt = $execution->completed_at ? Carbon::parse($execution->completed_at) : null;
 
-        return view('audit.execution', [
+        return [
             'schema' => 'workless.execution.audit/v1',
             'generated_at' => now()->toIso8601String(),
-            'workspace' => ['id' => $workspace->id, 'name' => $workspace->name],
+            'workspace' => ['id' => $execution->workflow->workspace_id, 'name' => $execution->workflow->workspace->name],
             'workflow' => ['id' => $execution->workflow->id, 'name' => $execution->workflow->name],
             'version' => $version ? [
                 'id' => $version->id,
@@ -278,7 +363,7 @@ class ExecutionController extends Controller
             'started' => $startedAt?->toDateTimeString() ?? '—',
             'steps' => $steps,
             'logs' => array_slice($snapshot['logs'] ?? [], -50),
-        ]);
+        ];
     }
 
     /** Milliseconds, said the way a person reads them. */

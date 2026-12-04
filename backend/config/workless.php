@@ -104,6 +104,22 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Shared audit documents
+    |--------------------------------------------------------------------------
+    |
+    | `POST /api/executions/{id}/audit/share` mints a signed, expiring link to the
+    | run's document. The link needs no account: it is meant to be pasted into a
+    | ticket or an email. Revoking clears the run's secret, which the URL carries,
+    | so every link ever minted for that run stops working at once.
+    |
+    */
+
+    'audit' => [
+        'share_days' => (int) env('WORKLESS_AUDIT_SHARE_DAYS', 7),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Assistant section
     |--------------------------------------------------------------------------
     |
