@@ -99,7 +99,10 @@ body {
    wants a different ring now wins, which is the whole point of the utility. */
 @layer base {
   :focus-visible {
-    outline: 1px solid var(--color-signal);
+    /* Paper on the ground is ~14:1; the 1px signal this used to be sat near
+       3:1 and disappeared on the canvas. In `base` so a component that wants a
+       different ring can still ask for one. */
+    outline: 2px solid var(--color-paper);
     outline-offset: 2px;
   }
 }
@@ -110,7 +113,7 @@ body {
    selector loses on specificity, so this carries the pane's own class to reach
    four. No `!important`: just enough weight to win the argument it is in. */
 .react-flow .react-flow__node.selectable:focus-visible {
-  outline: 2px solid var(--color-signal);
+  outline: 2px solid var(--color-paper);
   outline-offset: 3px;
 }
 

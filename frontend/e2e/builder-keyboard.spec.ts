@@ -49,12 +49,30 @@ async function tabUntil(
   throw new Error(`nothing matching was reachable after ${max} presses of ${backwards ? "Shift+Tab" : "Tab"}`);
 }
 
-/** The outline a keyboard user actually has, as computed from the element. */
+/**
+ * The outline a keyboard user actually has, as computed from the element.
+ *
+ * The colour is resolved through a probe against `--color-paper` rather than
+ * hardcoded: the review asked for paper because 1px of the low-contrast signal
+ * vanished on the canvas, and a test holding an rgb triple would drift from the
+ * token the moment the palette moves.
+ */
 async function focusRing(page: Page) {
   return page.evaluate(() => {
     const style = getComputedStyle(document.activeElement as Element);
 
-    return { width: style.outlineWidth, style: style.outlineStyle };
+    const probe = document.createElement("span");
+    probe.style.color = "var(--color-paper)";
+    document.body.appendChild(probe);
+    const paper = getComputedStyle(probe).color;
+    probe.remove();
+
+    return {
+      width: style.outlineWidth,
+      style: style.outlineStyle,
+      color: style.outlineColor,
+      paper,
+    };
   });
 }
 
@@ -101,6 +119,7 @@ test("the palette is reachable by Tab, adds a step, and the step announces itsel
   const entryRing = await focusRing(page);
   expect(entryRing.style).not.toBe("none");
   expect(parseFloat(entryRing.width)).toBeGreaterThanOrEqual(2);
+  expect(entryRing.color, "the ring must be the paper token, not the low-contrast signal").toBe(entryRing.paper);
 
   // 3. Enter adds the step the button names.
   await page.keyboard.press("Enter");
@@ -114,6 +133,7 @@ test("the palette is reachable by Tab, adds a step, and the step announces itsel
   const nodeRing = await focusRing(page);
   expect(nodeRing.style).not.toBe("none");
   expect(parseFloat(nodeRing.width)).toBeGreaterThanOrEqual(2);
+  expect(nodeRing.color, "the ring must be the paper token, not the low-contrast signal").toBe(nodeRing.paper);
 
   // 5. Nothing critical on the page for a screen reader.
   const results = await new AxeBuilder({ page }).analyze();
@@ -171,7 +191,8 @@ test("the save button keeps a visible focus ring", async ({ page }) => {
 
   const ring = await focusRing(page);
   expect(ring.style).not.toBe("none");
-  expect(parseFloat(ring.width)).toBeGreaterThanOrEqual(1);
+  expect(parseFloat(ring.width)).toBeGreaterThanOrEqual(2);
+  expect(ring.color).toBe(ring.paper);
 
   await api.dispose();
 });
