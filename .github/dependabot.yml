@@ -10,6 +10,14 @@ updates:
       interval: weekly
       day: monday
     open-pull-requests-limit: 5
+    ignore:
+      # typescript-eslint answers a TypeScript 7 bump with "typescript-eslint
+      # does not support TS 7.0" and exits, and Next's own type check goes
+      # through the same API. The PR can only be green once that stack catches
+      # up, so Dependabot stops opening one nobody can merge.
+      - dependency-name: "typescript"
+        update-types:
+          - version-update:semver-major
     groups:
       minor-and-patch:
         patterns:
