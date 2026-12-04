@@ -67,6 +67,27 @@ class MetricsTest extends TestCase
         $this->assertStringContainsString('workless_code_step_enabled 1', $this->get('/api/metrics')->getContent());
     }
 
+    public function test_the_scrape_route_is_rate_limited_per_ip(): void
+    {
+        for ($i = 0; $i < 60; $i++) {
+            $this->get('/api/metrics')->assertOk();
+        }
+
+        $throttled = $this->get('/api/metrics');
+
+        $throttled->assertStatus(429);
+        $this->assertNotNull($throttled->headers->get('Retry-After'));
+    }
+
+    public function test_the_rate_limit_is_configurable(): void
+    {
+        config(['workless.metrics.rate_limit' => 2]);
+
+        $this->get('/api/metrics')->assertOk();
+        $this->get('/api/metrics')->assertOk();
+        $this->get('/api/metrics')->assertStatus(429);
+    }
+
     public function test_metrics_can_be_turned_off(): void
     {
         config(['workless.metrics.enabled' => false]);

@@ -182,6 +182,9 @@ return [
     */
     'metrics' => [
         'enabled' => (bool) env('WORKLESS_METRICS_ENABLED', true),
+        // The scrape route has no token, so a loop is the threat, not a scraper:
+        // Prometheus asks once every 15-60s, 60/min leaves room for a few hosts.
+        'rate_limit' => (int) env('WORKLESS_METRICS_RATE_LIMIT', 60),
     ],
 
     /*
