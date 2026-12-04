@@ -3,6 +3,7 @@
 import { memo } from "react";
 import { Handle, Position, type NodeProps, type Node } from "@xyflow/react";
 import { Puzzle } from "lucide-react";
+import { nodeInk, nodeTint } from "@/lib/node-ink";
 
 type GenericStepData = {
   label?: string;
@@ -27,11 +28,11 @@ function GenericStepNode({ data, selected }: NodeProps<GenericStepNodeType>) {
 
   const borderColor =
     execStatus === "failed"
-      ? "#ef4444"
+      ? nodeInk("failed")
       : execStatus === "completed"
-        ? "#22c55e"
+        ? nodeInk(execStatus)
         : execStatus === "running"
-          ? "#3b82f6"
+          ? nodeInk(execStatus)
           : "#71717a";
 
   return (
@@ -50,7 +51,7 @@ function GenericStepNode({ data, selected }: NodeProps<GenericStepNodeType>) {
       <div className="flex items-center gap-2">
         <div
           className="flex items-center justify-center w-7 h-7 rounded-none"
-          style={{ backgroundColor: "rgba(113,113,122,0.25)" }}
+          style={{ backgroundColor: nodeTint(execStatus) }}
         >
           <Puzzle className="h-4 w-4" style={{ color: "#a1a1aa" }} />
         </div>
@@ -63,7 +64,7 @@ function GenericStepNode({ data, selected }: NodeProps<GenericStepNodeType>) {
           </span>
         </div>
         {execStatus === "running" && (
-          <span className="w-2 h-2 rounded-none bg-blue-500 animate-ping" />
+          <span className="w-2 h-2 rounded-none bg-current animate-ping" />
         )}
       </div>
       <Handle

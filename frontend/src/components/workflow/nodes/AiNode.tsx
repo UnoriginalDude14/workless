@@ -18,9 +18,9 @@ function AiNode({ data }: NodeProps<Node<AiNodeData, "ai">>) {
 
   const statusConfig = {
     pending: { dot: "bg-ochre", pulse: "animate-pulse" },
-    running: { dot: "bg-blue-400", pulse: "animate-pulse" },
-    completed: { dot: "bg-green-400", pulse: "" },
-    failed: { dot: "bg-red-400", pulse: "" },
+    running: { dot: "bg-current", pulse: "animate-pulse" },
+    completed: { dot: "bg-current", pulse: "" },
+    failed: { dot: "bg-current", pulse: "" },
     paused: { dot: "bg-ochre", pulse: "" },
   };
 
@@ -40,19 +40,19 @@ function AiNode({ data }: NodeProps<Node<AiNodeData, "ai">>) {
       <Handle
         type="target"
         position={Position.Left}
-        className="!h-3 !w-3 !border-2 !border-rule-strong !bg-purple-400"
+        className="!h-3 !w-3 !border-2 !border-rule-strong !bg-current"
       />
 
       <div className="flex items-center gap-2">
-        <div className="flex h-8 w-8 items-center justify-center rounded-none bg-purple-500/20">
-          <Sparkles className="h-4 w-4 text-purple-400" />
+        <div className="flex h-8 w-8 items-center justify-center rounded-none bg-current/20">
+          <Sparkles className="h-4 w-4 text-ok" />
         </div>
         <div>
           <div className="flex items-center gap-2">
             <span className="text-sm font-medium text-paper">
               {data.label || "AI"}
             </span>
-            <span className="rounded bg-purple-500/10 px-1.5 py-0.5 text-[10px] font-medium text-purple-400">
+            <span className="rounded bg-current/10 px-1.5 py-0.5 text-[10px] font-medium text-ok">
               AI
             </span>
           </div>
@@ -66,7 +66,7 @@ function AiNode({ data }: NodeProps<Node<AiNodeData, "ai">>) {
       <Handle
         type="source"
         position={Position.Right}
-        className="!h-3 !w-3 !border-2 !border-rule-strong !bg-purple-400"
+        className="!h-3 !w-3 !border-2 !border-rule-strong !bg-current"
       />
     </div>
   );
