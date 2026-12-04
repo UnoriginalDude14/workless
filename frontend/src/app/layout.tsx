@@ -19,7 +19,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="fr" className="dark">
-      <body className={`${inter.className} antialiased`}>
+      {/* Browser extensions (Grammarly, password managers) inject attributes into
+          <body> before React hydrates; without this the console fills with a
+          mismatch that belongs to the extension, not to us. */}
+      <body className={`${inter.className} antialiased`} suppressHydrationWarning>
         <Providers>
           {/* the wall belongs to the product, not to a page: one canvas, every tab */}
           <Wall />
