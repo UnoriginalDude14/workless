@@ -74,6 +74,13 @@ class DispatcherJob implements ShouldQueue
             return;
         }
 
+        // Cancelled before the worker picked it up: never mark it running.
+        if ($this->execution->status === 'cancelled') {
+            $this->log('info', "Execution {$this->executionId} was cancelled before the dispatcher started; not running.");
+
+            return;
+        }
+
         $limit = $this->execution->workflow?->max_concurrent;
 
         if ($limit !== null && $limit > 0) {
@@ -197,6 +204,16 @@ class DispatcherJob implements ShouldQueue
             $hasErrors = false;
 
             while (! empty($queue)) {
+                // A cancel mid-run wins over the queue: stop before the next
+                // step and never reach completeExecution().
+                $this->execution->refresh();
+                if ($this->execution->status === 'cancelled') {
+                    $nextStep = $steps->get($queue[0]);
+                    $this->log('info', 'Execution cancelled; stopping before step '.($nextStep->label ?? $queue[0]).'.');
+
+                    return;
+                }
+
                 $currentStepId = array_shift($queue);
                 $currentStep = $steps->get($currentStepId);
 
