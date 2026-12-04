@@ -298,12 +298,20 @@ export default function WorkflowBuilderPage() {
         id: String(conn.id),
         source: String(conn.source_step_id),
         target: String(conn.target_step_id),
-        sourceHandle: conn.type === "error" ? "error" : undefined,
+        // A condition's two outputs are its yes/no handles: the false branch is
+        // stored as an `error` connection, so the edge must come back on the
+        // handle that drew it.
+        sourceHandle:
+          conn.type === "error"
+            ? "error"
+            : stepsData?.data.find((step) => step.id === conn.source_step_id)?.step_type === "condition"
+              ? "yes"
+              : undefined,
         data: { edgeType: conn.type },
       }));
       loadEdges(flowEdges);
     }
-  }, [connectionsData]);
+  }, [connectionsData, stepsData]);
 
   // Listen for edge context menu events
   useEffect(() => {
@@ -410,8 +418,10 @@ export default function WorkflowBuilderPage() {
         .map((edge) => ({
           source: idMap.get(edge.source) ?? Number(edge.source),
           target: idMap.get(edge.target) ?? Number(edge.target),
+          // `no` is what older drafts stored for the false branch; it means
+          // the same thing as the handle's current id.
           type: ((edge.data as Record<string, unknown> | undefined)?.edgeType as string) ??
-            (edge.sourceHandle === "error" ? "error" : "success"),
+            (edge.sourceHandle === "error" || edge.sourceHandle === "no" ? "error" : "success"),
         }))
         .filter((edge) => Number.isFinite(edge.source) && Number.isFinite(edge.target));
 
