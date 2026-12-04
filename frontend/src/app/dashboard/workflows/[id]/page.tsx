@@ -148,7 +148,6 @@ export default function WorkflowBuilderPage() {
   const params = useParams();
   const workflowId = Number(params.id);
   const queryClient = useQueryClient();
-  const reactFlowWrapper = useRef<HTMLDivElement>(null);
   const [reactFlowInstance, setReactFlowInstance] = useState<ReactFlowInstance | null>(null);
   // Content revision from the last load/save. Sent on every write so a second
   // tab cannot silently overwrite this one.
@@ -553,12 +552,11 @@ export default function WorkflowBuilderPage() {
       const type = event.dataTransfer.getData("application/reactflow");
       if (!type || !reactFlowInstance) return;
 
-      const bounds = reactFlowWrapper.current?.getBoundingClientRect();
-      if (!bounds) return;
-
+      // screenToFlowPosition takes screen coordinates and already accounts for
+      // the canvas offset — subtracting the wrapper's bounds moved the node.
       const position = reactFlowInstance.screenToFlowPosition({
-        x: event.clientX - bounds.left,
-        y: event.clientY - bounds.top,
+        x: event.clientX,
+        y: event.clientY,
       });
 
       addNode(type, position);
@@ -1121,7 +1119,7 @@ export default function WorkflowBuilderPage() {
         </aside>
 
         {/* Canvas */}
-        <div className="flex-1 bg-ground" ref={reactFlowWrapper}>
+        <div className="flex-1 bg-ground">
           <ReactFlowProvider>
             <ReactFlow
               nodes={nodes}

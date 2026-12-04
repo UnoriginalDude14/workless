@@ -53,6 +53,19 @@ test("a user can log in, open the builder, save and keep the graph", async ({ pa
 
   await expect(page.locator(".react-flow__node")).toHaveCount(stepCount + 1);
 
+  // And it lands where it was released (#49): an offset by the canvas' own
+  // bounds put it a sidebar-width to the left and a header-height up.
+  const paneBox = await page.locator(".react-flow__pane").boundingBox();
+  const dropped = await page
+    .locator(".react-flow__node")
+    .filter({ hasText: "Transform" })
+    .last()
+    .boundingBox();
+
+  expect(paneBox && dropped).toBeTruthy();
+  expect(Math.abs(dropped!.x - (paneBox!.x + 320))).toBeLessThan(60);
+  expect(Math.abs(dropped!.y - (paneBox!.y + 380))).toBeLessThan(60);
+
   const save = page.getByRole("button", { name: "Sauvegarder" });
   await expect(save).toBeEnabled();
   await save.click();
