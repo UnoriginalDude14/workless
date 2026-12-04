@@ -133,20 +133,21 @@ class DispatcherJob implements ShouldQueue
             $successConnections = $connections->where('type', 'success')->groupBy('source_step_id');
             $errorConnections = $connections->where('type', 'error')->groupBy('source_step_id');
 
-            // Build DAG (only forward edges for in-degree)
+            // Build the dependency degree over every edge, not only `success`:
+            // a step reachable solely through a condition's false branch or an
+            // error handler is not a starting step. Counting `success` alone
+            // made it one, which is how both branches of a condition ran.
             $inDegree = [];
             foreach ($steps as $stepId => $step) {
                 $inDegree[$stepId] = 0;
             }
-            foreach ($successConnections as $sourceId => $conns) {
-                foreach ($conns as $conn) {
-                    if ($steps->has($conn->target_step_id)) {
-                        $inDegree[$conn->target_step_id] = ($inDegree[$conn->target_step_id] ?? 0) + 1;
-                    }
+            foreach ($connections as $conn) {
+                if ($steps->has($conn->target_step_id)) {
+                    $inDegree[$conn->target_step_id] = ($inDegree[$conn->target_step_id] ?? 0) + 1;
                 }
             }
 
-            // Starting steps: no incoming success connections
+            // Starting steps: nothing points at them
             $startingStepIds = [];
             foreach ($inDegree as $stepId => $degree) {
                 if ($degree === 0) {
@@ -416,8 +417,22 @@ class DispatcherJob implements ShouldQueue
                     $inputData = array_merge($inputData, $stepData);
                 }
 
-                // Queue next steps via success connections
-                $nextConns = $successConnections[$currentStepId] ?? collect();
+                // A condition's false branch is stored as an `error`
+                // connection: its runner reports a boolean, not a failure, so
+                // nothing else reads those edges -- and before this, both
+                // handles were saved as `success`, which ran the two branches
+                // of every condition whatever the test said.
+                $falseCondition = $currentStep->step_type === 'condition'
+                    && ($result['result'] ?? true) === false;
+
+                if ($falseCondition) {
+                    $this->log('info', "Condition '{$currentStep->label}' is false; following its false branch.");
+                }
+
+                // Queue next steps via the connection that matches the result.
+                $nextConns = $falseCondition
+                    ? ($errorConnections[$currentStepId] ?? collect())
+                    : ($successConnections[$currentStepId] ?? collect());
                 foreach ($nextConns as $conn) {
                     $targetId = $conn->target_step_id;
                     if (! isset($executed[$targetId]) && $steps->has($targetId)) {

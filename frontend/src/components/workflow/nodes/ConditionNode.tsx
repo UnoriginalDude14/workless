@@ -77,7 +77,7 @@ function ConditionNode({ data, selected }: NodeProps<ConditionNodeType>) {
         <Handle
           type="source"
           position={Position.Bottom}
-          id="no"
+          id="error"
           className="!bg-current !border-red-600 !w-3 !h-3 !left-[70%]"
         />
       </div>
