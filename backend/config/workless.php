@@ -114,6 +114,22 @@ return [
     |
     */
 
+    /*
+    |--------------------------------------------------------------------------
+    | database_query
+    |--------------------------------------------------------------------------
+    |
+    | The step reads declared datasets (executions, workflows, steps) with the
+    | workspace injected by the runner, so a config cannot name another tenant's
+    | rows. Free SQL is the escape hatch for a **single-tenant** instance: turning
+    | it on means every workflow author can read the whole database.
+    |
+    */
+
+    'database' => [
+        'allow_raw_query' => (bool) env('WORKLESS_DATABASE_RAW_QUERY', false),
+    ],
+
     'audit' => [
         'share_days' => (int) env('WORKLESS_AUDIT_SHARE_DAYS', 7),
     ],

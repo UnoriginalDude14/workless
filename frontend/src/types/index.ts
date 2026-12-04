@@ -111,6 +111,8 @@ export interface Execution {
   duration_ms: number | null;
   error_message: string | null;
   created_at: string;
+  /** True while a signed share link exists for this run (the secret is hidden). */
+  share_active?: boolean;
   /** Present on `GET /executions/{id}` responses. */
   step_results?: ExecutionStepResult[];
   logs?: ExecutionLog[];

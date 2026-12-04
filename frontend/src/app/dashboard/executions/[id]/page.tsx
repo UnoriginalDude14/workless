@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Download, FileText, GitCompare, History, Link2, RotateCcw, XCircle } from "lucide-react";
+import { ArrowLeft, Download, FileText, GitCompare, History, Link2, Link2Off, RotateCcw, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -39,6 +39,8 @@ export default function ExecutionDetailPage() {
   const params = useParams();
   const executionId = Number(params.id);
   const queryClient = useQueryClient();
+  // Revoking is irreversible for every link already sent, so it takes two clicks.
+  const [confirmRevoke, setConfirmRevoke] = useState(false);
 
   const { data, isLoading } = useQuery({
     queryKey: ["execution", executionId],
@@ -145,6 +147,18 @@ export default function ExecutionDetailPage() {
         // from the toast rather than lost.
         toast.success(result.data.url);
       }
+      // The page now knows a live link exists, so it can offer to revoke it.
+      queryClient.invalidateQueries({ queryKey: ["execution", executionId] });
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
+
+  const revoke = useMutation({
+    mutationFn: () => executionsApi.revokeAudit(executionId),
+    onSuccess: () => {
+      setConfirmRevoke(false);
+      toast.success("Lien révoqué — toute URL déjà envoyée répond 404");
+      queryClient.invalidateQueries({ queryKey: ["execution", executionId] });
     },
     onError: (error: Error) => toast.error(error.message),
   });
@@ -214,6 +228,27 @@ export default function ExecutionDetailPage() {
           >
             <Link2 className="mr-1 h-4 w-4" /> Partager
           </Button>
+          {/* Only when a link is live: a revoke button on a run nobody shared is
+              a button that can only do nothing. */}
+          {execution.share_active && (
+            <Button
+              size="sm"
+              variant="ghost"
+              className={confirmRevoke ? "text-brick" : ""}
+              onClick={() => {
+                if (!confirmRevoke) {
+                  setConfirmRevoke(true);
+                  return;
+                }
+                revoke.mutate();
+              }}
+              disabled={revoke.isPending}
+              title="Invalide toutes les URL de partage déjà émises pour ce run"
+            >
+              <Link2Off className="mr-1 h-4 w-4" />
+              {confirmRevoke ? "Confirmer la révocation" : "Révoquer le lien"}
+            </Button>
+          )}
           <Link
             href={`/dashboard/executions/${executionId}/compare`}
             className="inline-flex h-8 items-center gap-2 rounded-none border border-rule-strong px-3 text-xs text-paper transition-colors hover:bg-raised"

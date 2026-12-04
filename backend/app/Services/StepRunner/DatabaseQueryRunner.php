@@ -6,13 +6,23 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Run a read-only SQL query and expose the rows to the next steps.
+ * Read rows for the next steps — without letting a step author choose a table.
  *
- * Only a single SELECT / WITH statement is accepted: any write, DDL or stacked
- * statement is refused before touching the database. The result set is capped
- * by wrapping the query in a sub-select with a LIMIT.
+ * The step used to run whatever SQL the config contained, wrapped so it could not
+ * write. The wrapper never answered the other half of the question: *whose* rows.
+ * A member of one workspace could write `select * from executions` and read every
+ * tenant's runs, `input_data` included (#58).
+ *
+ * So the step reads **declared datasets** instead of SQL: the runner builds the
+ * query and injects the execution's workspace, so no config can name another
+ * tenant's rows. The datasets are the ones the product owns, and every column
+ * they expose is already returned by the API for that workspace.
+ *
+ * Free SQL still exists for a single-tenant instance that needs it, behind
+ * `WORKLESS_DATABASE_RAW_QUERY=true`, and the refusal says so — an operator should
+ * find their way back without reading this file.
  */
-class DatabaseQueryRunner implements StepRunnerInterface
+class DatabaseQueryRunner implements StepRunnerInterface, WorkspaceAware
 {
     use InterpolatesInput;
 
@@ -20,18 +30,55 @@ class DatabaseQueryRunner implements StepRunnerInterface
 
     private const MAX_LIMIT = 1000;
 
+    /**
+     * Dataset name => the query answering it, with exactly one placeholder: the
+     * caller's workspace id.
+     */
+    private const DATASETS = [
+        'executions' => 'select e.id, e.workflow_id, e.status, e.triggered_by, e.duration_ms,
+                e.started_at, e.completed_at, e.error_message, e.created_at
+            from executions e
+            where e.workflow_id in (select id from workflows where workspace_id = ?)',
+        'workflows' => 'select id, name, status, created_at, updated_at
+            from workflows where workspace_id = ?',
+        'steps' => 'select s.id, s.workflow_id, s.step_type, s.label, s.created_at
+            from steps s
+            where s.workflow_id in (select id from workflows where workspace_id = ?)',
+    ];
+
+    /**
+     * The caller's workspace. A dataset query is meaningless without it, so a run
+     * with no tenant context is refused rather than answered with everything.
+     */
+    private ?int $workspaceId = null;
+
+    public function forWorkspace(?int $workspaceId): static
+    {
+        $this->workspaceId = $workspaceId;
+
+        return $this;
+    }
+
+    /** @return list<string> */
+    public static function datasetNames(): array
+    {
+        return array_keys(self::DATASETS);
+    }
+
     public function run(array $input, array $config): array
     {
+        $dataset = trim((string) ($config['dataset'] ?? ''));
         $sql = trim((string) ($config['query'] ?? $config['sql'] ?? ''));
 
-        if ($sql === '') {
-            return ['success' => false, 'error' => 'A SQL query is required.'];
+        if ($dataset !== '' && $sql !== '') {
+            return ['success' => false, 'error' => 'A database_query step takes either `dataset` or `query`, not both.'];
         }
 
-        $violation = $this->readOnlyViolation($sql);
-
-        if ($violation !== null) {
-            return ['success' => false, 'error' => $violation];
+        if ($dataset === '' && $sql === '') {
+            return [
+                'success' => false,
+                'error' => 'Choose a dataset ('.implode(', ', self::datasetNames()).'). Free SQL is disabled on this instance.',
+            ];
         }
 
         $connectionName = trim((string) ($config['connection'] ?? ''));
@@ -46,22 +93,65 @@ class DatabaseQueryRunner implements StepRunnerInterface
             : self::DEFAULT_LIMIT;
         $limit = max(1, min($limit, self::MAX_LIMIT));
 
-        $bindings = $config['bindings'] ?? [];
+        if ($dataset !== '') {
+            if (! array_key_exists($dataset, self::DATASETS)) {
+                return [
+                    'success' => false,
+                    'error' => "Unknown dataset '{$dataset}'. Known datasets: ".implode(', ', self::datasetNames()).'.',
+                ];
+            }
 
-        // The builder sends a comma-separated string; API clients send an array.
-        if (is_string($bindings)) {
-            $bindings = $bindings === '' ? [] : array_map('trim', explode(',', $bindings));
+            if ($this->workspaceId === null) {
+                return [
+                    'success' => false,
+                    'error' => 'A database_query step needs a workspace: it reads the workspace that owns the run.',
+                ];
+            }
+
+            // A dataset is the engine's own database: the connection is not the
+            // author's to choose, or the scope below would not apply to it.
+            if ($connectionName !== '' && $connectionName !== config('database.default')) {
+                return [
+                    'success' => false,
+                    'error' => 'A dataset reads the engine database; drop the `connection` key or use free SQL.',
+                ];
+            }
+
+            $sql = self::DATASETS[$dataset];
+            $bindings = [$this->workspaceId];
+        } else {
+            if (! (bool) config('workless.database.allow_raw_query', false)) {
+                return [
+                    'success' => false,
+                    'error' => 'Free SQL is disabled: a query must not be able to read another workspace. '
+                        .'Use `dataset` ('.implode(', ', self::datasetNames()).'). On a single-tenant instance, '
+                        .'set WORKLESS_DATABASE_RAW_QUERY=true to allow `query` again.',
+                ];
+            }
+
+            $violation = $this->readOnlyViolation($sql);
+
+            if ($violation !== null) {
+                return ['success' => false, 'error' => $violation];
+            }
+
+            $bindings = $config['bindings'] ?? [];
+
+            // The builder sends a comma-separated string; API clients send an array.
+            if (is_string($bindings)) {
+                $bindings = $bindings === '' ? [] : array_map('trim', explode(',', $bindings));
+            }
+
+            if (! is_array($bindings)) {
+                return ['success' => false, 'error' => 'bindings must be a list of values.'];
+            }
+
+            // Interpolate placeholders inside string bindings only; never rebuild the SQL.
+            $bindings = array_map(
+                fn ($value) => is_string($value) ? $this->interpolate($value, $input) : $value,
+                array_values($bindings)
+            );
         }
-
-        if (! is_array($bindings)) {
-            return ['success' => false, 'error' => 'bindings must be a list of values.'];
-        }
-
-        // Interpolate placeholders inside string bindings only; never rebuild the SQL.
-        $bindings = array_map(
-            fn ($value) => is_string($value) ? $this->interpolate($value, $input) : $value,
-            array_values($bindings)
-        );
 
         $wrapped = 'SELECT * FROM ('.rtrim(rtrim($sql), ';').') AS workless_query LIMIT '.$limit;
 
@@ -84,6 +174,7 @@ class DatabaseQueryRunner implements StepRunnerInterface
         return [
             'success' => true,
             'data' => [
+                'dataset' => $dataset !== '' ? $dataset : null,
                 'rows' => $rows,
                 'row_count' => count($rows),
                 'truncated' => count($rows) >= $limit,

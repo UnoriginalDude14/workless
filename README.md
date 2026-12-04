@@ -55,8 +55,11 @@ What it does **not** claim today: a plugin ecosystem. A runner registered in
 on the canvas, and — if it implements `DescribesConfig` — gets a real form built from
 the fields it declares; without a schema its config is edited as raw JSON. What is
 missing is the ecosystem around it: no package format, no discovery, no install
-command. Nor a sandbox for the `code` step (it is opt-in, not isolated), nor hardened
-multi-workspace isolation (the model exists; it is not advertised).
+command. Nor a sandbox for the `code` step (it is opt-in, not isolated). Tenant
+isolation is enforced on the paths a workflow can reach — `sub_workflow` resolves
+inside the caller's workspace, `database_query` reads declared datasets rather
+than SQL, and a shared audit link is scoped to one run — but it is a model, not a
+security boundary: one process, one database role.
 
 ## Known limitations
 
@@ -79,6 +82,13 @@ Stated up front so nobody discovers them at 2am:
   credentials. Enable it with `WORKLESS_CODE_STEP_ENABLED=true` only when you
   trust every workflow author. A real sandbox (one container per execution) is
   the intended next step.
+- **`database_query` reads datasets, not SQL.** The step used to run whatever
+  `select` the config carried, wrapped so it could not write — which said nothing
+  about *whose* rows, so a member of one workspace could read every tenant's runs.
+  It now answers `dataset: executions|workflows|steps`, with the workspace
+  injected by the runner. Free SQL still exists for a single-tenant instance
+  behind `WORKLESS_DATABASE_RAW_QUERY=true`, and turning it on means every
+  workflow author can read every row of every workspace.
 - **The `code` step needs a `node` binary.** The shipped backend image bundles
   Node, so the step works under `docker compose` and on a local checkout with
   Node 20+ on `PATH`; a custom image built without Node fails the step with
@@ -185,7 +195,7 @@ the browser logs in against the containerised frontend with no console error.
 | **Live execution view** | `GET /executions/{id}/stream` pushes a `snapshot` frame on every status/step/log change and closes on a terminal status; the page shows an "en direct" badge while frames arrive |
 | **Roles** | `admin` can delete/archive, rotate webhook secrets, connect integrations and touch the queue; `member` reads and runs. Enforced by `role:admin` on those routes |
 | **Rate limits** | Login 5/min per email+IP, registration 10/h per IP, public webhooks 60/min per token+IP; authenticated API 120/min per user, work-creating writes (execute/retry/replay/import) 60/min per user |
-| **Multi-tenant** | Workspaces and teams; every query is scoped to the caller's workspace |
+| **Multi-tenant** | Workspaces and teams; every path a workflow can reach is scoped — `sub_workflow` by workspace, `database_query` by dataset, a shared audit link by run |
 | **Integrations that are used** | A credential stored once per workspace (`POST /integrations/{type}/connect`, encrypted with `APP_KEY`) is read by the step: Slack and Discord webhooks, Telegram bot token, an `smtp` server for email, an `openai`/`anthropic` key for AI steps, or any named credential for HTTP (`"integration": "github"` → `Authorization: Bearer`). Whatever the step sets itself wins |
 
 ## Steps

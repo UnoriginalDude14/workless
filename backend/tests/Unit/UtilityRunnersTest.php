@@ -24,6 +24,9 @@ class UtilityRunnersTest extends TestCase
 
     public function test_database_query_returns_rows_with_bindings(): void
     {
+        // Free SQL is opt-in now; these cover the escape hatch itself.
+        config(['workless.database.allow_raw_query' => true]);
+
         DB::table('users')->insert([
             'name' => 'Ada',
             'email' => 'ada@example.com',
@@ -44,6 +47,9 @@ class UtilityRunnersTest extends TestCase
 
     public function test_database_query_clamps_the_limit(): void
     {
+        // Free SQL is opt-in now; these cover the escape hatch itself.
+        config(['workless.database.allow_raw_query' => true]);
+
         $result = (new DatabaseQueryRunner)->run([], [
             'query' => 'select 1 as one',
             'limit' => 5000,
@@ -55,6 +61,9 @@ class UtilityRunnersTest extends TestCase
 
     public function test_database_query_refuses_writes_and_stacked_statements(): void
     {
+        // Free SQL is opt-in now; these cover the escape hatch itself.
+        config(['workless.database.allow_raw_query' => true]);
+
         $runner = new DatabaseQueryRunner;
 
         foreach ([
@@ -72,6 +81,9 @@ class UtilityRunnersTest extends TestCase
 
     public function test_database_query_allows_keywords_inside_string_literals(): void
     {
+        // Free SQL is opt-in now; these cover the escape hatch itself.
+        config(['workless.database.allow_raw_query' => true]);
+
         $result = (new DatabaseQueryRunner)->run([], [
             'query' => 'select ? as label',
             'bindings' => ['create'],
@@ -83,6 +95,9 @@ class UtilityRunnersTest extends TestCase
 
     public function test_database_query_reports_unknown_connection_and_sql_errors(): void
     {
+        // Free SQL is opt-in now; these cover the escape hatch itself.
+        config(['workless.database.allow_raw_query' => true]);
+
         $unknown = (new DatabaseQueryRunner)->run([], [
             'query' => 'select 1',
             'connection' => 'nope',
