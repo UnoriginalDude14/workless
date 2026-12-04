@@ -9,6 +9,7 @@ import { useParams } from "next/navigation";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { integrationsApi, stepTypesApi, webhooksApi } from "@/lib/api";
 import { toast } from "sonner";
+import CronField from "./CronField";
 
 interface ConfigField {
   key: string;
@@ -38,6 +39,7 @@ const KNOWN_STEP_TYPES = new Set([
   "discord_message",
   "slack_message",
   "telegram_message",
+  "schedule",
   "database_query",
   "sub_workflow",
   "file_upload",
@@ -51,6 +53,10 @@ const KNOWN_STEP_TYPES = new Set([
 
 function getFieldsForStepType(stepType: string): ConfigField[] {
   switch (stepType) {
+    case "schedule":
+      // The cron itself is drawn by <CronField> below: a frequency, a time and
+      // a plain sentence beat five fields of punctuation nobody reads.
+      return [{ key: "label", label: "Label", type: "text", placeholder: "Chaque matin" }];
     case "trigger":
     case "webhook":
       return [
@@ -290,7 +296,7 @@ export default function StepConfigPanel({
   // Types the switch below draws field by field. Everything else — `agent`, or a
   // runner registered in configuration — is described by its runner
   // (DescribesConfig) or edited as raw JSON.
-  const hasHandWrittenForm = KNOWN_STEP_TYPES.has(stepType) && stepType !== "schedule";
+  const hasHandWrittenForm = KNOWN_STEP_TYPES.has(stepType);
   const isCustomStep = !hasHandWrittenForm;
 
   // The schema comes from the runner, not from a copy in the client.
@@ -454,6 +460,12 @@ export default function StepConfigPanel({
             Intégration <span className="font-semibold">{connectedIntegration.type}</span> connectée —
             laisse les champs d&apos;identifiants vides pour l&apos;utiliser.
           </div>
+        )}
+        {stepType === "schedule" && (
+          <CronField
+            value={String(config.cron ?? "")}
+            onChange={(cron) => updateConfig("cron", cron)}
+          />
         )}
         {fields.map((field) => (
           <div key={field.key}>
