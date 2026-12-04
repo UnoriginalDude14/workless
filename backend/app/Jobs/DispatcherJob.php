@@ -201,6 +201,31 @@ class DispatcherJob implements ShouldQueue
             /** @var array<int, int> allowed re-executions left, per step id (loop decisions) */
             $reRuns = [];
             $inputData = $this->execution->input_data ?? [];
+
+            if ($resumeStepId !== null && $steps->has((int) $resumeStepId)) {
+                // A delayed retry replays one step, not the run. That step must
+                // receive what it received the first time: the trigger payload
+                // alone made `{{id}}` — filled by an upstream step — resolve to
+                // an empty string on the second attempt.
+                $recorded = $this->execution->executionStepResults()
+                    ->where('step_id', (int) $resumeStepId)
+                    ->first()?->input_data;
+
+                if (is_array($recorded) && $recorded !== []) {
+                    $inputData = $recorded;
+                } else {
+                    // No row to read: rebuild from the steps that completed,
+                    // in the order they did, as the API's retry does.
+                    foreach ($this->execution->executionStepResults()->where('status', 'completed')->orderBy('id')->get() as $done) {
+                        $inputData[$done->step_id] = $done->output_data;
+
+                        if (is_array($done->output_data['data'] ?? null)) {
+                            $inputData = array_merge($inputData, $done->output_data['data']);
+                        }
+                    }
+                }
+            }
+
             $hasErrors = false;
 
             while (! empty($queue)) {
