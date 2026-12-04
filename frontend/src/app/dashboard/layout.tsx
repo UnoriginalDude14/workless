@@ -100,7 +100,8 @@ export default function DashboardLayout({
           "relative z-20 flex shrink-0 overflow-x-auto border-b border-rule bg-surface/95 backdrop-blur-sm",
           "transition-transform duration-300 ease-out",
           // niri: seven pixels visible, the rest waits for the pointer
-          "md:fixed md:left-0 md:top-0 md:z-40 md:h-screen md:w-[236px] md:-translate-x-[calc(100%-7px)]",
+          // the thread sits where the trigger is: a handle at 17px, not a sliver at the edge
+          "md:fixed md:left-0 md:top-0 md:z-40 md:h-screen md:w-[236px] md:-translate-x-[calc(100%-17px)]",
           "md:flex-col md:overflow-x-visible md:overflow-y-auto md:border-b-0 md:border-r md:border-r-signal/50",
           "md:shadow-[8px_0_44px_-26px_rgba(255,212,0,.8)]",
           "md:peer-hover:translate-x-0 md:hover:translate-x-0 md:focus-within:translate-x-0"
