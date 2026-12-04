@@ -36,7 +36,7 @@ palette under "Types de cette instance".
 | `code` | — | run JavaScript (opt-in) | `code` |
 | `approval` | — | pause for a human decision | — |
 | `ai` | — | one model completion | `prompt` |
-| `database_query` | — | read-only SQL | `query` |
+| `database_query` | — | read a workspace dataset | `dataset` |
 | `sub_workflow` | — | run another workflow | `workflow_id` or `workflow` |
 | `file_upload` | — | write a file to a disk | `path`, content |
 | `loop` | — | iterate with a stop condition | — |
@@ -243,19 +243,29 @@ One model completion. A key stored on the workspace's Integrations page wins ove
 
 ## `database_query`
 
-Read-only SQL against the application database.
+Reads one of the engine's **datasets**, scoped to the workspace of the run.
 
 | Key | Required | Default | Notes |
 |---|---|---|---|
-| `query` (or `sql`) | **yes** | — | must start with `SELECT` or `WITH` |
-| `bindings` | no | `[]` | positional `?` or named `:param` |
-| `limit` | no | `1000` | hard cap, `truncated` is set beyond it |
-| `connection` | no | default | a named connection from `config/database.php` |
+| `dataset` | **yes** | — | `executions`, `workflows` or `steps` |
+| `limit` | no | `100` | hard cap 1000, `truncated` is set beyond it |
+| `connection` | no | the engine's | a dataset cannot point at another database |
 
-**Refused before reaching the database:** `INSERT`, `UPDATE`, `DELETE`, DDL,
-`SELECT … INTO`, and stacked statements.
+**Why not SQL.** The step used to run whatever `SELECT` the config carried — wrapped
+so it could not write, which said nothing about *whose* rows. A member of one
+workspace could `select * from executions` and read every tenant's runs, including
+`input_data` (#58). The runner now builds the query and injects the workspace,
+so no config can name another tenant's rows. Every column a dataset exposes is
+already returned by the API for that workspace; nothing secret is in one.
 
-**Returns:** `rows`, `row_count`, `truncated`, `duration_ms`.
+**Free SQL (single-tenant instances only).** `WORKLESS_DATABASE_RAW_QUERY=true`
+re-enables `query`/`sql` with the old validator: `SELECT`/`WITH` only, no
+`INSERT`/`UPDATE`/`DELETE`/DDL/`SELECT … INTO`/stacked statements. It reads the
+whole database — every workspace — and exists for the instance where there is only
+one. Steps migrated from an older version keep their `query` and start failing
+with a message naming both ways out.
+
+**Returns:** `dataset`, `rows`, `row_count`, `truncated`, `limit`, `duration_ms`.
 
 ---
 

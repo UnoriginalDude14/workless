@@ -144,6 +144,18 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
   asserts the graph it creates, so a recipe cannot rot (#9).
 
 ### Fixed
+- **`database_query` could read every workspace.** The step ran whatever `SELECT`
+  the config carried, wrapped so it could not write — which answered writes and
+  said nothing about *whose* rows: `select * from executions` returned every
+  tenant's runs, `input_data` included (#58). It now answers three declared
+  datasets (`executions`, `workflows`, `steps`) with the workspace injected by the
+  runner, so no config can name another tenant's rows; it implements the same
+  `WorkspaceAware` contract as `sub_workflow`, and a run with no workspace context
+  is refused rather than shown everything. Free SQL survives for a single-tenant
+  instance behind `WORKLESS_DATABASE_RAW_QUERY=true`, and the refusal names both
+  ways out so an operator is not left guessing. The `sql-digest` template, the
+  `nightly-export` recipe and the demo seed moved to `dataset`, and the README
+  stops claiming an isolation it did not have.
 - The Assistant could return a 504 for a run that succeeded. `POST
   /api/assistant/messages` holds the request for the whole agent run, and the
   two timeouts were written in two languages: `WORKLESS_ASSISTANT_TIMEOUT` is

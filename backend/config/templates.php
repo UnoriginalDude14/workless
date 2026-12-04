@@ -181,7 +181,9 @@ return [
             [
                 'key' => 'query', 'type' => 'database_query', 'label' => 'Lire les chiffres',
                 'config' => [
-                    'query' => 'select date(created_at) as jour, count(*) as total from users group by 1 order by 1 desc',
+                    // A dataset, not SQL: the runner injects this workspace, so the
+                    // template cannot be edited into another tenant's rows.
+                    'dataset' => 'executions',
                     'limit' => 30,
                 ], 'x' => 280, 'y' => 160,
             ],
@@ -190,7 +192,7 @@ return [
                 'config' => [
                     'provider' => 'openai',
                     'model' => 'gpt-4o-mini',
-                    'prompt' => "Voici les inscriptions par jour. Dis en 3 phrases ce qui ressort :\n{{input}}",
+                    'prompt' => "Voici les dernières exécutions de ce workspace. Dis en 3 phrases ce qui ressort :\n{{input}}",
                     'max_tokens' => 300,
                 ], 'x' => 560, 'y' => 160,
             ],
