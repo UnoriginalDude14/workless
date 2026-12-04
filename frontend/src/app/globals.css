@@ -98,6 +98,13 @@ body {
   outline-offset: 2px;
 }
 
+/* React Flow sets `outline: none` on the wrapper that actually receives Tab, so
+   a node had no focus ring at all. Same 2px the palette rows use. */
+.react-flow__node:focus-visible {
+  outline: 2px solid var(--color-signal);
+  outline-offset: 3px;
+}
+
 /* Titles are read, so they are serif. Data is checked, so it is mono. */
 h1,
 h2,
