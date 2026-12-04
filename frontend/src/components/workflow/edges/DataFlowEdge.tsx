@@ -1,6 +1,7 @@
 "use client";
 
 import { memo, useState, useCallback } from "react";
+import { useWorkflowStore } from "@/store/workflowStore";
 import {
   BaseEdge,
   getBezierPath,
@@ -16,6 +17,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 export type DataFlowEdgeData = {
+  /** Routing semantics of the connection, persisted on the step_connections row. */
+  edgeType?: "success" | "error" | "condition";
   sourceLabel?: string;
   targetLabel?: string;
   lastOutput?: Record<string, unknown>;
@@ -38,6 +41,7 @@ function DataFlowEdge({
   data,
   source,
   target,
+  selected,
 }: Props) {
   const [tooltipVisible, setTooltipVisible] = useState(false);
   const [, setTooltipPos] = useState({ x: 0, y: 0 });
@@ -97,6 +101,17 @@ function DataFlowEdge({
     setTooltipVisible(false);
   }, [id]);
 
+  const retypeEdge = useWorkflowStore((state) => state.retypeEdge);
+
+  const handleRetype = useCallback(
+    (edgeType: string) => {
+      retypeEdge(id, edgeType);
+      setContextOpen(false);
+      setTooltipVisible(false);
+    },
+    [id, retypeEdge]
+  );
+
   const handleViewData = useCallback(() => {
     document.dispatchEvent(
       new CustomEvent("workflow:view-edge-data", {
@@ -121,6 +136,7 @@ function DataFlowEdge({
         className="react-flow__edge-interaction"
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
+        onClick={() => setContextOpen(true)}
         onContextMenu={handleContextMenu}
       />
 
@@ -247,9 +263,16 @@ function DataFlowEdge({
       {/* Edge Context Menu — rendered via DropdownMenu */}
       <DropdownMenu open={contextOpen} onOpenChange={setContextOpen}>
         <DropdownMenuTrigger asChild>
-          {/* Invisible trigger at the midpoint of the edge */}
+          {/* A handle appears on the edge once it is selected: the click the
+              canvas already accepted now opens something instead of nothing. */}
           <g
-            style={{ cursor: "context-menu" }}
+            role="button"
+            aria-label="Options de la connexion"
+            // .react-flow__edges sets pointer-events: none and only the edge
+            // paths switch it back on — without this the handle is under the
+            // line's own hit area and never receives the click.
+            style={{ cursor: "pointer", pointerEvents: "all" }}
+            onClick={() => setContextOpen(true)}
             onContextMenu={handleContextMenu}
           >
             <rect
@@ -258,8 +281,19 @@ function DataFlowEdge({
               width={80}
               height={24}
               fill="transparent"
-              className="cursor-context-menu"
             />
+            <circle
+              cx={labelX}
+              cy={labelY}
+              r={11}
+              fill="#18181b"
+              stroke={selected || contextOpen ? strokeColor : "#3f3f46"}
+              strokeWidth={1.5}
+              className={selected || contextOpen ? "opacity-100" : "opacity-40"}
+            />
+            {[-4, 0, 4].map((dx) => (
+              <circle key={dx} cx={labelX + dx} cy={labelY} r={1.4} fill="#a1a1aa" />
+            ))}
           </g>
         </DropdownMenuTrigger>
         <DropdownMenuContent
@@ -275,6 +309,23 @@ function DataFlowEdge({
           >
             Supprimer la connexion
           </DropdownMenuItem>
+          <DropdownMenuSeparator className="bg-zinc-200" />
+          {(
+            [
+              ["success", "Succès"],
+              ["error", "Erreur"],
+              ["condition", "Condition"],
+            ] as const
+          ).map(([value, label]) => (
+            <DropdownMenuItem
+              key={value}
+              className="text-paper focus:bg-raised cursor-pointer"
+              onClick={() => handleRetype(value)}
+            >
+              <span className="w-3 text-ok">{data?.edgeType === value ? "✓" : ""}</span>
+              {label}
+            </DropdownMenuItem>
+          ))}
           <DropdownMenuSeparator className="bg-zinc-200" />
           <DropdownMenuItem
             className="text-paper focus:bg-raised cursor-pointer"

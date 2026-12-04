@@ -44,6 +44,12 @@ test("a user can log in, open the builder, save and keep the graph", async ({ pa
   const nodes = page.locator(".react-flow__node");
   await expect(nodes).toHaveCount(stepCount);
 
+  // Clicking an edge opens its options (#52) instead of only selecting it.
+  await page.getByRole("button", { name: "Options de la connexion" }).first().click();
+  await expect(page.getByRole("menuitem", { name: "Supprimer la connexion" })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "Condition" })).toBeVisible();
+  await page.keyboard.press("Escape");
+
   // Drag a step from the palette onto the canvas: that is the flow that used to
   // lose the node (client id sent to /steps/NaN) and it marks the canvas dirty.
   await page
