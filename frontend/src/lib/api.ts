@@ -219,7 +219,7 @@ export const assistantApi = {
 
 /** What this instance can execute, including runners from configuration. */
 export const stepTypesApi = {
-  list: () => request<{ data: StepTypeInfo[]; meta: { count: number; custom: number } }>('/steps/types'),
+  list: () => request<{ data: StepTypeInfo[]; meta: { count: number; custom: number; datasets?: string[] } }>('/steps/types'),
 };
 
 export const templatesApi = {
