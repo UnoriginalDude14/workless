@@ -16,7 +16,7 @@ import {
   Loader2,
   Bot,
 } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { authApi } from "@/lib/api";
 import { clearToken } from "@/lib/auth";
@@ -49,6 +49,36 @@ export default function DashboardLayout({
 }) {
   const pathname = usePathname();
   const router = useRouter();
+
+  // The rail is open by gesture, not by hover: once out, it survives the
+  // pointer drifting past it. It only closes when the pointer has left it by
+  // more than a third of its width — a hand that brushes an edge is not a
+  // decision to close anything.
+  const [railOpen, setRailOpen] = useState(false);
+  const railRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (!railOpen) return;
+
+    const onMove = (event: PointerEvent) => {
+      const rail = railRef.current;
+      if (!rail) return;
+      const box = rail.getBoundingClientRect();
+      const beyond = event.clientX - box.right;
+      if (beyond > box.width / 3) setRailOpen(false);
+    };
+
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setRailOpen(false);
+    };
+
+    window.addEventListener("pointermove", onMove, { passive: true });
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [railOpen]);
 
   // No token means /auth/me answers 401: the API client clears it and redirects,
   // so this component only has to wait for a user before rendering the shell.
@@ -90,21 +120,25 @@ export default function DashboardLayout({
           accident. Reach past the thread, and the index comes out. */}
       <div
         aria-hidden
-        className="peer fixed left-[10px] top-0 z-30 hidden h-screen w-[34px] md:block"
+        onPointerEnter={() => setRailOpen(true)}
+        className="fixed left-[10px] top-0 z-30 hidden h-screen w-[34px] md:block"
       />
 
       {/* A rail on a desk, a scrollable index strip on a phone. */}
       <aside
+        ref={railRef}
         aria-label="Index des sections"
+        onPointerEnter={() => setRailOpen(true)}
+        onFocusCapture={() => setRailOpen(true)}
         className={cn(
           "relative z-20 flex shrink-0 overflow-x-auto border-b border-rule bg-surface/95 backdrop-blur-sm",
           "transition-transform duration-300 ease-out",
           // niri: seven pixels visible, the rest waits for the pointer
           // the thread sits where the trigger is: a handle at 17px, not a sliver at the edge
-          "md:fixed md:left-0 md:top-0 md:z-40 md:h-screen md:w-[236px] md:-translate-x-[calc(100%-17px)]",
+          "md:fixed md:left-0 md:top-0 md:z-40 md:h-screen md:w-[236px]",
           "md:flex-col md:overflow-x-visible md:overflow-y-auto md:border-b-0 md:border-r md:border-r-signal/50",
           "md:shadow-[8px_0_44px_-26px_rgba(255,212,0,.8)]",
-          "md:peer-hover:translate-x-0 md:hover:translate-x-0 md:focus-within:translate-x-0"
+          railOpen ? "md:translate-x-0" : "md:-translate-x-[calc(100%-17px)]"
         )}
       >
         {/* The one place the product says its name */}
