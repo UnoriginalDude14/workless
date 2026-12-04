@@ -200,12 +200,18 @@ export const useWorkflowStore = create<WorkflowState>((set, get) => ({
     // `data.stepType` still said otherwise: the canvas would lie.
     const nodeType = typeToNodeType[type] ?? type;
     const newId = generateId();
+    const nodeLabel =
+      label || type.charAt(0).toUpperCase() + type.slice(1).replace("_", " ");
     const newNode: Node = {
       id: newId,
       type: nodeType,
       position,
+      // React Flow puts role="group" and tabindex="0" on the wrapper, so a node is
+      // reachable by Tab — but its accessible name was the label text only, which
+      // does not say what kind of step it is. Issue #20.
+      ariaLabel: `Étape ${nodeLabel}, type ${type}`,
       data: {
-        label: label || type.charAt(0).toUpperCase() + type.slice(1).replace("_", " "),
+        label: nodeLabel,
         stepType: type,
         config: createDefaultConfig(type),
         executionStatus: undefined,
@@ -244,7 +250,13 @@ export const useWorkflowStore = create<WorkflowState>((set, get) => ({
   updateNodeLabel: (id, label) => {
     set({
       nodes: get().nodes.map((n) =>
-        n.id === id ? { ...n, data: { ...n.data, label } } : n
+        n.id === id
+          ? {
+              ...n,
+              ariaLabel: `Étape ${label}, type ${String(n.data.stepType ?? n.type)}`,
+              data: { ...n.data, label },
+            }
+          : n
       ),
       isDirty: true,
       ...pushHistory(get()),
@@ -256,7 +268,14 @@ export const useWorkflowStore = create<WorkflowState>((set, get) => ({
 
   loadWorkflow: (meta) => set({ workflowMeta: meta }),
   loadNodes: (nodes) => set({
-    nodes,
+    nodes: nodes.map((n) => ({
+      ...n,
+      ariaLabel:
+        n.ariaLabel ??
+        `Étape ${String((n.data as { label?: string }).label ?? n.id)}, type ${String(
+          (n.data as { stepType?: string }).stepType ?? n.type
+        )}`,
+    })),
     history: [{ nodes: JSON.parse(JSON.stringify(nodes)), edges: [] }],
     historyIndex: 0,
   }),

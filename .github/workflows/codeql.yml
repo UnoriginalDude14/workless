@@ -1,0 +1,58 @@
+name: CodeQL
+
+# Static analysis on every push to main and every pull request, plus a weekly
+# pass so a dependency advisory or a new query pack is picked up without waiting
+# for the next commit.
+#
+# Scope, stated honestly: CodeQL analyses the JavaScript/TypeScript in the repo
+# (the Next.js frontend, `backend/scripts/`, and the tooling). **CodeQL has no PHP
+# support** — GitHub's list of analysed languages does not include it — so the
+# Laravel API is not covered here. The PHP counterpart (PHPStan + Larastan, with a
+# baseline so it starts where the code is) is tracked as its own issue; until then
+# `php -l` and Pint are the only static checks on that side.
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  schedule:
+    # Monday 04:12 UTC — off the top of the hour, when GitHub's queue is busy.
+    - cron: "12 4 * * 1"
+
+permissions:
+  contents: read
+  security-events: write
+  actions: read
+
+jobs:
+  analyse:
+    name: analyse (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    strategy:
+      fail-fast: false
+      matrix:
+        language: ["javascript-typescript"]
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Initialise CodeQL
+        uses: github/codeql-action/init@v4
+        with:
+          languages: ${{ matrix.language }}
+          # No compilation for a Next.js app: CodeQL reads the source and the
+          # dependency graph, which is what the security queries need.
+          build-mode: none
+
+      # `build-mode: none` still needs the dependencies present for the queries
+      # that resolve imports; the frontend install is what CI already uses.
+      - name: Install the frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Analyse
+        uses: github/codeql-action/analyze@v4
+        with:
+          category: "/language:${{ matrix.language }}"

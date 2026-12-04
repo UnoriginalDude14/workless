@@ -85,6 +85,7 @@ export default function DashboardLayout({
     <div className="flex h-screen flex-col bg-ground text-paper md:flex-row">
       {/* A sidebar on a desk, a scrollable index strip on a phone. */}
       <aside
+        aria-label="Index des sections"
         className={cn(
           "flex shrink-0 overflow-x-auto border-b border-rule bg-surface transition-[width] duration-150 md:flex-col md:overflow-x-visible md:overflow-y-auto md:border-b-0 md:border-r",
           "w-full md:w-auto",
