@@ -19,10 +19,17 @@ on:
     # Monday 04:12 UTC — off the top of the hour, when GitHub's queue is busy.
     - cron: "12 4 * * 1"
 
+# Two pushes in a row would otherwise analyse the same tree twice; the second
+# answer adds nothing and burns the queue.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
   security-events: write
   actions: read
+  packages: read
 
 jobs:
   analyse:
