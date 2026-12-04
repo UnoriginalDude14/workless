@@ -7,6 +7,11 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 ## [Unreleased]
 
 ### Added
+- The `schedule` step is a form instead of a JSON box: a frequency (minutes,
+  hours, daily, weekly, monthly), the pickers that go with it — a real time
+  input, a weekday or a day of the month — a sentence saying when the workflow
+  will run, and the expression the scheduler reads. Custom mode keeps the raw
+  field, with its five positions explained (#83).
 - **The Assistant acts.** `hermes -z` returns text, not function calls, so the contract
   lives in the text: the agent ends its answer with one `workless` block, Workless parses
   it, executes it and stores the **real outcome** as its own message — execution id or
