@@ -140,6 +140,12 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
   scoped to the parent execution's workspace, an id from another tenant answers
   exactly like an unknown id, an ambiguous name is refused, and a run with no
   workspace context sees nothing (#57).
+- A `schedule` node in the builder never fired: its cron went into the step
+  config while `workless:check-schedules` read a `schedules` table nothing ever
+  wrote. Every step write now reconciles the workflow's schedule nodes with the
+  rows — one row per node, carrying its `step_id` — so editing the cron moves
+  the schedule, deleting the node removes its row, and a schedule created by hand
+  on the Schedules page is never touched (#82).
 - `docs/api.md` carries the full route index now (58 routes, method and path) and
   `DocumentationTest` fails, naming each missing route, when one is added without
   documenting it. The README had drifted to "55 routes" while the router served
