@@ -11,6 +11,7 @@ import {
   type Node,
   type NodeTypes,
   ReactFlowInstance,
+  PanOnScrollMode,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import dagre from "dagre";
@@ -1134,6 +1135,15 @@ export default function WorkflowBuilderPage() {
               onPaneClick={onPaneClick}
               nodeTypes={resolvedNodeTypes}
               edgeTypes={edgeTypes}
+              // A trackpad scrolls the canvas like a page and a pinch zooms;
+              // a mouse wheel no longer zooms by accident, and drag-to-pan stays.
+              panOnScroll
+              panOnScrollMode={PanOnScrollMode.Free}
+              zoomOnScroll={false}
+              // Trackpad users pan with two fingers; a mouse-only user keeps the
+              // wheel as zoom behind the platform's modifier.
+              zoomActivationKeyCode="Control"
+              zoomOnPinch
               fitView
               colorMode="dark"
               deleteKeyCode={["Backspace", "Delete"]}

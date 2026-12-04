@@ -129,3 +129,53 @@ test("Delete removes the selected node and Ctrl+Z restores it", async ({ page })
 
   await api.dispose();
 });
+
+/**
+ * The canvas pans on scroll instead of zooming (#50). The wheel used to zoom,
+ * which fights a trackpad; a two-finger scroll now moves the view and the zoom
+ * stays where it was.
+ */
+test("scrolling moves the view and leaves the zoom alone", async ({ page }) => {
+  const api = await playwrightRequest.newContext({ baseURL: API });
+
+  const email = `e2e-pan-${Date.now()}@workless.test`;
+  const register = await api.post("/api/auth/register", {
+    data: {
+      name: "E2E",
+      email,
+      password: "Password123!",
+      password_confirmation: "Password123!",
+      workspace_name: "E2E workspace",
+    },
+  });
+  expect(register.status()).toBe(201);
+  const token: string = (await register.json()).data.token;
+
+  const created = await api.post("/api/templates/ai-triage", {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  expect(created.status()).toBe(201);
+  const workflowId: number = (await created.json()).data.id;
+
+  await page.addInitScript(([value]) => {
+    window.localStorage.setItem("workless.token", value);
+  }, [token]);
+
+  await page.goto(`/dashboard/workflows/${workflowId}`);
+  await expect(page.locator(".react-flow__node")).toHaveCount(3);
+
+  const viewport = page.locator(".react-flow__viewport");
+  const matrix = () => viewport.evaluate((el) => getComputedStyle(el).transform);
+  const scaleOf = (m: string) => Number(m.slice(m.indexOf("(") + 1).split(",")[0]);
+
+  const before = await matrix();
+  await page.locator(".react-flow__pane").hover();
+  await page.mouse.wheel(0, 240);
+
+  // The view moved...
+  await expect.poll(matrix, { timeout: 5000 }).not.toBe(before);
+  // ...and the zoom did not (#50 was the wheel zooming instead).
+  expect(scaleOf(await matrix())).toBeCloseTo(scaleOf(before), 5);
+
+  await api.dispose();
+});
