@@ -92,9 +92,12 @@ and an approval waiting for a decision, so every page has something in it.
 - One concern per PR. If you touch the engine and the UI, split it.
 - Describe the failure mode you fixed, not the files you touched.
 - Link the issue, and paste the test output that proves it.
-- Add a line to `CHANGELOG.md` under `## [Unreleased]`, in the right section
-  (`Fixed`, `Added`, `Changed`). Release notes are written from that file, so a
-  fix that is not in it does not reach the release.
+- **Do not edit `CHANGELOG.md`.** Say what you fixed in the PR description; the
+  maintainer writes the entry under `## [Unreleased]` at merge time. Release notes
+  are written from that file, so a fix that is not in it does not reach the
+  release — but the section is one shared block, and every open PR that adds a
+  line to it conflicts with every other. (This *used* to be the instruction, which
+  is why older branches carry the line: it is dropped at merge, not by rebasing.)
 - `main` is protected: your PR cannot merge until the four CI jobs are green, and
   the branch cannot be force-pushed.
 
