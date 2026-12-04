@@ -68,6 +68,9 @@ class RetryResumeInputTest extends TestCase
             'workflow_version_id' => $version->id,
             'triggered_by' => 'manual',
             'status' => 'running',
+            // A resumed run already started: the factory's random `started_at`
+            // lands in 1970 and makes `duration_ms` overflow an integer.
+            'started_at' => now()->subSeconds(5),
             'input_data' => ['id' => '999'],
             'resume_step_id' => $second->id,
         ]);
@@ -115,6 +118,11 @@ class RetryResumeInputTest extends TestCase
         Http::assertNotSent(fn ($request) => str_contains($request->url(), 'source.test'));
 
         $this->assertSame('completed', $execution->fresh()->status);
+
+        // Guard against the trap that broke this test on Postgres: a run whose
+        // `started_at` came from the factory's random date has a duration of
+        // decades, which SQLite accepts and an integer column does not.
+        $this->assertLessThan(60_000, (int) $execution->fresh()->duration_ms);
     }
 
     public function test_without_a_recorded_input_the_retry_rebuilds_from_the_upstream_outputs(): void
