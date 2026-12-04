@@ -63,7 +63,7 @@ const HTTP_PRESETS: { label: string; config: Record<string, unknown> }[] = [
  * unknown types get a raw JSON editor: explicit, and impossible to get wrong
  * silently.
  */
-const KNOWN_STEP_TYPES = new Set([
+export const KNOWN_STEP_TYPES = new Set([
   "trigger",
   "webhook",
   "http_request",
@@ -86,7 +86,14 @@ const KNOWN_STEP_TYPES = new Set([
   "ai",
 ]);
 
-function getFieldsForStepType(stepType: string): ConfigField[] {
+/**
+ * The fields a hand-written form draws for one type.
+ *
+ * `datasets` comes from `GET /api/steps/types`: the list belongs to the runner,
+ * not to the client, and a dataset the runner does not know is refused at run
+ * time — better to offer the three it does.
+ */
+export function getFieldsForStepType(stepType: string, datasets: string[] = []): ConfigField[] {
   switch (stepType) {
     case "schedule":
       // The cron itself is drawn by <CronField> below: a frequency, a time and
@@ -208,10 +215,17 @@ function getFieldsForStepType(stepType: string): ConfigField[] {
     case "database_query":
       return [
         { key: "label", label: "Label", type: "text", placeholder: "Database query" },
-        { key: "query", label: "SQL (SELECT only)", type: "textarea", placeholder: "select id, name from users where name = ?" },
-        { key: "bindings", label: "Bindings (comma-separated)", type: "text", placeholder: "Ada, 42" },
-        { key: "connection", label: "Connection", type: "text", placeholder: "(optional) default connection" },
-        { key: "limit", label: "Row limit", type: "number", placeholder: "100" },
+        {
+          key: "dataset",
+          label: "Dataset",
+          type: "select",
+          help: "Your workspace's rows of that table. Free SQL is not offered here: the engine writes the query so it cannot read another workspace.",
+          options: (datasets.length > 0 ? datasets : ["executions", "workflows", "steps"]).map((name) => ({
+            label: name,
+            value: name,
+          })),
+        },
+        { key: "limit", label: "Row limit", type: "number", placeholder: "100", help: "Capped at 1000 by the runner." },
       ];
     case "sub_workflow":
       return [
@@ -240,7 +254,27 @@ function getFieldsForStepType(stepType: string): ConfigField[] {
     case "transform":
       return [
         { key: "label", label: "Label", type: "text", placeholder: "Transform" },
-        { key: "code", label: "Code", type: "textarea", placeholder: "// Transformation code" },
+        {
+          key: "operation",
+          label: "Operation",
+          type: "select",
+          help: "What to do with the value. The next step reads the result under `result`.",
+          options: [
+            { label: "Read a field", value: "json_path" },
+            { label: "Concatenate fields", value: "concat" },
+            { label: "Format a template", value: "format" },
+            { label: "Uppercase", value: "upper" },
+            { label: "Lowercase", value: "lower" },
+            { label: "Trim", value: "trim" },
+            { label: "Prefix and suffix", value: "prefix_suffix" },
+          ],
+        },
+        { key: "source_field", label: "Source field", type: "text", placeholder: "data.name" },
+        { key: "fields", label: "Fields to join (concat only)", type: "text", placeholder: "first_name, last_name" },
+        { key: "separator", label: "Separator (concat only)", type: "text", placeholder: ", " },
+        { key: "template", label: "Template (format only)", type: "text", placeholder: "Hello {{name}}" },
+        { key: "prefix", label: "Prefix (prefix_suffix only)", type: "text", placeholder: "Invoice " },
+        { key: "suffix", label: "Suffix (prefix_suffix only)", type: "text", placeholder: " €" },
       ];
     case "code":
       return [
@@ -249,25 +283,9 @@ function getFieldsForStepType(stepType: string): ConfigField[] {
         { key: "timeout", label: "Timeout (seconds)", type: "number", placeholder: "5" },
       ];
     case "error_handler":
-      return [
-        { key: "label", label: "Label", type: "text", placeholder: "Error Handler" },
-        {
-          key: "error_type",
-          label: "Error Type",
-          type: "select",
-          options: [
-            { label: "Any Error", value: "any" },
-            { label: "HTTP Error", value: "http_error" },
-            { label: "Timeout", value: "timeout" },
-            { label: "Custom", value: "custom" },
-          ],
-        },
-        { key: "fallback_action", label: "Fallback Action", type: "select", options: [
-          { label: "Retry", value: "retry" },
-          { label: "Abort", value: "abort" },
-          { label: "Continue", value: "continue" },
-        ]},
-      ];
+      // The runner reads no config: it reports the failure it was routed. The
+      // old selects wrote keys nothing ever read.
+      return [{ key: "label", label: "Label", type: "text", placeholder: "Error Handler" }];
     case "approval":
       return [
         { key: "label", label: "Label", type: "text", placeholder: "Approval step" },
@@ -347,7 +365,6 @@ export default function StepConfigPanel({
   onLabelChange,
 }: StepConfigPanelProps) {
   const stepType = (node.data?.stepType as string) || "action";
-  const declaredFields = getFieldsForStepType(stepType);
   const existingConfig = (node.data?.config as Record<string, unknown>) || {};
   const workflowId = Number(useParams().id);
 
@@ -363,9 +380,12 @@ export default function StepConfigPanel({
   const { data: stepTypesData } = useQuery({
     queryKey: ["step-types"],
     queryFn: () => stepTypesApi.list(),
-    enabled: isCustomStep,
+    // `database_query` needs the dataset names the runner accepts, which travel
+    // in this same payload's meta.
+    enabled: isCustomStep || stepType === "database_query",
     staleTime: 60_000,
   });
+  const declaredFields = getFieldsForStepType(stepType, stepTypesData?.meta?.datasets ?? []);
   const describedFields: ConfigField[] = (
     stepTypesData?.data.find((entry) => entry.type === stepType)?.fields ?? []
   ).map((field) => ({

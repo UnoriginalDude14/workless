@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Services\StepRunner\DatabaseQueryRunner;
 use App\Services\StepRunner\StepRunnerService;
 use Illuminate\Http\JsonResponse;
 
@@ -35,6 +36,9 @@ class StepTypeController extends Controller
             'meta' => [
                 'count' => count($types),
                 'custom' => count(array_filter($types, fn (array $type) => ! $type['built_in'])),
+                // The datasets `database_query` accepts, so the builder offers
+                // them instead of keeping its own copy of the list.
+                'datasets' => DatabaseQueryRunner::datasetNames(),
             ],
         ]);
     }
