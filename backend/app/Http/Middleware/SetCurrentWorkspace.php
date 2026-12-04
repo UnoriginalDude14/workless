@@ -15,6 +15,12 @@ class SetCurrentWorkspace
      */
     public function handle(Request $request, Closure $next): Response
     {
+        // An API key already resolved its workspace in AuthenticateApiKey;
+        // a user token still derives it from the membership.
+        if ($request->attributes->has('workspace')) {
+            return $next($request);
+        }
+
         $user = $request->user();
 
         if (! $user) {

@@ -61,7 +61,7 @@ class ApprovalController extends Controller
 
         $approvalRequest->update([
             'status' => $decision,
-            'approved_by' => $request->user()->id,
+            'approved_by' => $request->user()?->id,
             'response_note' => $validated['note'] ?? null,
             'responded_at' => now(),
         ]);

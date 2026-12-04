@@ -96,7 +96,14 @@ class AuthController extends Controller
 
     public function me(Request $request): JsonResponse
     {
-        $user = $request->user()->load('teamMembers.team.workspace');
+        $user = $request->user();
+
+        // /auth/* speaks about a person: an API key has no user to describe.
+        if (! $user) {
+            return response()->json(['message' => 'This endpoint requires a user session.'], 403);
+        }
+
+        $user->load('teamMembers.team.workspace');
         $workspace = $request->attributes->get('workspace');
 
         // The client needs to know what it may show: `role:admin` routes answer
@@ -116,7 +123,13 @@ class AuthController extends Controller
 
     public function logout(Request $request): JsonResponse
     {
-        $request->user()->currentAccessToken()->delete();
+        $user = $request->user();
+
+        if (! $user) {
+            return response()->json(['message' => 'This endpoint requires a user session.'], 403);
+        }
+
+        $user->currentAccessToken()?->delete();
 
         return response()->json(['message' => 'Logged out successfully.']);
     }
