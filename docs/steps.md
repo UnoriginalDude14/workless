@@ -280,7 +280,7 @@ with a message naming both ways out.
 
 ## `sub_workflow`
 
-Runs another workflow and waits for the result — composition, not a queue hop.
+Starts another workflow and returns **immediately** — composition, not a call.
 
 | Key | Required | Default |
 |---|---|---|
@@ -289,8 +289,16 @@ Runs another workflow and waits for the result — composition, not a queue hop.
 | `include_input` | no | `true` |
 | `max_depth` | no | — guards runaway recursion |
 
-**Returns:** `workflow_id`, `workflow_name`, `execution_id`, `status`, `depth`,
-`input_data`, `triggered_by`.
+**It does not wait.** The step succeeds as soon as the child run is queued: its
+output carries the child's `execution_id`, not its result. A later step cannot read
+what the child produced — that needs a webhook, a schedule or a polling step — and
+`{{steps.<sub>.data.status}}` is always empty. The two runs stay linked: the child
+has `triggered_by: sub_workflow`, and the audit pack of either one names the other.
+
+**Returns:** `workflow_id`, `workflow_name`, `execution_id`, `depth`.
+
+**Refused:** a workflow from another workspace answers exactly like an unknown id,
+and an ambiguous name is refused rather than guessed.
 
 **Fails when:** the workflow is not found (`Sub-workflow not found. Provide
 workflow_id or an exact workflow name.`), or when the target is not deployed.
@@ -389,11 +397,18 @@ dependencies. Registering an existing key **replaces** that type for this instan
 class that does not implement the interface fails at boot, with the type and the class
 in the message — not at the first run.
 
-`GET /api/steps/types` lists what the instance can execute and flags the configured
-ones with `built_in: false`.
+`GET /api/steps/types` lists what the instance can execute, flags the configured ones
+with `built_in: false`, and carries the form schema of every runner that declares one.
 
-**In the builder**, a configured type is drawn as a generic card (dashed border, its
-type in small caps) and edited as raw JSON, because the panel has no form for fields it
-does not know. That is deliberate: guessing a form is how a field ends up writing
-`content` into a runner that reads `text`. What is missing is a schema each runner could
-publish, so the palette and the panel could be generated — the honest state today.
+**In the builder**, a configured type appears in the palette under *Types de cette
+instance* and drags onto the canvas like a built-in step; on the canvas it is drawn as
+a generic card (dashed border, its type in small caps).
+
+Its config panel is generated from what the runner declares: implement
+`DescribesConfig` (`describe()` → key, label, type, required, placeholder, help,
+options) and the panel renders the same widgets a native step gets, with the schema
+normalised **server-side** — a field without a key is dropped, an unknown widget
+becomes `text`, and a `select` with no valid option becomes `text` too, because an
+empty list looks usable and accepts nothing. A runner with no schema is edited as raw
+JSON, which is the deliberate default: guessing a form is how a field ends up writing
+`content` into a runner that reads `text`.

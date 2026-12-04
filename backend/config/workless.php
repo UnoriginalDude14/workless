@@ -36,9 +36,11 @@ return [
     | merged on top of the built-in runners and may override one (registering
     | `http_request` again replaces it for this instance).
     |
-    | The builder does not know these types yet: they can be created through the
-    | API or an imported workflow, and appear in the canvas as a generic node
-    | with a JSON config editor.
+    | The builder does know them: GET /api/steps/types lists what this instance can
+    | execute, the palette shows the configured ones under its own heading, and
+    | they drag onto the canvas like any other step. A runner implementing
+    | DescribesConfig gets a generated form; without a schema its config is edited
+    | as raw JSON.
     |
     */
     // For containers: WORKLESS_STEPS='{"proof_echo":"App\\Services\\StepRunner\\ProofEchoRunner"}'
