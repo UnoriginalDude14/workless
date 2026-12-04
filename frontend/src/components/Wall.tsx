@@ -53,7 +53,7 @@ export function Wall() {
       ctx.fillStyle = "#050506";
       ctx.fillRect(0, 0, width, height);
 
-      const R = 22; // ten times tighter: the gold only surrounds the pointer
+      const R = 44; // the cursor halo
       const pool = ctx.createRadialGradient(
         mouse.x,
         mouse.y,
