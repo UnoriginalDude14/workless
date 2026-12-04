@@ -11,6 +11,7 @@ class Schedule extends Model
         'name',
         'description',
         'workflow_id',
+        'step_id',
         'cron_expression',
         'timezone',
         'is_active',

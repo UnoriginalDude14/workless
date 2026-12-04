@@ -134,6 +134,14 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
   asserts the graph it creates, so a recipe cannot rot (#9).
 
 ### Fixed
+- A `schedule` node in the builder never fired: its cron went into the step
+  config while `workless:check-schedules` read a `schedules` table nothing ever
+  wrote. Every step write now reconciles the workflow's schedule nodes with the
+  rows — one row per node, carrying its `step_id` — so editing the cron moves
+  the schedule, deleting the node removes its row, and a schedule created by hand
+  on the Schedules page is never touched (#82). `ScheduleStepTest`: creation, an
+  edited cron that moves instead of duplicating, deletion, an emptied cron that
+  pauses, and a hand-made schedule left alone.
 - A `sub_workflow` step resolved its target globally: a member of workspace A
   could name a workflow in workspace B by id or by name and the engine
   dispatched it, running B's steps with B's integrations. The runner is now
