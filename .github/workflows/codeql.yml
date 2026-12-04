@@ -1,11 +1,18 @@
-# CodeQL: static analysis for the two languages this repo ships.
+# CodeQL: static analysis for what CodeQL can actually read.
 #
-# Neither language needs a build here — PHP and TypeScript are extracted from
-# source, so `build-mode` stays at its default (`none`) and no dependency has to
-# be installed before the scan.
+# TypeScript only. PHP is **not** a CodeQL language: the first version of this
+# file asked for it and the init step answered, verbatim,
 #
-# One matrix entry per language rather than one job for both: a failure in one
-# language keeps the other's result, and the alert categories stay separate.
+#   Did not recognize the following languages: php
+#
+# PHP needs another scanner (Semgrep or Psalm with taint analysis), which is a
+# separate decision — this workflow does not pretend to cover it.
+#
+# No build step: TypeScript is extracted from source, so `build-mode` stays at
+# its default (`none`).
+#
+# A matrix stays even with one entry: adding a language later is one line, and
+# the alert category is already keyed by language.
 name: CodeQL
 
 on:
@@ -38,7 +45,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        language: [php, javascript-typescript]
+        language: [javascript-typescript]
 
     steps:
       - uses: actions/checkout@v7
