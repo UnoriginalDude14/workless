@@ -156,6 +156,12 @@ class StepRunnerService
             throw new InvalidArgumentException("No runner registered for step type: {$type}");
         }
 
+        if ($runner instanceof WorkspaceAware) {
+            // The runner is shared across steps and executions, so the tenant is
+            // set on every call: a step must never inherit the previous one's.
+            $runner->forWorkspace($workspaceId);
+        }
+
         // Credentials live once per workspace on the integrations page; a step
         // only carries what it overrides.
         $config = $this->integrations->apply($type, $config, $workspaceId);
