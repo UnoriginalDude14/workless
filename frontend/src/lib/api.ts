@@ -303,6 +303,17 @@ export const executionsApi = {
     return res.blob();
   },
 
+  // A signed link to the same document, for someone without an account. The
+  // secret rides in the URL, so revoking (below) kills every link at once.
+  shareAudit: (id: number) =>
+    request<{ data: { url: string; expires_at: string; days: number } }>(
+      `/executions/${id}/audit/share`,
+      { method: 'POST' }
+    ),
+
+  revokeAudit: (id: number) =>
+    request<{ message: string }>(`/executions/${id}/audit/share`, { method: 'DELETE' }),
+
   // Server-sent events for one execution. Returns a stop function: the caller
   // closes the stream once the run reached a terminal status.
   stream: (

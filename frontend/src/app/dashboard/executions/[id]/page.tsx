@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Download, FileText, GitCompare, History, RotateCcw, XCircle } from "lucide-react";
+import { ArrowLeft, Download, FileText, GitCompare, History, Link2, RotateCcw, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -132,6 +132,23 @@ export default function ExecutionDetailPage() {
     }
   };
 
+  // A link that opens the audit document without an account. It is copied rather
+  // than shown: the whole point is to paste it into a ticket or an email.
+  const share = useMutation({
+    mutationFn: () => executionsApi.shareAudit(executionId),
+    onSuccess: async (result) => {
+      try {
+        await navigator.clipboard.writeText(result.data.url);
+        toast.success(`Lien copié — valable ${result.data.days} jours`);
+      } catch {
+        // The clipboard can be blocked by the browser; the URL is still usable
+        // from the toast rather than lost.
+        toast.success(result.data.url);
+      }
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
+
   const cancel = useMutation({
     mutationFn: () => executionsApi.cancel(executionId),
     onSuccess: () => {
@@ -183,9 +200,19 @@ export default function ExecutionDetailPage() {
             variant="outline"
             className="border-rule-strong"
             onClick={openAuditDocument}
-            title="Le même pack, en document imprimable et partageable"
+            title="Le même pack, en document imprimable"
           >
             <FileText className="mr-1 h-4 w-4" /> Document
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            className="border-rule-strong"
+            onClick={() => share.mutate()}
+            disabled={share.isPending}
+            title="Copier un lien signé, valable quelques jours, ouvrable sans compte"
+          >
+            <Link2 className="mr-1 h-4 w-4" /> Partager
           </Button>
           <Link
             href={`/dashboard/executions/${executionId}/compare`}

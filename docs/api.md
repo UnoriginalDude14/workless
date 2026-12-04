@@ -6,7 +6,7 @@ All routes are under `/api`. Everything except `POST /auth/register`,
 Full list, generated from the app itself:
 
 ```bash
-cd backend && php artisan route:list --path=api      # 63 routes
+cd backend && php artisan route:list --path=api      # 66 routes
 ```
 
 ## A real session
@@ -114,6 +114,13 @@ curl -s localhost:8123/api/executions/1/audit -H "Authorization: Bearer $TOKEN" 
 with its attempt count, and the logs. Nothing secret is included — integrations
 are never resolved. It is served as a download
 (`Content-Disposition: attachment`).
+
+A run can also be **shared**, without giving anyone an account:
+`POST /api/executions/{id}/audit/share` mints a signed URL (7 days by default,
+`WORKLESS_AUDIT_SHARE_DAYS`) that opens the same document at `GET /api/audit/{id}`.
+The run's secret travels inside the URL, so `DELETE .../audit/share` revokes every
+link ever minted for that run at once — and a revoked link answers **404**, not
+"forbidden", so it cannot be used to confirm the run exists.
 
 The same pack exists as a **document**: `GET /api/executions/{id}/audit.html`
 answers `text/html`, one self-contained file (no script, no external asset,
@@ -229,6 +236,7 @@ method and path.
 | Method | Path |
 |---|---|
 | GET | `/api/analytics/summary` |
+| GET | `/api/audit/{execution}` |
 | GET | `/api/approvals` |
 | GET | `/api/approvals/pending` |
 | GET | `/api/assistant/messages` |
@@ -243,6 +251,8 @@ method and path.
 | GET | `/api/executions/{execution}` |
 | GET | `/api/executions/{execution}/audit` |
 | GET | `/api/executions/{execution}/audit.html` |
+| POST | `/api/executions/{execution}/audit/share` |
+| DELETE | `/api/executions/{execution}/audit/share` |
 | POST | `/api/executions/{execution}/cancel` |
 | GET | `/api/executions/{execution}/compare` |
 | POST | `/api/executions/{execution}/replay` |

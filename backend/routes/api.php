@@ -29,6 +29,13 @@ Route::post('/webhook/{token}', [WebhookController::class, 'receive'])->middlewa
 // controller). Disabled with WORKLESS_METRICS_ENABLED=false.
 Route::get('/metrics', MetricsController::class);
 
+// A shared audit document. The URL carries its own signature and expiry, and the
+// `s` parameter is the run's share secret, which revocation clears — so a revoked
+// link is refused by the controller even though its signature is still valid.
+Route::get('/audit/{execution}', [ExecutionController::class, 'sharedAudit'])
+    ->middleware(['signed', 'throttle:webhook'])
+    ->name('audit.share');
+
 // ========== Protected Routes ==========
 Route::middleware(['auth:sanctum', SetCurrentWorkspace::class, 'throttle:api'])->group(function () {
 
@@ -79,6 +86,8 @@ Route::middleware(['auth:sanctum', SetCurrentWorkspace::class, 'throttle:api'])-
     Route::get('/executions/{execution}/stream', [ExecutionController::class, 'stream']);
     Route::get('/executions/{execution}/audit', [ExecutionController::class, 'audit']);
     Route::get('/executions/{execution}/audit.html', [ExecutionController::class, 'auditHtml']);
+    Route::post('/executions/{execution}/audit/share', [ExecutionController::class, 'share'])->middleware('throttle:api-write');
+    Route::delete('/executions/{execution}/audit/share', [ExecutionController::class, 'revokeShare'])->middleware('throttle:api-write');
     Route::get('/executions/{execution}/compare', [ExecutionController::class, 'compare']);
     Route::get('/executions/{execution}', [ExecutionController::class, 'show']);
     Route::post('/executions/{execution}/cancel', [ExecutionController::class, 'cancel']);
