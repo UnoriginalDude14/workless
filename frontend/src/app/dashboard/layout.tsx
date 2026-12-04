@@ -9,7 +9,6 @@ import {
   Cable,
   BarChart3,
   Home,
-  ChevronLeft,
   Clock,
   Activity,
   UserCheck,
@@ -17,16 +16,19 @@ import {
   Loader2,
   Bot,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { authApi } from "@/lib/api";
 import { clearToken } from "@/lib/auth";
 import { useCurrentUser } from "@/lib/use-current-user";
 
 /**
- * The shell is an index, not a menu: numbered sections on a hairline rail, the
- * way a printed document lists its parts. No fills, no pills — the only colour
- * in the rail is the rust bar on the section you are reading.
+ * The shell is an index, not a menu: numbered sections on a rail.
+ *
+ * On a desk the rail behaves like niri's: a gold thread at the edge of the
+ * screen, and the index slides over the page when the pointer reaches it. The
+ * page is never pushed — the wall stays where it is, which is the whole point
+ * of having one.
  */
 const navItems = [
   { href: "/dashboard", label: "Tableau", icon: Home, section: "sommaire" },
@@ -47,7 +49,6 @@ export default function DashboardLayout({
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const [collapsed, setCollapsed] = useState(false);
 
   // No token means /auth/me answers 401: the API client clears it and redirects,
   // so this component only has to wait for a user before rendering the shell.
@@ -82,23 +83,27 @@ export default function DashboardLayout({
   }
 
   return (
-    <div className="flex h-screen flex-col bg-ground text-paper md:flex-row">
-      {/* A sidebar on a desk, a scrollable index strip on a phone. */}
+    <div className="relative flex h-screen flex-col text-paper md:flex-row">
+      {/* A rail on a desk, a scrollable index strip on a phone. */}
       <aside
         aria-label="Index des sections"
         className={cn(
-          "flex shrink-0 overflow-x-auto border-b border-rule bg-surface transition-[width] duration-150 md:flex-col md:overflow-x-visible md:overflow-y-auto md:border-b-0 md:border-r",
-          "w-full md:w-auto",
-          collapsed ? "md:w-[68px]" : "md:w-[236px]"
+          "relative z-20 flex shrink-0 overflow-x-auto border-b border-rule bg-surface/95 backdrop-blur-sm",
+          "transition-transform duration-300 ease-out",
+          // niri: seven pixels visible, the rest waits for the pointer
+          "md:fixed md:left-0 md:top-0 md:z-40 md:h-screen md:w-[236px] md:-translate-x-[calc(100%-7px)]",
+          "md:flex-col md:overflow-x-visible md:overflow-y-auto md:border-b-0 md:border-r md:border-r-signal/50",
+          "md:shadow-[8px_0_44px_-26px_rgba(255,212,0,.8)]",
+          "md:hover:translate-x-0 md:focus-within:translate-x-0"
         )}
       >
         {/* The one place the product says its name */}
         <div className="hidden shrink-0 border-rule px-5 py-5 md:block md:border-b">
           <Link href="/dashboard" className="block">
-            <span className="font-display text-[22px] leading-none tracking-tight text-paper">
+            <span className="text-[20px] font-extrabold uppercase leading-none tracking-tight text-paper">
               Workless
             </span>
-            {!collapsed && <span className="eyebrow mt-2 block">moteur de workflows</span>}
+            <span className="eyebrow mt-2 block">moteur de workflows</span>
           </Link>
         </div>
 
@@ -111,22 +116,17 @@ export default function DashboardLayout({
 
             return (
               <div key={item.href}>
-                {startsSection && !collapsed && (
+                {startsSection && (
                   <p className="eyebrow hidden px-5 pt-4 pb-2 md:block">{item.section}</p>
-                )}
-                {startsSection && collapsed && (
-                  <div className="mx-4 my-2 hidden h-px bg-rule md:block" />
                 )}
                 <Link
                   href={item.href}
-                  title={collapsed ? item.label : undefined}
                   className={cn(
-                    "relative flex shrink-0 items-center gap-3 py-2 pr-4 text-sm transition-colors md:shrink",
-                    collapsed ? "justify-center px-0" : "pl-4 md:pl-5",
+                    "relative flex shrink-0 items-center gap-3 py-2 pr-4 pl-4 text-sm transition-colors md:pl-5",
                     isActive ? "text-paper" : "text-muted hover:text-paper"
                   )}
                 >
-                  {/* The only colour in the rail: a 2px rust bar on the current section */}
+                  {/* The only colour in the rail: a 2px gold bar on the current section */}
                   <span
                     aria-hidden
                     className={cn(
@@ -138,7 +138,7 @@ export default function DashboardLayout({
                     {String(index + 1).padStart(2, "0")}
                   </span>
                   <item.icon className="h-[15px] w-[15px] shrink-0 opacity-70" />
-                  {!collapsed && <span className="truncate">{item.label}</span>}
+                  <span className="truncate">{item.label}</span>
                 </Link>
               </div>
             );
@@ -147,43 +147,35 @@ export default function DashboardLayout({
 
         {/* Account: initials in a square, the way a ledger signs a page */}
         <div className="hidden border-t border-rule px-4 py-3 md:block">
-          <div className={cn("flex items-center gap-3", collapsed && "justify-center")}>
+          <div className="flex items-center gap-3">
             <span className="flex h-7 w-7 shrink-0 items-center justify-center border border-rule-strong font-mono text-[11px] text-paper">
               {user?.name?.charAt(0)?.toUpperCase() ?? "?"}
             </span>
-            {!collapsed && (
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-[13px] leading-tight text-paper">
-                  {user?.name ?? "Compte"}
-                </p>
-                <p className="truncate font-mono text-[10px] text-faint">
-                  {user?.email ?? ""}
-                </p>
-              </div>
-            )}
-            {!collapsed && (
-              <button
-                onClick={handleLogout}
-                title="Se déconnecter"
-                aria-label="Se déconnecter"
-                className="text-faint transition-colors hover:text-brick"
-              >
-                <LogOut className="h-4 w-4" />
-              </button>
-            )}
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[13px] leading-tight text-paper">
+                {user?.name ?? "Compte"}
+              </p>
+              <p className="truncate font-mono text-[10px] text-faint">
+                {user?.email ?? ""}
+              </p>
+            </div>
+            <button
+              onClick={handleLogout}
+              title="Se déconnecter"
+              aria-label="Se déconnecter"
+              className="text-faint transition-colors hover:text-brick"
+            >
+              <LogOut className="h-4 w-4" />
+            </button>
           </div>
         </div>
-
-        <button
-          onClick={() => setCollapsed(!collapsed)}
-          aria-label={collapsed ? "Déplier l'index" : "Replier l'index"}
-          className="hidden items-center justify-center border-t border-rule py-2 text-faint hover:text-paper md:flex"
-        >
-          <ChevronLeft className={cn("h-4 w-4 transition-transform", collapsed && "rotate-180")} />
-        </button>
       </aside>
 
-      <main className="flex-1 overflow-auto bg-ground">{children}</main>
+      {/* The page sits on smoked obsidian: the wall reads through it as texture
+          and stays unmistakable around the edges. */}
+      <main className="relative z-10 flex-1 overflow-auto bg-[rgba(6,6,8,0.66)]">
+        {children}
+      </main>
     </div>
   );
 }

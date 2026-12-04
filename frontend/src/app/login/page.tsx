@@ -46,7 +46,7 @@ export default function LoginPage() {
   ];
 
   return (
-    <div className="grid min-h-screen bg-ground text-paper md:grid-cols-[1.05fr_440px]">
+    <div className="grid min-h-screen bg-[rgba(6,6,8,0.84)] text-paper md:grid-cols-[1.05fr_440px]">
       <div className="hidden flex-col justify-between border-r border-rule px-14 py-12 md:flex">
         <p className="eyebrow">auto-hébergé · votre infrastructure</p>
 

@@ -19,28 +19,28 @@
   --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", "JetBrains Mono", Consolas, monospace;
   --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
 
-  --color-ground: #0b0b0a;
-  --color-surface: #121211;
-  --color-raised: #181817;
+  --color-ground: #050506;
+  --color-surface: #0c0c11;
+  --color-raised: #14141b;
 
-  --color-paper: #e7e2d7;
-  --color-muted: #97917f;
+  --color-paper: #ffffff;
+  --color-muted: #a9a9b6;
   /* Every ink below is measured against --color-surface (#121211): 4.5:1 minimum
      for text, checked with a script rather than by eye. */
-  --color-faint: #8a8577;
-  --color-rule: rgba(231, 226, 215, 0.13);
-  --color-rule-strong: rgba(231, 226, 215, 0.28);
+  --color-faint: #74747f;
+  --color-rule: rgba(255, 255, 255, 0.10);
+  --color-rule-strong: rgba(255, 255, 255, 0.26);
 
   /* Signal is used two ways, and they need two values: a fill (with paper ink
      on top) and text on the dark ground. One value cannot do both at 4.5:1. */
-  --color-signal: #b4532a;
-  --color-signal-ink: #fdfaf4;
-  --color-signal-text: #c9663c;
-  --color-ok: #78996f;
-  --color-brick: #cb5f54;
-  --color-brick-deep: #9c352d;
-  --color-ochre: #b8873b;
-  --color-idle: #8a8577;
+  --color-signal: #ffd400;
+  --color-signal-ink: #08080a;
+  --color-signal-text: #ffd400;
+  --color-ok: #ffd400;
+  --color-brick: #ff2740;
+  --color-brick-deep: #b3122a;
+  --color-ochre: #cfae3f;
+  --color-idle: #74747f;
 
   /* Compatibility mappings: existing components use these names. */
   --color-background: var(--color-ground);
@@ -67,10 +67,12 @@
 
 html {
   color-scheme: dark;
+  /* the ink lives on the root: the wall paints above it, content above the wall */
+  background: var(--color-ground);
 }
 
 body {
-  background: var(--color-ground);
+  background: transparent;
   color: var(--color-paper);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
@@ -94,7 +96,7 @@ body {
 }
 
 :focus-visible {
-  outline: 1px solid var(--color-signal);
+  outline: 2px solid var(--color-signal);
   outline-offset: 2px;
 }
 
@@ -102,9 +104,13 @@ body {
 h1,
 h2,
 h3 {
-  font-family: var(--font-display);
-  font-weight: 400;
-  letter-spacing: -0.01em;
+  font-family: var(--font-sans);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+h1 {
+  text-transform: uppercase;
 }
 
 @layer components {
