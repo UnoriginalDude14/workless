@@ -59,8 +59,14 @@ jobs:
         run: ./vendor/bin/pint --test
 
       # The bridge is plain Node and ships with no test runner; node --test is
-      # built in, and ubuntu-latest already provides Node. Its queue guards are
-      # what keeps a serialized queue from becoming an unbounded one.
+      # built in. The runner's own Node is older than 20, where `--test` only
+      # took files and not directories, so the version is pinned rather than
+      # inherited from the image.
+      - name: Set up Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+
       - name: Bridge guard tests (node)
         run: node --test scripts/
 
