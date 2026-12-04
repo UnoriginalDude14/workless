@@ -173,7 +173,7 @@ export default function DashboardLayout({
 
       {/* The page sits on smoked obsidian: the wall reads through it as texture
           and stays unmistakable around the edges. */}
-      <main className="relative z-10 flex-1 overflow-auto bg-[rgba(6,6,8,0.66)]">
+      <main className="relative z-10 flex-1 overflow-auto">
         {children}
       </main>
     </div>

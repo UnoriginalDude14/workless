@@ -49,8 +49,27 @@ export function Wall() {
     };
 
     const draw = (time: number) => {
-      ctx.fillStyle = "#ffcc00"; // l'or est là, constant
+      // the wall is black; the gold exists only around the pointer
+      ctx.fillStyle = "#050506";
       ctx.fillRect(0, 0, width, height);
+
+      const R = 215;
+      const pool = ctx.createRadialGradient(
+        mouse.x,
+        mouse.y,
+        0,
+        mouse.x,
+        mouse.y,
+        R
+      );
+      pool.addColorStop(0, "#ffe14d");
+      pool.addColorStop(0.5, "#ffd400");
+      pool.addColorStop(0.82, "rgba(255, 208, 0, 0.55)");
+      pool.addColorStop(1, "rgba(255, 200, 0, 0)");
+      ctx.fillStyle = pool;
+      ctx.beginPath();
+      ctx.arc(mouse.x, mouse.y, R, 0, Math.PI * 2);
+      ctx.fill();
 
       const cols = Math.ceil(width / CELL) + 2;
       const rows = Math.ceil(height / CELL) + 2;
@@ -68,13 +87,13 @@ export function Wall() {
           const dist = Math.hypot(dx, dy);
 
           // les cubes s'écartent, ils ne rétrécissent pas
-          const push = Math.max(0, 1 - dist / 190) ** 2 * 14;
+          const push = Math.max(0, 1 - dist / 215) ** 1.6 * 18;
           const ox = (dx / (dist || 1)) * push;
           const oy = (dy / (dist || 1)) * push;
 
           const seed = ((x * 73 + y * 131) % 97) / 97;
           const wobble =
-            reduced ? 0 : Math.sin(time * 1.1 + seed * 6.28) * (push / 14) * 1.5;
+            reduced ? 0 : Math.sin(time * 1.1 + seed * 6.28) * (push / 18) * 1.4;
 
           ctx.fillStyle = "#07070a";
           ctx.fillRect(bx + ox + wobble, by + oy + wobble, size, size);
