@@ -49,6 +49,16 @@ class DispatcherJob implements ShouldQueue
      */
     public int $tries = 1;
 
+    /**
+     * How long the worker lets this job run before it SIGALRMs it.
+     *
+     * A `delay` step sleeps in this process and an `agent` step may legitimately
+     * spend `workless.agent.timeout` seconds (120 by default): the framework's
+     * 60 s default killed both mid-run. The queue's `retry_after` has to stay
+     * above this value, or the job is handed out again while it still runs.
+     */
+    public int $timeout = 600;
+
     private ?Execution $execution = null;
 
     public function __construct(Execution $execution)
@@ -189,6 +199,13 @@ class DispatcherJob implements ShouldQueue
             // Main execution loop
             $executed = [];
             $stepResults = [];
+
+            // A job killed by the worker (or by a restart) comes back with one
+            // try fewer. The steps that already completed must not run a second
+            // time: their outbound effects are not idempotent.
+            foreach ($this->execution->executionStepResults()->where('status', 'completed')->pluck('step_id') as $completedStepId) {
+                $executed[(int) $completedStepId] = true;
+            }
             if ($resumeStepId !== null && $steps->has((int) $resumeStepId)) {
                 // Mark only the steps upstream of the resume point as already
                 // run, so the resume step's dependency checks pass but its
@@ -223,6 +240,17 @@ class DispatcherJob implements ShouldQueue
 
                 if (isset($executed[$currentStepId])) {
                     if (empty($reRuns[$currentStepId])) {
+                        // A step that already completed is not run again, but
+                        // the run must continue past it — otherwise a resumed
+                        // job stops at the first step it had finished.
+                        foreach ($successConnections[$currentStepId] ?? [] as $conn) {
+                            $targetId = (int) $conn->target_step_id;
+
+                            if ($steps->has($targetId) && ! in_array($targetId, $queue, true)) {
+                                $queue[] = $targetId;
+                            }
+                        }
+
                         continue;
                     }
 
