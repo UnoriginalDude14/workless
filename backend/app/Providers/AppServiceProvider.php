@@ -35,9 +35,28 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('webhook', fn (Request $request) => Limit::perMinute(60)
             ->by((string) $request->route('token').'|'.$request->ip()));
 
-        // Every authenticated route is throttled per token (the Sanctum user).
-        RateLimiter::for('api', fn (Request $request) => Limit::perMinute((int) config('workless.rate_limits.api', 120))
-            ->by((string) ($request->user()?->id ?? $request->ip())));
+        // Every authenticated route is throttled per caller. An API key has no
+        // user, so it needs its own bucket — otherwise every client behind one
+        // NAT shares a quota and two keys on one host steal each other's.
+        //
+        // The bucket comes from the presented credential, not from
+        // `attributes('api_key')`: ThrottleRequests sits in the framework's
+        // middleware priority list and therefore runs *before* the key
+        // middleware, where that attribute is still null.
+        RateLimiter::for('api', function (Request $request) {
+            $token = (string) $request->bearerToken();
+
+            $caller = match (true) {
+                // A Sanctum token resolves a user here; an API key does not, so
+                // any other presented credential gets its own bucket, keyed on
+                // the token itself rather than on the address behind it.
+                $request->user() !== null => 'user:'.$request->user()->id,
+                $token !== '' => 'key:'.hash('sha256', $token),
+                default => 'ip:'.$request->ip(),
+            };
+
+            return Limit::perMinute((int) config('workless.rate_limits.api', 120))->by($caller);
+        });
 
         // The endpoints that enqueue work are capped tighter than reads: a
         // client that loops `execute` would otherwise grow the queue unbounded.

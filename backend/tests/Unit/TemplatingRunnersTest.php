@@ -15,13 +15,13 @@ class TemplatingRunnersTest extends TestCase
 {
     public function test_http_interpolates_url_headers_and_string_body(): void
     {
-        Http::fake(['api.example.com/*' => Http::response(['ok' => true], 200)]);
+        Http::fake(['example.com/*' => Http::response(['ok' => true], 200)]);
 
         $result = (new HttpRequestRunner)->run(
             ['user' => ['id' => 42], 'token' => 'abc', 'name' => 'Ada'],
             [
                 'method' => 'POST',
-                'url' => 'https://api.example.com/users/{{user.id}}',
+                'url' => 'https://example.com/users/{{user.id}}',
                 'headers' => ['Authorization' => 'Bearer {{token}}'],
                 'body' => '{"name":"{{name}}"}',
             ]
@@ -30,7 +30,7 @@ class TemplatingRunnersTest extends TestCase
         $this->assertTrue($result['success']);
 
         Http::assertSent(function (Request $request) {
-            return $request->url() === 'https://api.example.com/users/42'
+            return $request->url() === 'https://example.com/users/42'
                 && $request->hasHeader('Authorization', 'Bearer abc')
                 && $request->body() === '{"name":"Ada"}';
         });
@@ -38,12 +38,12 @@ class TemplatingRunnersTest extends TestCase
 
     public function test_http_headers_sent_as_a_json_string_are_decoded(): void
     {
-        Http::fake(['api.example.com/*' => Http::response([], 200)]);
+        Http::fake(['example.com/*' => Http::response([], 200)]);
 
         (new HttpRequestRunner)->run(
             ['token' => 'abc'],
             [
-                'url' => 'https://api.example.com/x',
+                'url' => 'https://example.com/x',
                 'headers' => '{"Authorization":"Bearer {{token}}"}',
             ]
         );
@@ -53,13 +53,13 @@ class TemplatingRunnersTest extends TestCase
 
     public function test_http_interpolates_nested_array_bodies(): void
     {
-        Http::fake(['api.example.com/*' => Http::response([], 201)]);
+        Http::fake(['example.com/*' => Http::response([], 201)]);
 
         (new HttpRequestRunner)->run(
             ['order' => ['id' => 7], 'email' => 'ada@example.com'],
             [
                 'method' => 'POST',
-                'url' => 'https://api.example.com/orders',
+                'url' => 'https://example.com/orders',
                 'body' => [
                     'order_id' => '{{order.id}}',
                     'customer' => ['email' => '{{email}}'],
@@ -80,18 +80,18 @@ class TemplatingRunnersTest extends TestCase
     public function test_http_exposes_json_and_reports_failures(): void
     {
         Http::fake([
-            'api.example.com/ok' => Http::response(['id' => 9, 'status' => 'done'], 200),
-            'api.example.com/bad' => Http::response(['error' => 'nope'], 422),
+            'example.com/ok' => Http::response(['id' => 9, 'status' => 'done'], 200),
+            'example.com/bad' => Http::response(['error' => 'nope'], 422),
         ]);
 
         $runner = new HttpRequestRunner;
 
-        $ok = $runner->run([], ['url' => 'https://api.example.com/ok']);
+        $ok = $runner->run([], ['url' => 'https://example.com/ok']);
         $this->assertTrue($ok['success']);
         $this->assertSame('done', $ok['data']['json']['status']);
         $this->assertSame(9, $ok['data']['json']['id']);
 
-        $bad = $runner->run([], ['url' => 'https://api.example.com/bad']);
+        $bad = $runner->run([], ['url' => 'https://example.com/bad']);
         $this->assertFalse($bad['success']);
         $this->assertSame(422, $bad['status']);
         $this->assertStringContainsString('HTTP 422', $bad['error']);

@@ -21,8 +21,14 @@ class EnsureRole
         $workspace = $request->attributes->get('workspace');
         $user = $request->user();
 
-        if (! $workspace || ! $user) {
+        if (! $workspace) {
             return response()->json(['message' => 'Unauthenticated.'], 401);
+        }
+
+        // An API key is authenticated but carries no role, so it can never
+        // pass a role gate — a leaked key must not mint its own replacement.
+        if (! $user) {
+            return response()->json(['message' => 'This action requires an admin session.'], 403);
         }
 
         $membership = TeamMember::query()

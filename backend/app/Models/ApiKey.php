@@ -2,11 +2,19 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Str;
 
 class ApiKey extends Model
 {
+    /**
+     * Prefix that tells an API key from a Sanctum token before any database
+     * lookup: the auth middleware switches on it.
+     */
+    public const TOKEN_PREFIX = 'wk_';
+
     protected $fillable = [
         'workspace_id',
         'name',
@@ -15,6 +23,9 @@ class ApiKey extends Model
         'expires_at',
         'permissions',
     ];
+
+    /** The hash is a credential in its own right: never serialise it. */
+    protected $hidden = ['key_hash'];
 
     protected function casts(): array
     {
@@ -30,5 +41,27 @@ class ApiKey extends Model
     public function workspace(): BelongsTo
     {
         return $this->belongsTo(Workspace::class);
+    }
+
+    public static function generateToken(): string
+    {
+        return self::TOKEN_PREFIX.Str::random(48);
+    }
+
+    public static function hashToken(string $plaintext): string
+    {
+        return hash('sha256', $plaintext);
+    }
+
+    public function scopeUsable(Builder $query): Builder
+    {
+        return $query->where(
+            fn (Builder $query) => $query->whereNull('expires_at')->orWhere('expires_at', '>', now())
+        );
+    }
+
+    public function isUsable(): bool
+    {
+        return $this->expires_at === null || $this->expires_at->isFuture();
     }
 }

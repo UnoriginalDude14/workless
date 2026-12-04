@@ -24,6 +24,17 @@ class HttpRequestRunner implements StepRunnerInterface
             ];
         }
 
+        // A member writes this URL: the destination is checked before anything
+        // is sent, on the resolved addresses, and redirects are not followed.
+        $target = HttpTargetGuard::inspect($url);
+
+        if ($target['rejection'] !== null) {
+            return [
+                'success' => false,
+                'error' => $target['rejection'],
+            ];
+        }
+
         $rawHeaders = $config['headers'] ?? [];
 
         // The builder stores headers as a JSON string; API clients send an object.
@@ -48,8 +59,28 @@ class HttpRequestRunner implements StepRunnerInterface
             $body = $this->interpolateArray($body, $input);
         }
 
+        $options = ['allow_redirects' => false];
+
+        // Dial the address that was checked: the client must not ask the
+        // resolver again, or a name that answers public then loopback walks in.
+        if ($target['resolve'] !== []) {
+            // Pinning is the point: without the curl handler Guzzle would send
+            // the request from a second, unchecked resolution and the TOCTOU
+            // window the guard exists to close would reopen.
+            if (! defined('CURLOPT_RESOLVE')) {
+                return [
+                    'success' => false,
+                    'error' => 'HTTP request refused: the curl extension is required to pin the checked address.',
+                ];
+            }
+
+            $options['curl'] = [CURLOPT_RESOLVE => $target['resolve']];
+        }
+
         try {
-            $request = Http::withHeaders($headers)->timeout($timeout);
+            $request = Http::withHeaders($headers)
+                ->withOptions($options)
+                ->timeout($timeout);
 
             if (in_array($method, ['POST', 'PUT', 'PATCH', 'DELETE'], true) && $body !== null) {
                 $payload = is_string($body) ? $body : (string) json_encode($body);

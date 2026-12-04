@@ -6,7 +6,7 @@ All routes are under `/api`. Everything except `POST /auth/register`,
 Full list, generated from the app itself:
 
 ```bash
-cd backend && php artisan route:list --path=api      # 66 routes
+cd backend && php artisan route:list --path=api      # 69 routes
 ```
 
 ## A real session
@@ -219,6 +219,26 @@ curl -s -X POST localhost:8000/api/integrations/slack/connect \
 # 422 {"message":"This workflow has no steps to run."}
 ```
 
+## API keys
+
+External callers do not need a user session: an admin mints a key and the caller
+sends it in the same `Authorization: Bearer` header Sanctum uses.
+
+```bash
+curl -s -X POST localhost:8123/api/keys -H "Authorization: Bearer ***" \
+  -H 'Content-Type: application/json' --data-raw '{"name":"CI"}'
+# 201 {"data":{"id":1,"name":"CI","key":"wk_…","expires_at":null,...}}
+
+curl -s localhost:8123/api/workflows -H "Authorization: Bearer ***"
+```
+
+- the plaintext is returned **once**; only its SHA-256 is stored
+- `GET /api/keys` lists `name`, `last_used_at` and `created_at`, never the secret
+- `DELETE /api/keys/{id}` revokes it
+- a key is scoped to its workspace: another workspace's workflow answers 404
+- a key cannot mint or revoke keys — that stays an admin session action
+- `expires_at` is optional; an expired key is refused like a revoked one
+
 ## Conventions
 
 - Errors are JSON on any `/api/*` path, whatever the `Accept` header.
@@ -262,6 +282,9 @@ method and path.
 | GET | `/api/integrations` |
 | POST | `/api/integrations/{type}/connect` |
 | GET | `/api/metrics` |
+| GET | `/api/keys` |
+| POST | `/api/keys` |
+| DELETE | `/api/keys/{key}` |
 | GET | `/api/queue/failed` |
 | DELETE | `/api/queue/failed/{id}` |
 | POST | `/api/queue/failed/{id}/retry` |

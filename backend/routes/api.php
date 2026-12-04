@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AnalyticsController;
+use App\Http\Controllers\Api\ApiKeyController;
 use App\Http\Controllers\Api\ApprovalController;
 use App\Http\Controllers\Api\AssistantController;
 use App\Http\Controllers\Api\AuthController;
@@ -17,6 +18,7 @@ use App\Http\Controllers\Api\WebhookTriggerController;
 use App\Http\Controllers\Api\WorkflowController;
 use App\Http\Controllers\Api\WorkflowVersionController;
 use App\Http\Controllers\MetricsController;
+use App\Http\Middleware\AuthenticateApiKey;
 use App\Http\Middleware\SetCurrentWorkspace;
 use Illuminate\Support\Facades\Route;
 
@@ -37,11 +39,18 @@ Route::get('/audit/{execution}', [ExecutionController::class, 'sharedAudit'])
     ->name('audit.share');
 
 // ========== Protected Routes ==========
-Route::middleware(['auth:sanctum', SetCurrentWorkspace::class, 'throttle:api'])->group(function () {
+// AuthenticateApiKey accepts a `wk_…` key or a Sanctum token on the same
+// routes; both resolve the workspace the controllers below assume.
+Route::middleware([AuthenticateApiKey::class, SetCurrentWorkspace::class, 'throttle:api'])->group(function () {
 
     // Auth
     Route::get('/auth/me', [AuthController::class, 'me']);
     Route::post('/auth/logout', [AuthController::class, 'logout'])->withoutMiddleware([SetCurrentWorkspace::class]);
+
+    // API keys. Admin-only: a key must not mint or revoke keys.
+    Route::get('/keys', [ApiKeyController::class, 'index'])->middleware('role:admin');
+    Route::post('/keys', [ApiKeyController::class, 'store'])->middleware('role:admin');
+    Route::delete('/keys/{key}', [ApiKeyController::class, 'destroy'])->middleware('role:admin');
 
     // Workflows. Deleting one is admin-only; everything else is member-visible.
     Route::apiResource('workflows', WorkflowController::class)->except(['destroy']);
