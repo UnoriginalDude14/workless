@@ -227,7 +227,7 @@ function DataFlowEdge({
           className="overflow-visible"
           style={{ pointerEvents: "none" }}
         >
-          <div className="bg-surface rounded-none shadow-xl border border-rule p-3 text-xs">
+          <div className="bg-surface rounded-none border border-rule p-3 text-xs">
             <div className="font-semibold text-paper mb-1 truncate">
               {sourceLabel} → {targetLabel}
             </div>
@@ -309,7 +309,7 @@ function DataFlowEdge({
           >
             Supprimer la connexion
           </DropdownMenuItem>
-          <DropdownMenuSeparator className="bg-zinc-200" />
+          <DropdownMenuSeparator className="bg-rule" />
           {(
             [
               ["success", "Succès"],
@@ -326,7 +326,7 @@ function DataFlowEdge({
               {label}
             </DropdownMenuItem>
           ))}
-          <DropdownMenuSeparator className="bg-zinc-200" />
+          <DropdownMenuSeparator className="bg-rule" />
           <DropdownMenuItem
             className="text-paper focus:bg-raised cursor-pointer"
             onClick={handleViewData}

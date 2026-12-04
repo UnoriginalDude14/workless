@@ -543,6 +543,8 @@ export default function WorkflowBuilderPage() {
   }, [executionId]);
 
   // Drag & Drop handlers
+  const canvasRef = useRef<HTMLDivElement>(null);
+
   const onDragOver = useCallback((event: React.DragEvent) => {
     event.preventDefault();
     event.dataTransfer.dropEffect = "move";
@@ -570,6 +572,28 @@ export default function WorkflowBuilderPage() {
     event.dataTransfer.setData("application/reactflow", type);
     event.dataTransfer.effectAllowed = "move";
   };
+
+  /**
+   * Issue #20: the palette was drag-only, so a keyboard user could not add a step
+   * at all. A click (or Enter/Space on the palette button) drops the step in the
+   * middle of the canvas, offset a little per node so they do not stack in one
+   * pile — the layout button and a drag are still there for placing it precisely.
+   */
+  const addNodeAtCenter = useCallback(
+    (type: string) => {
+      const rect = canvasRef.current?.getBoundingClientRect();
+      if (!reactFlowInstance || !rect) return;
+
+      const centre = reactFlowInstance.screenToFlowPosition({
+        x: rect.left + rect.width / 2,
+        y: rect.top + rect.height / 2,
+      });
+      const offset = (nodes.length % 4) * 28;
+
+      addNode(type, { x: centre.x + offset, y: centre.y + offset });
+    },
+    [reactFlowInstance, addNode, nodes.length]
+  );
 
   const onNodeClick = useCallback(
     (_: React.MouseEvent, node: Node) => {
@@ -852,13 +876,18 @@ export default function WorkflowBuilderPage() {
         <div className="flex items-center gap-3">
           <Link
             href="/dashboard/workflows"
-            className="text-faint hover:text-paper"
+            aria-label="Retour aux workflows"
+            className="text-faint hover:text-paper focus-visible:outline focus-visible:outline-2 focus-visible:outline-signal"
           >
-            <ArrowLeft className="h-5 w-5" />
+            <ArrowLeft className="h-5 w-5" aria-hidden="true" />
           </Link>
           <div className="flex items-center gap-2">
+            {/* The name is the page's heading: before this there was no <h1>
+                at all, so a screen reader had nothing to orient on (#20). */}
+            <h1 className="sr-only">{workflowMeta?.name || "Workflow"}</h1>
             <input
               value={workflowMeta?.name || "Workflow"}
+              aria-label="Nom du workflow"
               onChange={(e) =>
                 useWorkflowStore.getState().setWorkflowMeta({ name: e.target.value })
               }
@@ -1024,7 +1053,7 @@ export default function WorkflowBuilderPage() {
           {/* Execute button */}
           <Button
             size="sm"
-            className="bg-ok hover:bg-ok text-paper"
+            className="bg-ok hover:bg-ok text-ground"
             onClick={handleExecute}
             disabled={executeMutation.isPending || isExecuting}
           >
@@ -1052,7 +1081,13 @@ export default function WorkflowBuilderPage() {
       {/* Main area */}
       <div className="flex flex-1 overflow-hidden relative">
         {/* Step palette sidebar */}
-        <aside className="w-56 border-r border-rule bg-surface p-3 space-y-2 overflow-y-auto shrink-0">
+        <aside
+          className="w-56 border-r border-rule bg-surface p-3 space-y-2 overflow-y-auto shrink-0"
+          // axe: a scrollable region must be reachable by keyboard, and two
+          // <aside> landmarks with no name are indistinguishable (#20).
+          tabIndex={0}
+          aria-label="Palette des étapes"
+        >
           <p className="text-xs font-medium text-faint uppercase tracking-wider mb-3">
             Steps
           </p>
@@ -1063,18 +1098,20 @@ export default function WorkflowBuilderPage() {
             {paletteItems
               .filter((item) => item.category === "trigger")
               .map((item) => (
-                <div
+                <button
                   key={item.type}
+                  type="button"
                   draggable
                   onDragStart={(e) => onDragStart(e, item.type)}
-                  className={`flex items-center gap-2 rounded-none border bg-surface px-3 py-2 text-sm text-paper cursor-grab hover:bg-raised transition-colors ${categoryColors[item.category]}`}
+                  onClick={() => addNodeAtCenter(item.type)}
+                  className={`flex w-full items-center gap-2 rounded-none border bg-surface px-3 py-2 text-sm text-paper cursor-grab hover:bg-raised transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-signal ${categoryColors[item.category]}`}
                 >
                   <div
                     className={`h-2 w-2 rounded-none ${categoryDotColors[item.category]}`}
                   />
                   {item.icon}
                   {item.label}
-                </div>
+                </button>
               ))}
           </div>
 
@@ -1084,18 +1121,20 @@ export default function WorkflowBuilderPage() {
             {paletteItems
               .filter((item) => item.category === "action")
               .map((item) => (
-                <div
+                <button
                   key={item.type}
+                  type="button"
                   draggable
                   onDragStart={(e) => onDragStart(e, item.type)}
-                  className={`flex items-center gap-2 rounded-none border bg-surface px-3 py-2 text-sm text-paper cursor-grab hover:bg-raised transition-colors ${categoryColors[item.category]}`}
+                  onClick={() => addNodeAtCenter(item.type)}
+                  className={`flex w-full items-center gap-2 rounded-none border bg-surface px-3 py-2 text-sm text-paper cursor-grab hover:bg-raised transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-signal ${categoryColors[item.category]}`}
                 >
                   <div
                     className={`h-2 w-2 rounded-none ${categoryDotColors[item.category]}`}
                   />
                   {item.icon}
                   {item.label}
-                </div>
+                </button>
               ))}
           </div>
 
@@ -1104,24 +1143,26 @@ export default function WorkflowBuilderPage() {
             <div className="space-y-1 pt-2 border-t border-rule">
               <p className="text-xs text-faint mb-1">Types de cette instance</p>
               {customPaletteItems.map((item) => (
-                <div
+                <button
                   key={item.type}
+                  type="button"
                   draggable
                   onDragStart={(e) => onDragStart(e, item.type)}
-                  className="flex items-center gap-2 rounded-none border border-rule-strong border-dashed bg-surface px-3 py-2 text-sm text-muted cursor-grab hover:bg-raised transition-colors"
+                  onClick={() => addNodeAtCenter(item.type)}
+                  className="flex w-full items-center gap-2 rounded-none border border-rule-strong border-dashed bg-surface px-3 py-2 text-sm text-muted cursor-grab hover:bg-raised transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-signal"
                   title="Enregistré dans config/workless.php — voir docs/steps.md"
                 >
                   <div className="h-2 w-2 rounded-none bg-faint" />
                   {item.icon}
                   <span className="font-mono text-xs">{item.label}</span>
-                </div>
+                </button>
               ))}
             </div>
           )}
         </aside>
 
         {/* Canvas */}
-        <div className="flex-1 bg-ground">
+        <div className="flex-1 bg-ground" ref={canvasRef}>
           <ReactFlowProvider>
             <ReactFlow
               nodes={nodes}
@@ -1199,7 +1240,7 @@ export default function WorkflowBuilderPage() {
         {/* Execution overlay */}
         {isExecuting && (
           <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-10">
-            <div className="bg-surface/95 border border-rule-strong rounded-none shadow-xl px-4 py-3 min-w-[280px] backdrop-blur-sm">
+            <div className="bg-surface border border-rule-strong px-4 py-3 min-w-[280px]">
               <div className="flex items-center gap-2 mb-2">
                 <span className="w-2 h-2 rounded-none bg-blue-500 animate-pulse" />
                 <span className="text-sm font-medium text-paper">
@@ -1227,7 +1268,7 @@ export default function WorkflowBuilderPage() {
         {/* Edge data viewer dialog */}
         {edgeDataDialog.open && (
           <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-ground/85"
             onClick={() => setEdgeDataDialog({ open: false })}
           >
             <div
@@ -1263,12 +1304,12 @@ export default function WorkflowBuilderPage() {
                 </pre>
               </div>
               <div className="px-5 py-3 border-t border-rule flex justify-end">
-                <button
+                <Button
+                  variant="outline"
                   onClick={() => setEdgeDataDialog({ open: false })}
-                  className="px-4 py-2 text-sm font-medium text-faint bg-zinc-100 hover:bg-zinc-200 rounded-none transition-colors"
                 >
                   Close
-                </button>
+                </Button>
               </div>
             </div>
           </div>

@@ -144,6 +144,14 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
   asserts the graph it creates, so a recipe cannot rot (#9).
 
 ### Fixed
+- **The builder was the last screen still floating.** The Ledger migration left
+  shadows and blurs behind: the edge tooltip and the node menu carried
+  `shadow-xl`/`shadow-md`, the modal scrim and the tooltip used `backdrop-blur`,
+  and `AiNode` was still on hardcoded blue/purple borders with a `ring-zinc-900`
+  focus ring — four `zinc-*` classes and a translucent panel, in a design system
+  that has neither. Panels now separate by a rule and a step of surface, status
+  ink comes from `nodeInk()`, and the last raw light button in the builder uses
+  the kit's outline variant. Nothing floats, nothing glows.
 - **`database_query` could read every workspace.** The step ran whatever `SELECT`
   the config carried, wrapped so it could not write — which answered writes and
   said nothing about *whose* rows: `select * from executions` returned every
