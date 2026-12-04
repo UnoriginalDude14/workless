@@ -60,6 +60,7 @@ import DataFlowEdge from "@/components/workflow/edges/DataFlowEdge";
 
 // Custom node imports
 import TriggerNode from "@/components/workflow/nodes/TriggerNode";
+import ScheduleNode from "@/components/workflow/nodes/ScheduleNode";
 import ActionNode from "@/components/workflow/nodes/ActionNode";
 import ConditionNode from "@/components/workflow/nodes/ConditionNode";
 import DelayNode from "@/components/workflow/nodes/DelayNode";
@@ -76,7 +77,7 @@ import GenericStepNode from "@/components/workflow/nodes/GenericStepNode";
 const nodeTypes = {
   trigger: TriggerNode,
   webhook: WebhookNode,
-  schedule: TriggerNode,
+  schedule: ScheduleNode,
   action: ActionNode,
   condition: ConditionNode,
   delay: DelayNode,
