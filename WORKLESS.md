@@ -407,7 +407,7 @@ en production — sans ça, aucune planification ne se déclenche.
 
 ### PHASE 3 — Écosystème — **en cours**
 - [x] Multi-tenant (workspaces, teams, rôles `admin`/`member` + middleware `role`)
-- [~] Rate limiting (login 5/min, register 10/h, webhook 60/min) — le modèle `ApiKey` existe mais **aucune route ne l'expose**
+- [~] Rate limiting (login 5/min, register 10/h, webhook 60/min) — les clés d'API sont exposées depuis `GET/POST/DELETE /api/keys` (admin seulement, `ApiKeyController`) ; il manque un quota **par clé**
 - [—] Webhook sortant / réponse synchrone — **retiré par conception** : le moteur est asynchrone, le contrat est `{"status":"accepted","execution_id":N}`
 - [~] Code step — `node:vm` **derrière `WORKLESS_CODE_STEP_ENABLED`** (opt-in, refus explicite au run) ; sandbox conteneur encore à faire
 - [ ] Librairie communautaire de workflows
@@ -418,10 +418,10 @@ en production — sans ça, aucune planification ne se déclenche.
 - [x] Replay auditable (`POST /executions/{id}/replay` sur une copie de la définition épinglée + `GET /executions/{id}/audit`)
 - [x] Comparaison de deux exécutions (`GET /executions/{id}/compare` — première divergence, étape par étape)
 
-**État au 2026-12-02 (mesuré, pas estimé) :** 225 tests / 1 015 assertions
-(224 passés, 1 skip expliqué), **55 routes `/api`**, 18 types de steps, 8 templates,
-CI à 4 jobs (backend, frontend, e2e, images Docker), 0 avis de sécurité npm **et** PHP,
-4 specs Playwright. Les chiffres de cette ligne sont re-mesurés à chaque release —
+**État au 2026-12-04 (mesuré, pas estimé) :** 363 tests / 1 593 assertions
+(362 passés, 1 skip expliqué), **69 routes `/api`**, 18 types de steps, 8 templates,
+22 tests Playwright sur 10 specs, CI à 5 jobs (backend, frontend, e2e, images Docker,
+CodeQL JS/TS). Les chiffres de cette ligne sont re-mesurés à chaque release —
 voir [[docs/RELEASING]] pour la procédure et les portes à franchir.
 
 ---
