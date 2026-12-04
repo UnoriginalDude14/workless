@@ -40,7 +40,7 @@ Everything below is covered by the test suite, not by a mock-up.
 | Templates | 8 starter workflows, integrity-checked (no cycle, no orphan, known types) | `TemplateTest` |
 | Analytics | computed from real executions (success rate, median duration, per-day series) | `AnalyticsTest` |
 | Webhooks | HMAC signature + `Idempotency-Key`, replay-safe | `WebhookTest` |
-| Web client | login / register / logout wired to Sanctum, every request carries the token, 401 clears it and returns to the login page | `frontend/e2e` (Playwright) + hand checks |
+| Web client | login / register / logout wired to Sanctum, every request carries the token, 401 clears it and returns to the login page | `frontend/e2e` — the login and register **forms** are driven in a browser (wrong password, short password, successful signup), and each page asserts a number it computed against the API's own; logout and the 401 redirect are still hand checks |
 | Contributor path | a fresh clone reaches a green suite with the two commands in `CONTRIBUTING.md` | verified on a clean clone: `composer install`, then `DB_CONNECTION=sqlite DB_DATABASE=:memory: php artisan test` |
 
 ## Scope
@@ -65,11 +65,15 @@ security boundary: one process, one database role.
 
 Stated up front so nobody discovers them at 2am:
 
-- **Seven browser specs, not a suite.** Playwright covers the builder (login → drag a
-  step → save → reload → graph persisted), the executions list and its pager, retry from
-  a failed step, the comparison of two runs, a step type registered outside the built-in
-  list, and an axe accessibility pass on the builder. Everything else in the client is
-  still checked by `tsc`, `build` and hand.
+- **22 browser tests across 8 specs, not a suite.** Playwright drives the login and
+  register **forms** for real (wrong password, short password, successful signup), and
+  opens every page of the client asserting a number it computed against the API's own
+  (workflow count, success rate, pending approvals, failed jobs, the schedule list).
+  It also covers the builder — drag a step, save, reload, graph persisted, an axe pass
+  and a keyboard-only path — the executions list and its pager, retry from a failed
+  step, the comparison of two runs, the run ribbon with its audit document, and a step
+  type registered outside the built-in list. What is still hand-checked: logout, the
+  401 redirect, and the live SSE refresh.
 - **Live view is SSE, not WebSocket.** The execution detail page subscribes to
   `GET /executions/{id}/stream` (server-sent events over the same PHP process —
   no Reverb, no second service) and closes the connection when the run ends.

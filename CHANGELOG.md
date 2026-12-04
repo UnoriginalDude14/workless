@@ -7,6 +7,20 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 ## [Unreleased]
 
 ### Added
+- **The builder has a keyboard path.** The palette entries were draggable `<div>`s,
+  so there was no way to add a step without a mouse: they are `<button>`s now, and
+  a click or Enter drops the step in the middle of the canvas. A node announces
+  `Étape <label>, type <type>` instead of its label alone, the page has a real
+  `<h1>`, the icon-only back link is named, the workflow-name input and the
+  scrollable palette are labelled, and "Exécuter" went from 2.46:1 to a legible
+  ink on green — axe reported six violations on the page, it reports none (#20).
+- **CodeQL on every push, pull request and week.** The JavaScript/TypeScript half
+  of the repo is analysed with `build-mode: none`. CodeQL has no PHP support, so
+  the Laravel API is not covered by it (#18).
+- **22 browser tests across 8 specs.** The login and register forms are driven for
+  real, and each page of the client asserts a number it computed against the API's
+  own — workflow count, success rate, pending approvals, failed jobs, the schedule
+  list (#32).
 - **A run can be shared without giving anyone an account.** `POST
   /api/executions/{id}/audit/share` mints a signed URL (7 days,
   `WORKLESS_AUDIT_SHARE_DAYS`) that opens the audit document at
