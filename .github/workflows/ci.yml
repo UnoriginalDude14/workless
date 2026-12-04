@@ -58,6 +58,12 @@ jobs:
       - name: Check formatting (Pint)
         run: ./vendor/bin/pint --test
 
+      # The bridge is plain Node and ships with no test runner; node --test is
+      # built in, and ubuntu-latest already provides Node. Its queue guards are
+      # what keeps a serialized queue from becoming an unbounded one.
+      - name: Bridge guard tests (node)
+        run: node --test scripts/
+
       - name: Run tests
         run: php artisan test
 
