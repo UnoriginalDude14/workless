@@ -17,7 +17,42 @@ interface ConfigField {
   type: "text" | "number" | "select" | "textarea" | "keyvalue" | "password";
   options?: { label: string; value: string }[];
   placeholder?: string;
+  /** One sentence under the input: what goes here, where it comes from. */
+  help?: string;
 }
+
+/**
+ * Filled-in examples for the step that asks the most open questions. A preset
+ * only writes the keys it knows, so it never erases what is already typed.
+ */
+const HTTP_PRESETS: { label: string; config: Record<string, unknown> }[] = [
+  {
+    label: "GitHub : mon profil",
+    config: {
+      method: "GET",
+      url: "https://api.github.com/user",
+      headers: '{"Authorization": "Bearer {{token}}"}',
+    },
+  },
+  {
+    label: "Slack webhook",
+    config: {
+      method: "POST",
+      url: "https://hooks.slack.com/services/XXX/YYY/ZZZ",
+      headers: '{"Content-Type": "application/json"}',
+      body: '{"text": "{{message}}"}',
+    },
+  },
+  {
+    label: "POST JSON",
+    config: {
+      method: "POST",
+      url: "https://api.example.com/hook",
+      headers: '{"Content-Type": "application/json"}',
+      body: '{"value": "{{input}}"}',
+    },
+  },
+];
 
 /**
  * Types this panel draws a form for.
@@ -70,6 +105,7 @@ function getFieldsForStepType(stepType: string): ConfigField[] {
           key: "method",
           label: "Method",
           type: "select",
+          help: "GET reads, POST creates, PUT/PATCH updates, DELETE removes. The server sends the request, not your browser.",
           options: [
             { label: "GET", value: "GET" },
             { label: "POST", value: "POST" },
@@ -77,10 +113,34 @@ function getFieldsForStepType(stepType: string): ConfigField[] {
             { label: "DELETE", value: "DELETE" },
           ],
         },
-        { key: "url", label: "URL", type: "text", placeholder: "https://api.example.com/endpoint" },
-        { key: "headers", label: "Headers (JSON)", type: "textarea", placeholder: '{"Authorization": "Bearer {{token}}"}' },
-        { key: "body", label: "Body", type: "textarea", placeholder: '{"key": "{{value}}"}' },
-        { key: "timeout", label: "Timeout (seconds)", type: "number", placeholder: "30" },
+        {
+          key: "url",
+          label: "URL",
+          type: "text",
+          placeholder: "https://api.example.com/endpoint",
+          help: "The full address, called by the Workless server (not by your browser). It must be reachable from the backend container; private and loopback addresses are refused.",
+        },
+        {
+          key: "headers",
+          label: "Headers (JSON)",
+          type: "textarea",
+          placeholder: '{"Authorization": "Bearer {{token}}"}',
+          help: 'A JSON object, one header per line. {{field}} is replaced by the value the previous step produced.',
+        },
+        {
+          key: "body",
+          label: "Body",
+          type: "textarea",
+          placeholder: '{"key": "{{value}}"}',
+          help: "Sent as-is with POST, PUT, PATCH and DELETE. {{field}} is interpolated here too.",
+        },
+        {
+          key: "timeout",
+          label: "Timeout (seconds)",
+          type: "number",
+          placeholder: "30",
+          help: "Past this, the step fails with the cURL error instead of hanging the run.",
+        },
       ];
     case "condition":
       return [
@@ -319,7 +379,11 @@ export default function StepConfigPanel({
     hasHandWrittenForm || describedFields.length === 0
       ? declaredFields
       : [{ key: "label", label: "Label", type: "text" as const, placeholder: "Step label" }, ...describedFields];
-  const showsJsonEditor = !hasHandWrittenForm && describedFields.length === 0;
+  // A hand-written form covers the keys it knows; the raw editor stays one click
+  // away so a configuration the form does not surface is not lost.
+  const [showRawEditor, setShowRawEditor] = useState(false);
+  const showsJsonEditor =
+    (!hasHandWrittenForm && describedFields.length === 0) || showRawEditor;
   const [rawConfig, setRawConfig] = useState(() => JSON.stringify(existingConfig, null, 2));
   const [rawError, setRawError] = useState<string | null>(null);
   const [loadedNodeId, setLoadedNodeId] = useState(node.id);
@@ -395,6 +459,7 @@ export default function StepConfigPanel({
     setLabel((node.data?.label as string) || "");
     setRawConfig(JSON.stringify(existingConfig, null, 2));
     setRawError(null);
+    setShowRawEditor(false);
   }
 
   // Applied on blur, not on every keystroke: intermediate JSON is invalid, and
@@ -467,6 +532,23 @@ export default function StepConfigPanel({
             onChange={(cron) => updateConfig("cron", cron)}
           />
         )}
+        {stepType === "http_request" && !showsJsonEditor && (
+          <div>
+            <p className="text-xs font-medium text-muted mb-1.5">Start from an example</p>
+            <div className="flex flex-wrap gap-1.5">
+              {HTTP_PRESETS.map((preset) => (
+                <button
+                  key={preset.label}
+                  type="button"
+                  onClick={() => setConfig({ ...config, ...preset.config })}
+                  className="text-[11px] px-2 py-1 border border-rule-strong text-muted hover:text-paper hover:border-rule"
+                >
+                  {preset.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         {fields.map((field) => (
           <div key={field.key}>
             <label className="block text-xs font-medium text-muted mb-1.5">
@@ -536,8 +618,27 @@ export default function StepConfigPanel({
                 }}
               />
             )}
+            {field.help && (
+              <p className="mt-1 text-[11px] leading-snug text-faint">{field.help}</p>
+            )}
           </div>
         ))}
+        {hasHandWrittenForm && (
+          <button
+            type="button"
+            onClick={() => {
+              if (!showRawEditor) {
+                setRawConfig(JSON.stringify(config, null, 2));
+              } else {
+                commitRawConfig();
+              }
+              setShowRawEditor(!showRawEditor);
+            }}
+            className="self-start text-[11px] text-faint underline underline-offset-2 hover:text-paper"
+          >
+            {showRawEditor ? "Revenir au formulaire" : "Éditer la config brute (JSON)"}
+          </button>
+        )}
         {showsJsonEditor && (
           <div>
             <label className="block text-xs font-medium text-muted mb-1.5">

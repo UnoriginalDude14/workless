@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import type { Node } from "@xyflow/react";
 import { describe, expect, it, vi } from "vitest";
 import StepConfigPanel from "./StepConfigPanel";
@@ -40,6 +40,28 @@ describe("StepConfigPanel", () => {
     expect(screen.getByText("Body")).toBeInTheDocument();
     expect(screen.getByText("Timeout (seconds)")).toBeInTheDocument();
     expect(screen.queryByText("Delay (seconds)")).not.toBeInTheDocument();
+  });
+
+  it("says what each HTTP field expects, and a preset fills it (#53)", () => {
+    renderPanel("http_request");
+
+    expect(screen.getByText(/called by the Workless server/)).toBeInTheDocument();
+    expect(screen.getByText(/replaced by the value the previous step produced/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "GitHub : mon profil" }));
+
+    expect(screen.getByDisplayValue("https://api.github.com/user")).toBeInTheDocument();
+    expect(screen.getByDisplayValue('{"Authorization": "Bearer {{token}}"}')).toBeInTheDocument();
+  });
+
+  it("keeps the raw JSON escape hatch beside a hand-written form (#53)", () => {
+    renderPanel("http_request");
+
+    fireEvent.click(screen.getByRole("button", { name: /config brute/i }));
+
+    // the raw editor is what lets a key the form does not surface survive
+    expect(screen.getByDisplayValue("{}")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /revenir au formulaire/i })).toBeInTheDocument();
   });
 
   it("renders the delay field for a delay step and no HTTP field", () => {
