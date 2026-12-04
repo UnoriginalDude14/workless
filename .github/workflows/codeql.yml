@@ -1,0 +1,54 @@
+# CodeQL: static analysis for the two languages this repo ships.
+#
+# Neither language needs a build here — PHP and TypeScript are extracted from
+# source, so `build-mode` stays at its default (`none`) and no dependency has to
+# be installed before the scan.
+#
+# One matrix entry per language rather than one job for both: a failure in one
+# language keeps the other's result, and the alert categories stay separate.
+name: CodeQL
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  schedule:
+    # Weekly, off-peak: a new query pack lands regularly, and a repository that
+    # changes slowly should still be told when the rules change.
+    - cron: "17 3 * * 1"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze:
+    name: analyze (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    permissions:
+      # Needed to upload the SARIF results; everything else is read-only.
+      security-events: write
+      contents: read
+      actions: read
+      packages: read
+
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [php, javascript-typescript]
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v4
+        with:
+          languages: ${{ matrix.language }}
+
+      - name: Analyze
+        uses: github/codeql-action/analyze@v4
+        with:
+          category: "/language:${{ matrix.language }}"
