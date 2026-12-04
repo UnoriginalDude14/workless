@@ -2,6 +2,7 @@
 
 import { memo } from "react";
 import { Handle, Position, type NodeProps, type Node } from "@xyflow/react";
+import { nodeInk, nodeTint } from "@/lib/node-ink";
 import { Clock, XCircle } from "lucide-react";
 
 type DelayNodeData = {
@@ -15,13 +16,7 @@ type DelayNodeType = Node<DelayNodeData, "delay">;
 function DelayNode({ data, selected }: NodeProps<DelayNodeType>) {
   const execStatus = data.executionStatus;
 
-  const getBorderColor = () => {
-    if (execStatus === "pending") return "#eab308";
-    if (execStatus === "running") return "#3b82f6";
-    if (execStatus === "completed") return "#22c55e";
-    if (execStatus === "failed") return "#ef4444";
-    return "#3b82f6";
-  };
+  const getBorderColor = () => nodeInk(execStatus);
 
   const getPulseClass = () => {
     if (execStatus === "pending") return "animate-pulse";
@@ -31,8 +26,7 @@ function DelayNode({ data, selected }: NodeProps<DelayNodeType>) {
 
   const getSelectedShadow = () => {
     if (selected) {
-      const color = getBorderColor();
-      return `shadow-[0_0_0_2px_${color}]`;
+      return "outline outline-1 outline-signal outline-offset-2";
     }
     return "";
   };
@@ -50,10 +44,10 @@ function DelayNode({ data, selected }: NodeProps<DelayNodeType>) {
       <div className="flex items-center gap-2">
         <div
           className="flex items-center justify-center w-7 h-7 rounded-none"
-          style={{ backgroundColor: execStatus === "failed" ? "rgba(239,68,68,0.2)" : "rgba(59,130,246,0.2)" }}
+          style={{ backgroundColor: execStatus === "failed" ? nodeTint("failed") : nodeTint(execStatus) }}
         >
           {execStatus === "failed" ? (
-            <XCircle className="h-4 w-4" style={{ color: "#ef4444" }} />
+            <XCircle className="h-4 w-4" style={{ color: nodeInk("failed") }} />
           ) : (
             <Clock className="h-4 w-4" style={{ color: getBorderColor() }} />
           )}
@@ -62,10 +56,10 @@ function DelayNode({ data, selected }: NodeProps<DelayNodeType>) {
           {data.label || "Delay"}
         </span>
         {execStatus === "running" && (
-          <span className="w-2 h-2 rounded-none bg-blue-500 animate-ping" />
+          <span className="w-2 h-2 rounded-none bg-current animate-ping" />
         )}
         {execStatus === "completed" && (
-          <span className="text-green-500 text-xs">✓</span>
+          <span className="text-ok text-xs">✓</span>
         )}
       </div>
       <Handle

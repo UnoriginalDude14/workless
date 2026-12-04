@@ -2,6 +2,7 @@
 
 import { memo } from "react";
 import { Handle, Position, type NodeProps, type Node } from "@xyflow/react";
+import { nodeInk, nodeTint } from "@/lib/node-ink";
 import { UserCheck, XCircle } from "lucide-react";
 
 type ApprovalNodeData = {
@@ -15,14 +16,7 @@ type ApprovalNodeType = Node<ApprovalNodeData, "approval">;
 function ApprovalNode({ data, selected }: NodeProps<ApprovalNodeType>) {
   const execStatus = data.executionStatus;
 
-  const getBorderColor = () => {
-    if (execStatus === "pending") return "#eab308";
-    if (execStatus === "running") return "#3b82f6";
-    if (execStatus === "paused") return "#f59e0b";
-    if (execStatus === "completed") return "#22c55e";
-    if (execStatus === "failed") return "#ef4444";
-    return "#ec4899";
-  };
+  const getBorderColor = () => nodeInk(execStatus);
 
   const getPulseClass = () => {
     if (execStatus === "pending") return "animate-pulse";
@@ -33,8 +27,7 @@ function ApprovalNode({ data, selected }: NodeProps<ApprovalNodeType>) {
 
   const getSelectedShadow = () => {
     if (selected) {
-      const color = getBorderColor();
-      return `shadow-[0_0_0_2px_${color}]`;
+      return "outline outline-1 outline-signal outline-offset-2";
     }
     return "";
   };
@@ -52,10 +45,10 @@ function ApprovalNode({ data, selected }: NodeProps<ApprovalNodeType>) {
       <div className="flex items-center gap-2">
         <div
           className="flex items-center justify-center w-7 h-7 rounded-none"
-          style={{ backgroundColor: execStatus === "failed" ? "rgba(239,68,68,0.2)" : "rgba(236,72,153,0.2)" }}
+          style={{ backgroundColor: execStatus === "failed" ? nodeTint("failed") : nodeTint(execStatus) }}
         >
           {execStatus === "failed" ? (
-            <XCircle className="h-4 w-4" style={{ color: "#ef4444" }} />
+            <XCircle className="h-4 w-4" style={{ color: nodeInk("failed") }} />
           ) : (
             <UserCheck className="h-4 w-4" style={{ color: getBorderColor() }} />
           )}
@@ -64,10 +57,10 @@ function ApprovalNode({ data, selected }: NodeProps<ApprovalNodeType>) {
           {data.label || "Approval"}
         </span>
         {execStatus === "running" && (
-          <span className="w-2 h-2 rounded-none bg-blue-500 animate-ping" />
+          <span className="w-2 h-2 rounded-none bg-current animate-ping" />
         )}
         {execStatus === "completed" && (
-          <span className="text-green-500 text-xs">✓</span>
+          <span className="text-ok text-xs">✓</span>
         )}
         {execStatus === "paused" && (
           <span className="text-ochre text-xs">⏸</span>

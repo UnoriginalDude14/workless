@@ -2,6 +2,7 @@
 
 import { memo } from "react";
 import { Handle, Position, type NodeProps, type Node } from "@xyflow/react";
+import { nodeInk, nodeTint } from "@/lib/node-ink";
 import { Code2, XCircle } from "lucide-react";
 
 type CodeNodeData = {
@@ -15,13 +16,7 @@ type CodeNodeType = Node<CodeNodeData, "code">;
 function CodeNode({ data, selected }: NodeProps<CodeNodeType>) {
   const execStatus = data.executionStatus;
 
-  const getBorderColor = () => {
-    if (execStatus === "pending") return "#eab308";
-    if (execStatus === "running") return "#3b82f6";
-    if (execStatus === "completed") return "#22c55e";
-    if (execStatus === "failed") return "#ef4444";
-    return "#14b8a6";
-  };
+  const getBorderColor = () => nodeInk(execStatus);
 
   const getPulseClass = () => {
     if (execStatus === "pending") return "animate-pulse";
@@ -31,8 +26,7 @@ function CodeNode({ data, selected }: NodeProps<CodeNodeType>) {
 
   const getSelectedShadow = () => {
     if (selected) {
-      const color = getBorderColor();
-      return `shadow-[0_0_0_2px_${color}]`;
+      return "outline outline-1 outline-signal outline-offset-2";
     }
     return "";
   };
@@ -50,10 +44,10 @@ function CodeNode({ data, selected }: NodeProps<CodeNodeType>) {
       <div className="flex items-center gap-2">
         <div
           className="flex items-center justify-center w-7 h-7 rounded-none"
-          style={{ backgroundColor: execStatus === "failed" ? "rgba(239,68,68,0.2)" : "rgba(20,184,166,0.2)" }}
+          style={{ backgroundColor: execStatus === "failed" ? nodeTint("failed") : nodeTint(execStatus) }}
         >
           {execStatus === "failed" ? (
-            <XCircle className="h-4 w-4" style={{ color: "#ef4444" }} />
+            <XCircle className="h-4 w-4" style={{ color: nodeInk("failed") }} />
           ) : (
             <Code2 className="h-4 w-4" style={{ color: getBorderColor() }} />
           )}
@@ -61,14 +55,14 @@ function CodeNode({ data, selected }: NodeProps<CodeNodeType>) {
         <span className="text-sm font-medium text-paper">
           {data.label || "Code"}
         </span>
-        <span className="text-[10px] font-mono text-teal-400 font-bold leading-none">
+        <span className="text-[10px] font-mono text-ok font-bold leading-none">
           &lt;/&gt;
         </span>
         {execStatus === "running" && (
-          <span className="w-2 h-2 rounded-none bg-blue-500 animate-ping" />
+          <span className="w-2 h-2 rounded-none bg-current animate-ping" />
         )}
         {execStatus === "completed" && (
-          <span className="text-green-500 text-xs">✓</span>
+          <span className="text-ok text-xs">✓</span>
         )}
       </div>
       <Handle
