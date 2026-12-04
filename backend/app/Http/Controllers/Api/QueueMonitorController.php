@@ -5,12 +5,26 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Pagination\Paginator;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redis;
 
+/**
+ * The queue's failed jobs, read through the caller's workspace.
+ *
+ * `failed_jobs` is one table shared by every tenant, and its payload is the
+ * only thing that says where a job came from: no workspace column, no foreign
+ * key. The job this product fails is `DispatcherJob`, whose payload carries an
+ * `executionId`; joining it to `executions` → `workflows` gives the workspace,
+ * and a row that resolves to nothing belongs to nobody — it is hidden rather
+ * than handed to all.
+ */
 class QueueMonitorController extends Controller
 {
-    public function stats(): JsonResponse
+    public function stats(Request $request): JsonResponse
     {
         $queues = ['high', 'default', 'low'];
         $stats = [];
@@ -30,7 +44,7 @@ class QueueMonitorController extends Controller
         }
 
         // Failed jobs count
-        $failedCount = DB::table('failed_jobs')->count();
+        $failedCount = $this->failedJobsFor($this->workspaceId($request))->count();
 
         // Worker status (check if any php artisan queue:work is running)
         $workerCount = 0;
@@ -54,45 +68,180 @@ class QueueMonitorController extends Controller
 
     public function failedJobs(Request $request): JsonResponse
     {
-        $jobs = DB::table('failed_jobs')
-            ->orderBy('failed_at', 'desc')
-            ->paginate($this->perPage($request));
+        $rows = $this->failedJobsFor($this->workspaceId($request))
+            ->sortByDesc('failed_at')
+            ->values();
 
-        return response()->json($jobs);
+        $perPage = $this->perPage($request);
+        $page = (int) Paginator::resolveCurrentPage();
+
+        $paginator = new LengthAwarePaginator(
+            $rows->slice(($page - 1) * $perPage, $perPage)->values(),
+            $rows->count(),
+            $perPage,
+            $page,
+            ['path' => Paginator::resolveCurrentPath()]
+        );
+
+        return response()->json($paginator);
     }
 
-    public function retry(string $id): JsonResponse
+    public function retry(string $id, Request $request): JsonResponse
     {
-        if ($id === 'all') {
-            DB::table('failed_jobs')->delete();
-            \Artisan::call('queue:retry', ['id' => ['all']]);
+        $workspaceId = $this->workspaceId($request);
 
-            return response()->json(['message' => 'All failed jobs requeued.']);
+        if ($id === 'all') {
+            // `queue:retry all` is instance-wide: explicit ids are what keeps it
+            // inside this workspace, and an empty list stops here rather than
+            // falling back to the command's idea of "all".
+            $ids = $this->failedJobsFor($workspaceId)->pluck('uuid')->all();
+
+            if ($ids === []) {
+                return response()->json(['message' => 'No failed job to requeue.']);
+            }
+
+            Artisan::call('queue:retry', ['id' => $ids]);
+
+            return response()->json(['message' => 'Failed jobs requeued.']);
         }
 
-        $job = DB::table('failed_jobs')->find($id);
+        $job = $this->failedJob($id, $workspaceId);
+
         if (! $job) {
             return response()->json(['message' => 'Failed job not found.'], 404);
         }
 
-        \Artisan::call('queue:retry', ['id' => [$id]]);
+        Artisan::call('queue:retry', ['id' => [$job->uuid]]);
 
         return response()->json(['message' => 'Job requeued.']);
     }
 
-    public function forget(string $id): JsonResponse
+    public function forget(string $id, Request $request): JsonResponse
     {
-        if ($id === 'all') {
-            DB::table('failed_jobs')->delete();
+        $workspaceId = $this->workspaceId($request);
 
-            return response()->json(['message' => 'All failed jobs removed.']);
+        if ($id === 'all') {
+            $ids = $this->failedJobsFor($workspaceId)->pluck('uuid')->all();
+
+            if ($ids !== []) {
+                DB::table('failed_jobs')->whereIn('uuid', $ids)->delete();
+            }
+
+            return response()->json(['message' => 'Failed jobs removed.']);
         }
 
-        $deleted = DB::table('failed_jobs')->where('id', $id)->delete();
-        if (! $deleted) {
+        $job = $this->failedJob($id, $workspaceId);
+
+        if (! $job) {
             return response()->json(['message' => 'Failed job not found.'], 404);
         }
 
+        DB::table('failed_jobs')->where('uuid', $job->uuid)->delete();
+
         return response()->json(['message' => 'Failed job removed.']);
+    }
+
+    private function workspaceId(Request $request): int
+    {
+        return (int) $request->attributes->get('workspace')->id;
+    }
+
+    /**
+     * The failed rows this workspace owns. One owner query for the whole table,
+     * whatever the number of rows: the payload parse is cheap, a lookup per row
+     * would not be.
+     *
+     * @return Collection<int, object>
+     */
+    private function failedJobsFor(int $workspaceId): Collection
+    {
+        $rows = DB::table('failed_jobs')->get();
+
+        if ($rows->isEmpty()) {
+            return $rows;
+        }
+
+        $owners = $this->ownersOf($rows);
+
+        return $rows
+            ->filter(fn (object $row) => ($owners[$row->uuid] ?? null) === $workspaceId)
+            ->values();
+    }
+
+    private function failedJob(string $id, int $workspaceId): ?object
+    {
+        $row = ctype_digit($id)
+            ? DB::table('failed_jobs')->find((int) $id)
+            : DB::table('failed_jobs')->where('uuid', $id)->first();
+
+        if (! $row) {
+            return null;
+        }
+
+        $owners = $this->ownersOf(collect([$row]));
+
+        return ($owners[$row->uuid] ?? null) === $workspaceId ? $row : null;
+    }
+
+    /**
+     * `uuid => workspace id`, for the rows whose payload names an execution.
+     *
+     * @param  Collection<int, object>  $rows
+     * @return array<string, int>
+     */
+    private function ownersOf(Collection $rows): array
+    {
+        $executionIds = [];
+
+        foreach ($rows as $row) {
+            $executionId = $this->executionIdOf((string) $row->payload);
+
+            if ($executionId !== null) {
+                $executionIds[$row->uuid] = $executionId;
+            }
+        }
+
+        if ($executionIds === []) {
+            return [];
+        }
+
+        $workspaces = DB::table('executions')
+            ->join('workflows', 'workflows.id', '=', 'executions.workflow_id')
+            ->whereIn('executions.id', array_values($executionIds))
+            ->pluck('workflows.workspace_id', 'executions.id');
+
+        $owners = [];
+
+        foreach ($executionIds as $uuid => $executionId) {
+            if (isset($workspaces[$executionId])) {
+                $owners[$uuid] = (int) $workspaces[$executionId];
+            }
+        }
+
+        return $owners;
+    }
+
+    /**
+     * The execution a failed payload was carrying.
+     *
+     * Laravel keeps the job as a PHP-serialized string inside `data.command`,
+     * so the id is read with a pattern rather than `unserialize()` on a value
+     * that came from the queue.
+     */
+    private function executionIdOf(string $payload): ?int
+    {
+        $decoded = json_decode($payload, true);
+
+        // The serialized command is a JSON string: once decoded its quotes are
+        // no longer escaped, and the pattern is the plain one.
+        $command = is_array($decoded) && is_string($decoded['data']['command'] ?? null)
+            ? $decoded['data']['command']
+            : $payload;
+
+        if (! preg_match('/"executionId";i:(\d+)/', $command, $match)) {
+            return null;
+        }
+
+        return (int) $match[1];
     }
 }
