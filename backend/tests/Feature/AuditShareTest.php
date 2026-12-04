@@ -95,6 +95,29 @@ class AuditShareTest extends TestCase
         }
     }
 
+    public function test_the_page_learns_whether_a_link_is_live_without_the_secret(): void
+    {
+        [, $executionId] = $this->seededRun();
+
+        // The page has to know whether to offer "revoke" — and the secret that
+        // would let anyone re-forge the URL must never be in a payload.
+        $this->getJson("/api/executions/{$executionId}")
+            ->assertOk()
+            ->assertJsonPath('data.share_active', false)
+            ->assertJsonMissingPath('data.share_secret');
+
+        $this->postJson("/api/executions/{$executionId}/audit/share")->assertOk();
+
+        $this->getJson("/api/executions/{$executionId}")
+            ->assertJsonPath('data.share_active', true)
+            ->assertJsonMissingPath('data.share_secret');
+
+        $this->deleteJson("/api/executions/{$executionId}/audit/share")->assertOk();
+
+        $this->getJson("/api/executions/{$executionId}")
+            ->assertJsonPath('data.share_active', false);
+    }
+
     public function test_another_workspace_cannot_mint_a_link(): void
     {
         [, $executionId] = $this->seededRun();

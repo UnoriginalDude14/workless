@@ -66,7 +66,13 @@ class ExecutionController extends Controller
             return response()->json(['message' => 'Not found.'], 404);
         }
 
-        return response()->json(['data' => $this->snapshot($execution)]);
+        // `share_secret` is hidden from every payload, so the page cannot tell
+        // from it whether a link is live. One boolean says it without handing out
+        // the secret that would let anyone forge a new one.
+        $snapshot = $this->snapshot($execution);
+        $snapshot['share_active'] = $execution->share_secret !== null;
+
+        return response()->json(['data' => $snapshot]);
     }
 
     /**
