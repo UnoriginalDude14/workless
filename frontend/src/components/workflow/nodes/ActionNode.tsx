@@ -3,7 +3,35 @@
 import { memo } from "react";
 import { Handle, Position, type NodeProps, type Node } from "@xyflow/react";
 import { nodeInk, nodeTint } from "@/lib/node-ink";
-import { Play, XCircle } from "lucide-react";
+import {
+  Bot,
+  Code,
+  Database,
+  Layers,
+  MessageSquare,
+  Play,
+  RotateCcw,
+  Upload,
+  XCircle,
+  type LucideIcon,
+} from "lucide-react";
+
+/**
+ * The icon the palette showed for a step type, on the canvas too. These types
+ * share one card component, so the glyph has to come from the data.
+ */
+const STEP_GLYPHS: Record<string, LucideIcon> = {
+  loop: RotateCcw,
+  slack_message: MessageSquare,
+  discord_message: MessageSquare,
+  telegram_message: MessageSquare,
+  database_query: Database,
+  sub_workflow: Layers,
+  file_upload: Upload,
+  agent: Bot,
+  action: Code,
+  transform: Code,
+};
 
 type ActionNodeData = {
   label?: string;
@@ -15,6 +43,8 @@ type ActionNodeType = Node<ActionNodeData, "action">;
 
 function ActionNode({ data, selected }: NodeProps<ActionNodeType>) {
   const execStatus = data.executionStatus;
+  const stepType = typeof data.stepType === "string" ? data.stepType : "action";
+  const Glyph = STEP_GLYPHS[stepType] ?? Play;
 
   const getBorderColor = () => nodeInk(execStatus);
 
@@ -49,7 +79,7 @@ function ActionNode({ data, selected }: NodeProps<ActionNodeType>) {
           {execStatus === "failed" ? (
             <XCircle className="h-4 w-4" style={{ color: nodeInk("failed") }} />
           ) : (
-            <Play className="h-4 w-4" style={{ color: getBorderColor() }} />
+            <Glyph className="h-4 w-4" style={{ color: getBorderColor() }} />
           )}
         </div>
         <span className="text-sm font-medium text-paper">
