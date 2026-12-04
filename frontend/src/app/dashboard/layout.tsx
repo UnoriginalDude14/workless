@@ -217,7 +217,9 @@ export default function DashboardLayout({
 
       {/* The page sits on smoked obsidian: the wall reads through it as texture
           and stays unmistakable around the edges. */}
-      <main className="relative z-10 flex-1 overflow-auto">
+      {/* The rail keeps eighteen pixels of itself on screen when retracted;
+          the page is inset by exactly that, so nothing ever lives under it. */}
+      <main className="relative z-10 flex-1 overflow-auto md:pl-[18px]">
         {children}
       </main>
     </div>
