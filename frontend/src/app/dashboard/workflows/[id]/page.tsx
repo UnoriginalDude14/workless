@@ -1172,7 +1172,10 @@ export default function WorkflowBuilderPage() {
         </aside>
 
         {/* Canvas */}
-        <div className="flex-1 bg-ground" ref={canvasRef}>
+        {/* overscroll-x-none: Chrome and Edge turn a two-finger horizontal swipe
+            into history navigation unless an element claims that axis, which is
+            why vertical panning worked and horizontal did not (#111). */}
+        <div className="flex-1 bg-ground overscroll-x-none" ref={canvasRef}>
           <ReactFlowProvider>
             <ReactFlow
               nodes={nodes}
