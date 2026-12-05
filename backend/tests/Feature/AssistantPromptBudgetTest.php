@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Services\AssistantService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Collection;
 use Tests\TestCase;
 
 /**
@@ -23,7 +24,7 @@ class AssistantPromptBudgetTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * @return array{0: Workspace, 1: \Illuminate\Support\Collection<int, AssistantMessage>}
+     * @return array{0: Workspace, 1: Collection<int, AssistantMessage>}
      */
     private function thread(int $turns, int $length): array
     {
