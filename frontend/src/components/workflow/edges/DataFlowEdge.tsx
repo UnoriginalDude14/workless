@@ -142,7 +142,7 @@ function DataFlowEdge({
         style={{
           stroke: strokeColor,
           strokeWidth: 2,
-          opacity: status === "error" ? 0.9 : 0.65,
+          opacity: status === "error" ? 0.95 : 0.85,
           ...style,
         }}
       />

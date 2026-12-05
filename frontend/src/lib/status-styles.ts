@@ -51,5 +51,20 @@ export const STATUS_INK: Record<string, string> = {
   skipped: "text-idle",
 };
 
+/**
+ * What the engine calls a status, said in the language the interface speaks.
+ * The database keeps its enum; the reader gets a word.
+ */
+export const STATUS_LABELS: Record<string, string> = {
+  pending: "en attente",
+  running: "en cours",
+  paused: "en pause",
+  completed: "réussi",
+  completed_with_errors: "terminé avec erreurs",
+  failed: "échoué",
+  cancelled: "annulé",
+  skipped: "ignoré",
+};
+
 /** Status filter of the executions list: "all" first, then every status. */
 export const EXECUTION_FILTERS = ["", ...EXECUTION_STATUSES];
