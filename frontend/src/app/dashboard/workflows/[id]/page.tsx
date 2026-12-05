@@ -887,7 +887,7 @@ export default function WorkflowBuilderPage() {
           <Link
             href="/dashboard/workflows"
             aria-label="Retour aux workflows"
-            className="text-faint hover:text-paper focus-visible:outline focus-visible:outline-2 focus-visible:outline-signal"
+            className="text-faint hover:text-paper focus-visible:outline focus-visible:outline-2 focus-visible:outline-paper"
           >
             <ArrowLeft className="h-5 w-5" aria-hidden="true" />
           </Link>
@@ -1114,7 +1114,7 @@ export default function WorkflowBuilderPage() {
                   draggable
                   onDragStart={(e) => onDragStart(e, item.type)}
                   onClick={() => addNodeAtCenter(item.type)}
-                  className={`flex w-full items-center gap-2 rounded-none border bg-surface px-3 py-2 text-sm text-paper cursor-grab hover:bg-raised transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-signal ${categoryColors[item.category]}`}
+                  className={`flex w-full items-center gap-2 rounded-none border bg-surface px-3 py-2 text-sm text-paper cursor-grab hover:bg-raised transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-paper ${categoryColors[item.category]}`}
                 >
                   <div
                     className={`h-2 w-2 rounded-none ${categoryDotColors[item.category]}`}
@@ -1137,7 +1137,7 @@ export default function WorkflowBuilderPage() {
                   draggable
                   onDragStart={(e) => onDragStart(e, item.type)}
                   onClick={() => addNodeAtCenter(item.type)}
-                  className={`flex w-full items-center gap-2 rounded-none border bg-surface px-3 py-2 text-sm text-paper cursor-grab hover:bg-raised transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-signal ${categoryColors[item.category]}`}
+                  className={`flex w-full items-center gap-2 rounded-none border bg-surface px-3 py-2 text-sm text-paper cursor-grab hover:bg-raised transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-paper ${categoryColors[item.category]}`}
                 >
                   <div
                     className={`h-2 w-2 rounded-none ${categoryDotColors[item.category]}`}
@@ -1159,7 +1159,7 @@ export default function WorkflowBuilderPage() {
                   draggable
                   onDragStart={(e) => onDragStart(e, item.type)}
                   onClick={() => addNodeAtCenter(item.type)}
-                  className="flex w-full items-center gap-2 rounded-none border border-rule-strong border-dashed bg-surface px-3 py-2 text-sm text-muted cursor-grab hover:bg-raised transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-signal"
+                  className="flex w-full items-center gap-2 rounded-none border border-rule-strong border-dashed bg-surface px-3 py-2 text-sm text-muted cursor-grab hover:bg-raised transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-paper"
                   title="Enregistré dans config/workless.php — voir docs/steps.md"
                 >
                   <div className="h-2 w-2 rounded-none bg-faint" />
