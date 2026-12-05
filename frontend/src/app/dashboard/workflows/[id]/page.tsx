@@ -132,27 +132,27 @@ interface PaletteItem {
 }
 
 const paletteItems: PaletteItem[] = [
-  { type: "trigger", label: "Webhook (Trigger)", category: "trigger", icon: <Zap className="h-3.5 w-3.5" /> },
+  { type: "trigger", label: "Déclencheur HTTP", category: "trigger", icon: <Zap className="h-3.5 w-3.5" /> },
   { type: "webhook", label: "Webhook", category: "trigger", icon: <LinkIcon className="h-3.5 w-3.5" /> },
-  { type: "schedule", label: "Schedule", category: "trigger", icon: <Clock className="h-3.5 w-3.5" /> },
-  { type: "http_request", label: "HTTP Request", category: "action", icon: <Globe className="h-3.5 w-3.5" /> },
+  { type: "schedule", label: "Planification", category: "trigger", icon: <Clock className="h-3.5 w-3.5" /> },
+  { type: "http_request", label: "Requête HTTP", category: "action", icon: <Globe className="h-3.5 w-3.5" /> },
   { type: "condition", label: "Condition", category: "action", icon: <GitBranch className="h-3.5 w-3.5" /> },
-  { type: "delay", label: "Delay", category: "action", icon: <Clock className="h-3.5 w-3.5" /> },
-  { type: "email", label: "Email", category: "action", icon: <Mail className="h-3.5 w-3.5" /> },
+  { type: "delay", label: "Pause", category: "action", icon: <Clock className="h-3.5 w-3.5" /> },
+  { type: "email", label: "E-mail", category: "action", icon: <Mail className="h-3.5 w-3.5" /> },
   { type: "action", label: "Action", category: "action", icon: <Code className="h-3.5 w-3.5" /> },
-  { type: "transform", label: "Transform", category: "action", icon: <Code className="h-3.5 w-3.5" /> },
+  { type: "transform", label: "Transformation", category: "action", icon: <Code className="h-3.5 w-3.5" /> },
   { type: "code", label: "Code", category: "action", icon: <Code2 className="h-3.5 w-3.5" /> },
-  { type: "error_handler", label: "Error Handler", category: "action", icon: <ShieldAlert className="h-3.5 w-3.5" /> },
-  { type: "loop", label: "Loop", category: "action", icon: <RotateCcw className="h-3.5 w-3.5" /> },
-  { type: "approval", label: "Approval", category: "action", icon: <UserCheck className="h-3.5 w-3.5" /> },
-  { type: "ai", label: "AI", category: "action", icon: <Sparkles className="h-3.5 w-3.5" /> },
+  { type: "error_handler", label: "Gestion d'erreur", category: "action", icon: <ShieldAlert className="h-3.5 w-3.5" /> },
+  { type: "loop", label: "Boucle", category: "action", icon: <RotateCcw className="h-3.5 w-3.5" /> },
+  { type: "approval", label: "Validation", category: "action", icon: <UserCheck className="h-3.5 w-3.5" /> },
+  { type: "ai", label: "IA", category: "action", icon: <Sparkles className="h-3.5 w-3.5" /> },
   { type: "slack_message", label: "Slack", category: "action", icon: <MessageSquare className="h-3.5 w-3.5" /> },
   { type: "discord_message", label: "Discord", category: "action", icon: <MessageSquare className="h-3.5 w-3.5" /> },
   { type: "telegram_message", label: "Telegram", category: "action", icon: <MessageSquare className="h-3.5 w-3.5" /> },
   { type: "database_query", label: "SQL (lecture)", category: "action", icon: <Database className="h-3.5 w-3.5" /> },
   { type: "sub_workflow", label: "Sous-workflow", category: "action", icon: <Layers className="h-3.5 w-3.5" /> },
   { type: "file_upload", label: "Écrire un fichier", category: "action", icon: <Upload className="h-3.5 w-3.5" /> },
-  { type: "agent", label: "Agent (opt-in)", category: "action", icon: <Bot className="h-3.5 w-3.5" /> },
+  { type: "agent", label: "Agent (optionnel)", category: "action", icon: <Bot className="h-3.5 w-3.5" /> },
 ];
 
 const categoryColors: Record<string, string> = {

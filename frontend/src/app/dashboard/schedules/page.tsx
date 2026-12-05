@@ -23,6 +23,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { workflowsApi } from "@/lib/api";
+import { CRON_EXAMPLES, describeCron } from "@/lib/cron";
 import { authHeader } from "@/lib/auth";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api";
@@ -227,11 +228,11 @@ export default function SchedulesPage() {
       return;
     }
     if (!formCron.trim()) {
-      toast.error("L'expression cron est requise");
+      toast.error("Indiquez quand la tâche doit se déclencher.");
       return;
     }
     if (!validateCron(formCron)) {
-      toast.error("Expression cron invalide (ex: */5 * * * *)");
+      toast.error("Ce format n'est pas valide. Exemple : */5 * * * * (toutes les 5 minutes).");
       return;
     }
     if (!formWorkflowId) {
@@ -265,7 +266,7 @@ export default function SchedulesPage() {
     <div className="p-6 space-y-6">
       <Masthead
         title="Schedules"
-        description="Les tâches planifiées (cron) de ce workspace, et l'état de leur dernier passage."
+        description="Les tâches planifiées de cet espace, et l'état de leur dernier passage."
         meta={
           <Button onClick={openNew}>
             <Plus className="h-4 w-4 mr-2" />
@@ -337,6 +338,11 @@ export default function SchedulesPage() {
                       <div className="flex items-center gap-2 mt-1">
                         <code className="text-xs bg-raised px-1.5 py-0.5 text-paper font-mono">
                           {schedule.cron_expression}
+                          {describeCron(schedule.cron_expression) && (
+                            <span className="block text-[11px] normal-case tracking-normal text-faint">
+                              {describeCron(schedule.cron_expression)}
+                            </span>
+                          )}
                         </code>
                         <span className="text-xs text-faint">
                           → {getWorkflowName(schedule.workflow_id)}
@@ -457,7 +463,7 @@ export default function SchedulesPage() {
               </div>
               <div>
                 <label className="block text-sm font-medium text-muted mb-1" htmlFor="schedule-cron">
-                  Expression Cron *
+                  Quand doit-il se déclencher ?
                 </label>
                 <Input
                   id="schedule-cron"
@@ -468,7 +474,7 @@ export default function SchedulesPage() {
                     setFormCron(e.target.value);
                     if (e.target.value && !validateCron(e.target.value)) {
                       setCronError(
-                        "Format invalide — 5 champs requis (min heure jour mois jour_semaine)"
+                        "Format invalide — cinq champs : minute, heure, jour du mois, mois, jour de la semaine."
                       );
                     } else {
                       setCronError("");
@@ -478,10 +484,25 @@ export default function SchedulesPage() {
                 {cronError && (
                   <p className="text-xs text-brick mt-1">{cronError}</p>
                 )}
-                <p className="text-xs text-faint mt-1">
-                  Format: minute heure jour mois jour_semaine (ex: */5 * * * *
-                  = toutes les 5 min)
+                <p className="mt-2 text-[12px] text-faint">
+                  Cinq champs, dans cet ordre : minute, heure, jour du mois, mois,
+                  jour de la semaine.
                 </p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {CRON_EXAMPLES.map((example) => (
+                    <button
+                      key={example.value}
+                      type="button"
+                      onClick={() => {
+                        setFormCron(example.value);
+                        setCronError("");
+                      }}
+                      className="border border-rule-strong px-2.5 py-1 font-mono text-[11px] text-muted transition-colors hover:border-signal hover:text-signal-text"
+                    >
+                      {example.label}
+                    </button>
+                  ))}
+                </div>
               </div>
               <div>
                 <label className="block text-sm font-medium text-muted mb-1" htmlFor="schedule-workflow">

@@ -148,14 +148,14 @@ export default function AnalyticsPage() {
               value={totals.success_rate === null ? "—" : `${totals.success_rate} %`}
               detail={`${totals.succeeded} réussies`}
               icon={CheckCircle2}
-              tone="text-ok"
+              tone="text-[#3ddc84]"
             />
             <StatCard
               label="Durée moyenne"
               value={formatDuration(totals.avg_duration_ms)}
               detail={`médiane ${formatDuration(totals.median_duration_ms)}`}
               icon={Clock}
-              tone="text-sky-400"
+              tone="text-[#a78bfa]"
             />
             <StatCard
               label="Échecs"
@@ -171,10 +171,10 @@ export default function AnalyticsPage() {
               <h2 className="text-sm font-medium text-paper">Exécutions par jour</h2>
               <div className="flex items-center gap-3 text-xs text-faint">
                 <span className="flex items-center gap-1">
-                  <span className="h-2 w-2 rounded-sm bg-ok" /> réussies
+                  <span className="h-2 w-2 rounded-sm bg-[#3ddc84]" /> réussies
                 </span>
                 <span className="flex items-center gap-1">
-                  <span className="h-2 w-2 rounded-sm bg-brick-deep" /> échouées
+                  <span className="h-2 w-2 rounded-sm bg-brick" /> échouées
                 </span>
               </div>
             </div>
@@ -183,12 +183,12 @@ export default function AnalyticsPage() {
               <div className="h-64 w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={chartData} barCategoryGap="20%">
-                    <CartesianGrid stroke="#27272a" vertical={false} />
+                    <CartesianGrid stroke="#2a2a30" vertical={false} />
                     <XAxis dataKey="day" stroke="#71717a" fontSize={11} tickLine={false} />
                     <YAxis stroke="#71717a" fontSize={11} tickLine={false} allowDecimals={false} />
                     <Tooltip content={<ChartTooltip />} cursor={{ fill: "#27272a" }} />
-                    <Bar dataKey="Réussies" stackId="runs" fill="#10b981" radius={[2, 2, 0, 0]} />
-                    <Bar dataKey="Échouées" stackId="runs" fill="#f43f5e" radius={[2, 2, 0, 0]} />
+                    <Bar dataKey="Réussies" stackId="runs" fill="#3ddc84" radius={[2, 2, 0, 0]} />
+                    <Bar dataKey="Échouées" stackId="runs" fill="#ff2740" radius={[2, 2, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
