@@ -6,6 +6,8 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-05
+
 ### Added
 - **The builder has a keyboard path.** The palette entries were draggable `<div>`s,
   so there was no way to add a step without a mouse: they are `<button>`s now, and

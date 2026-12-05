@@ -418,9 +418,9 @@ en production — sans ça, aucune planification ne se déclenche.
 - [x] Replay auditable (`POST /executions/{id}/replay` sur une copie de la définition épinglée + `GET /executions/{id}/audit`)
 - [x] Comparaison de deux exécutions (`GET /executions/{id}/compare` — première divergence, étape par étape)
 
-**État au 2026-12-04 (mesuré, pas estimé) :** 363 tests / 1 593 assertions
-(362 passés, 1 skip expliqué), **69 routes `/api`**, 18 types de steps, 8 templates,
-22 tests Playwright sur 10 specs, CI à 5 jobs (backend, frontend, e2e, images Docker,
+**État au 2026-12-05 (mesuré, pas estimé) :** 367 tests / 1 605 assertions
+(366 passés, 1 skip expliqué), **69 routes `/api`**, 18 types de steps, 8 templates,
+24 tests Playwright sur 10 specs, CI à 5 jobs (backend, frontend, e2e, images Docker,
 CodeQL JS/TS). Les chiffres de cette ligne sont re-mesurés à chaque release —
 voir [[docs/RELEASING]] pour la procédure et les portes à franchir.
 
