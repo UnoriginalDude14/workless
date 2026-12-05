@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Schedule;
 use App\Models\Step;
 use App\Models\Workflow;
+use Cron\CronExpression;
 
 /**
  * Keeps the `schedule` nodes of a workflow and the `schedules` rows in step.
@@ -36,14 +37,37 @@ final class ScheduleSync
             ->update(['is_active' => false]);
 
         foreach ($declared as $stepId => $cron) {
-            Schedule::updateOrCreate(
-                ['step_id' => $stepId],
-                [
+            $row = Schedule::firstOrNew(['step_id' => $stepId]);
+
+            // A cron no scheduler can parse must never arm a row that will not
+            // fire. The step is still saved (the builder owns its form); the
+            // schedule is paused here and *says why* — `last_error` is what the
+            // Schedules page shows, and `workless:check-schedules` would only
+            // have complained to the container logs (#122).
+            if (! CronExpression::isValidExpression($cron)) {
+                $row->fill([
                     'workflow_id' => $workflow->id,
                     'cron_expression' => $cron,
-                    'is_active' => true,
-                ],
-            );
+                    'is_active' => false,
+                    'last_error' => 'The cron "'.$cron.'" in this step is not a valid five-field expression '
+                        .'(minute, hour, day of month, month, day of week), so this schedule is paused.',
+                ])->save();
+
+                continue;
+            }
+
+            $row->workflow_id = $workflow->id;
+            $row->cron_expression = $cron;
+            $row->last_error = null; // a parseable cron clears the previous complaint
+
+            // A new row starts armed. An existing one keeps whatever a human set
+            // on the Schedules page: saving the workflow must not undo a pause
+            // (#123) — that was `updateOrCreate(..., ['is_active' => true])`.
+            if (! $row->exists) {
+                $row->is_active = true;
+            }
+
+            $row->save();
         }
     }
 }

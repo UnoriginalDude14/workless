@@ -100,6 +100,57 @@ class ScheduleStepTest extends TestCase
         $this->assertNull($manual->step_id);
     }
 
+    public function test_a_bad_cron_disarms_the_row_and_says_why(): void
+    {
+        $step = $this->createStep(['cron' => '0 7 * * *']);
+
+        // A four-field typo: plausible in a form, unparseable by the scheduler.
+        $this->putJson("/api/workflows/{$this->workflow->id}/steps/{$step->id}", [
+            'config' => ['cron' => '0 7 * *'],
+        ])->assertOk();
+
+        $schedule = Schedule::where('step_id', $step->id)->firstOrFail();
+
+        $this->assertFalse($schedule->is_active, 'a cron the scheduler cannot parse must not stay armed');
+        $this->assertStringContainsString('not a valid five-field expression', (string) $schedule->last_error);
+    }
+
+    public function test_saving_the_workflow_does_not_undo_a_pause(): void
+    {
+        $step = $this->createStep(['cron' => '0 7 * * *']);
+
+        // What the Schedules page does when a human pauses it.
+        Schedule::where('step_id', $step->id)->update(['is_active' => false]);
+
+        $this->putJson("/api/workflows/{$this->workflow->id}/steps/{$step->id}", [
+            'config' => ['cron' => '0 7 * * *', 'timezone' => 'UTC'],
+        ])->assertOk();
+
+        $this->assertFalse(
+            Schedule::where('step_id', $step->id)->firstOrFail()->is_active,
+            'a workflow save must not re-arm a schedule a human paused'
+        );
+    }
+
+    public function test_a_valid_cron_clears_the_previous_complaint_but_not_the_pause(): void
+    {
+        $step = $this->createStep(['cron' => '0 7 * * *']);
+
+        Schedule::where('step_id', $step->id)->update([
+            'is_active' => false,
+            'last_error' => 'the cron "0 7 * *" is not valid',
+        ]);
+
+        $this->putJson("/api/workflows/{$this->workflow->id}/steps/{$step->id}", [
+            'config' => ['cron' => '0 8 * * *'],
+        ])->assertOk();
+
+        $schedule = Schedule::where('step_id', $step->id)->firstOrFail();
+
+        $this->assertNull($schedule->last_error, 'the complaint is about the old expression');
+        $this->assertFalse($schedule->is_active, 'fixing the cron does not undo a human pause');
+    }
+
     private function createStep(array $config): Step
     {
         $response = $this->postJson("/api/workflows/{$this->workflow->id}/steps", [
