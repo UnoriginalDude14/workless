@@ -7,6 +7,63 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 ## [Unreleased]
 
 ### Added
+- **The builder keeps a way back into the last run.** The notification that
+  announces an execution now opens it (#114), but it disappears; the toolbar
+  keeps a "Dernier run" entry once this tab has started something, so the run —
+  and the step that broke — stays one click away while you edit the canvas
+  (#115).
+
+### Fixed
+- **A drag that never started no longer becomes a click.** A palette entry is
+  both draggable and a button; a press that moved a few pixels without reaching
+  the browser's drag threshold ended as a *click*, and the click path drops the
+  step in the middle of the canvas — the "it landed far from my cursor" of #110.
+  A press that travelled more than 3px now does nothing at all (keyboard
+  activation is a click with `detail === 0`, so it is never filtered). The drop
+  maths itself was proven exact first: the builder spec's tolerance goes from 60px
+  to 8px, measured at two opposite corners, and passes.
+- **A paused schedule stays paused.** `ScheduleSync` ran `updateOrCreate(...,
+  ['is_active' => true])` on every step write, so pausing a schedule on the
+  Schedules page and then saving the workflow (even a label change) re-armed it
+  without a word (#123). An existing row now keeps the state a human gave it; only
+  a row created by the sync starts armed.
+- **A cron the scheduler cannot parse no longer arms a schedule.** The step form
+  wrote `cron_expression` straight to the row, bypassing the `ValidCronExpression`
+  rule the schedules API enforces: a four-field typo left an active schedule that
+  never fired, and `last_error` — the only trace — was displayed nowhere (#122).
+  The sync now validates, disarms the row, writes the reason into `last_error`,
+  and the Schedules page shows that reason in `brick`. A parseable cron clears the
+  complaint but does not undo a pause.
+- **Connecting two nodes no longer requires luck.** The handle dot stays 7px, the
+  area a pointer has to hit is 21px (an invisible `::before` margin), and
+  `connectionRadius` goes from the default 20 to 32 so the nearest handle wins
+  when a drop lands between two (#116).
+- **A notification no longer covers the button it interrupts.** Sonner moves to
+  the bottom-right: at `top-right` it sat exactly on "Sauvegarder" in the builder
+  and swallowed the click (#117).
+- **Running an unsaved canvas says what it will run.** An execution walks the
+  saved graph, so clicking "Exécuter" with unsaved changes ran the previous
+  version while the screen showed the new one. The button now warns and offers
+  "Sauvegarder et lancer"; it no longer silently substitutes one topology for
+  another (#113).
+- **A notification opens the run it is talking about.** The builder said
+  "Workflow en cours d'exécution…" and left nothing to click; a finished run
+  announced `completed`/`failed` in a toast whose only payload was the status.
+  Every run notification now carries an action that opens
+  `/dashboard/executions/{id}`, and a failure says where to look — the step that
+  broke is named on the run page (#114). One function for the three states
+  (`lib/execution-toast.ts`), and the id is read **before** the poll clears it,
+  which is the bug a toast with a link hides if you write it the obvious way.
+- **An assistant message has its own rate limit.** A message is not an insert: it
+  holds a PHP worker for 25 s to two minutes while an agent answers, yet it shared
+  the `api-write` bucket sized for writes — sixty a minute meant sixty agents
+  (#124). `POST /assistant/messages` is on an `assistant` limiter,
+  `WORKLESS_ASSISTANT_RATE_LIMIT` (6/min per user); reading the thread stays on
+  the generic bucket, since it costs nothing.
+
+## [0.4.0] - 2026-12-05
+
+### Added
 - **The builder has a keyboard path.** The palette entries were draggable `<div>`s,
   so there was no way to add a step without a mouse: they are `<button>`s now, and
   a click or Enter drops the step in the middle of the canvas. A node announces
@@ -206,6 +263,48 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 - The builder's keyboard shortcuts were wired but invisible and untested: the
   Save button now advertises `Ctrl+S` in its title, and an end-to-end test
   asserts that `Delete` removes the selected node and `Ctrl+Z` restores it (#13).
+- **A `condition` step routes on its result.** The dispatcher counted only
+  `success` edges when it looked for starting steps, so the target of the "non"
+  branch looked like a step nobody pointed at and ran on its own — every
+  condition started **both** branches whatever the test said. The degree is built
+  over every edge now, and the builder saves the false handle as an `error`
+  connection. Graphs saved before this keep two `success` edges and cannot be
+  migrated (`source_port` is null, so nothing says which is "non"): run
+  `workless:audit-conditions` to list them and re-save each one (#86).
+- **A cancelled run stops.** `POST /executions/{id}/cancel` only wrote a column:
+  the worker already running never re-read the row, finished the remaining steps —
+  `http_request`, `agent`, `sub_workflow` included — and then rewrote the verdict
+  as `completed`. It stops before the next step now, and the status stays
+  `cancelled` (#87).
+- **A delayed retry gets the input its step had.** It restarted from the trigger
+  payload, so `{{id}}` — filled by an upstream step — resolved to an empty string
+  on the second attempt. It reads the step's recorded `input_data`, and rebuilds
+  from the completed steps when there is no row (#88).
+- **The worker no longer kills a job at 60 s.** `DispatcherJob` ran under
+  Laravel's default timeout while `delay` sleeps and `agent` may legitimately
+  spend 120 s: both were killed mid-run. It declares 600 s, and a job that comes
+  back after a restart marks its completed steps as done so non-idempotent steps
+  are not replayed (#90). `retry_after` is 660 s on every driver so the queue
+  never hands out a job that is still running.
+- **The failed-jobs page is scoped to the caller's workspace**, and "retry all"
+  only touches the caller's own jobs. `failed_jobs` has no workspace column, so
+  the workspace is resolved through the payload; a row that resolves to nothing
+  is hidden rather than shown to everyone (#91).
+- **`database_query` and `transform` write the keys their runners read.** The
+  panel still offered `query` (free SQL, refused since datasets landed) and a
+  `code` field the transform runner never read, so a step built in the canvas
+  failed on its first run. It offers the dataset and the operation fields now (#89).
+- **`workless:logs --json` exits 1 on a failed run**, like the text mode (#93),
+  and three pages no longer render "Chargement…" or an empty state when the API
+  answered with an error (#92).
+
+### Added
+- **`workless:audit-conditions [--json]`** names every condition whose false
+  branch is still stored as a `success` edge — the graphs saved before 0.4.0 —
+  and exits 1 so a script can react. Re-saving the workflow is what repairs it.
+- **A horizontal two-finger swipe pans the canvas.** Chrome and Edge turn that
+  gesture into history navigation unless an element claims the axis, which is why
+  vertical panning worked and horizontal did not (#111).
 
 ## [0.3.0] - 2026-12-02
 

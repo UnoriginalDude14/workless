@@ -244,7 +244,7 @@ curl -s localhost:8123/api/workflows -H "Authorization: Bearer ***"
 - Errors are JSON on any `/api/*` path, whatever the `Accept` header.
 - Lists are paginated: `{"data":[…],"current_page":1,"last_page":1,"total":n}`.
 - A workflow read returns `rev`; send it back on writes you want to guard.
-- Authenticated routes are throttled (`120/min` per user); the four work-creating writes (`execute`, `retry`, `replay`, `import`) are capped at `60/min`. A `429` carries a `Retry-After` header.
+- Authenticated routes are throttled (`120/min` per user); the four work-creating writes (`execute`, `retry`, `replay`, `import`) are capped at `60/min`. `POST /assistant/messages` has its own bucket — `6/min` per user, `WORKLESS_ASSISTANT_RATE_LIMIT` — because one message runs an agent for 25 s to two minutes, so it must not share a write-sized counter. A `429` carries a `Retry-After` header.
 
 ## Route index
 

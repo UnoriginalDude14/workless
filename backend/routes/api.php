@@ -62,7 +62,7 @@ Route::middleware([AuthenticateApiKey::class, SetCurrentWorkspace::class, 'throt
 
     // The Assistant: the agent, with this workspace in front of it.
     Route::get('/assistant/messages', [AssistantController::class, 'index']);
-    Route::post('/assistant/messages', [AssistantController::class, 'store'])->middleware('throttle:api-write');
+    Route::post('/assistant/messages', [AssistantController::class, 'store'])->middleware('throttle:assistant');
     Route::delete('/assistant/messages', [AssistantController::class, 'destroy']);
 
     // What this instance can execute, including configured types.

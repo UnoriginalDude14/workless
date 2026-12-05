@@ -209,7 +209,7 @@ the browser logs in against the containerised frontend with no console error.
 | **Metrics** | `GET /api/metrics` in Prometheus text format: counts per status, queue depth, whether the code step is enabled. Aggregate only — no names, no payloads. No token needed, so it is throttled per IP (`WORKLESS_METRICS_RATE_LIMIT`, default 60/min). The bucket is per address, not per scraper: several Prometheus instances behind one NAT share it, so either scrape from a single host or raise the limit — otherwise the dashboards start showing 429s |
 | **Live execution view** | `GET /executions/{id}/stream` pushes a `snapshot` frame on every status/step/log change and closes on a terminal status; the page shows an "en direct" badge while frames arrive |
 | **Roles** | `admin` can delete/archive, rotate webhook secrets, connect integrations and touch the queue; `member` reads and runs. Enforced by `role:admin` on those routes |
-| **Rate limits** | Login 5/min per email+IP, registration 10/h per IP, public webhooks 60/min per token+IP; authenticated API 120/min per user, work-creating writes (execute/retry/replay/import) 60/min per user |
+| **Rate limits** | Login 5/min per email+IP, registration 10/h per IP, public webhooks 60/min per token+IP; authenticated API 120/min per user, work-creating writes (execute/retry/replay/import) 60/min per user, assistant messages 6/min per user (`WORKLESS_ASSISTANT_RATE_LIMIT`) — one message is a whole agent run, not an insert |
 | **Multi-tenant** | Workspaces and teams; every path a workflow can reach is scoped — `sub_workflow` by workspace, `database_query` by dataset, a shared audit link by run |
 | **Integrations that are used** | A credential stored once per workspace (`POST /integrations/{type}/connect`, encrypted with `APP_KEY`) is read by the step: Slack and Discord webhooks, Telegram bot token, an `smtp` server for email, an `openai`/`anthropic` key for AI steps, or any named credential for HTTP (`"integration": "github"` → `Authorization: Bearer`). Whatever the step sets itself wins |
 
@@ -294,6 +294,7 @@ pipeline rather than a convenience wrapper around the API.
 | `workless:types [--json]` | the step types this instance can execute, and which of them are registered by configuration |
 | `workless:run {workflow} [--input=json\|@file] [--workspace=] [--priority=] [--wait] [--json]` | start an execution; with `--wait` it follows the run and exits **0** only if it completed, **1** if it failed, **2** if it could not start |
 | `workless:logs {execution} [--json]` | the step results of a run: status, attempts, duration, error |
+| `workless:audit-conditions [--json]` | conditions saved before 0.4.0: their false branch is stored as a success edge and has to be re-saved |
 | `workless:validate {file}` | check an exported workflow — known types, connection indices that exist, no cycle — without touching the database |
 
 ```bash

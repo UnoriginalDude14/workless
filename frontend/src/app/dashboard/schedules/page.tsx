@@ -36,6 +36,9 @@ export interface Schedule {
   workflow_id: number;
   is_active: boolean;
   last_run_at: string | null;
+  // Written by the scheduler and by the sync when the step's cron cannot be
+  // parsed: the only place a paused-because-broken schedule explains itself.
+  last_error: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -348,6 +351,11 @@ export default function SchedulesPage() {
                           → {getWorkflowName(schedule.workflow_id)}
                         </span>
                       </div>
+                      {schedule.last_error && (
+                        <p className="mt-1 max-w-xl text-xs text-brick">
+                          {schedule.last_error}
+                        </p>
+                      )}
                       {schedule.description && (
                         <p className="text-xs text-faint mt-1">
                           {schedule.description}

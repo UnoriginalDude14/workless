@@ -17,6 +17,8 @@ import "@xyflow/react/dist/style.css";
 import dagre from "dagre";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
+import { announceExecution, executionHref } from "@/lib/execution-toast";
+import { isPaletteActivation } from "@/lib/palette-activation";
 import {
   Play,
   Save,
@@ -50,7 +52,7 @@ import {
   Bot,
 } from "lucide-react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { workflowsApi, stepsApi, connectionsApi, executionsApi, stepTypesApi, ApiError } from "@/lib/api";
 import { nodeAccent } from "@/lib/node-ink";
@@ -167,9 +169,20 @@ const categoryDotColors: Record<string, string> = {
 
 export default function WorkflowBuilderPage() {
   const params = useParams();
+  const router = useRouter();
   const workflowId = Number(params.id);
   const queryClient = useQueryClient();
   const [reactFlowInstance, setReactFlowInstance] = useState<ReactFlowInstance | null>(null);
+  // The last run this tab started, kept after the poll ends so the toolbar can
+  // still offer a way into it (#115) — the toast is gone by then.
+  const [lastExecutionId, setLastExecutionId] = useState<number | null>(null);
+  // Where a pointer press on a palette entry started, to tell a click from a
+  // drag the browser never registered (#110).
+  const pressOrigin = useRef<{ x: number; y: number } | null>(null);
+
+  const rememberPress = (event: React.PointerEvent<HTMLButtonElement>) => {
+    pressOrigin.current = { x: event.clientX, y: event.clientY };
+  };
   // Content revision from the last load/save. Sent on every write so a second
   // tab cannot silently overwrite this one.
   const revRef = useRef<string | null>(null);
@@ -510,7 +523,8 @@ export default function WorkflowBuilderPage() {
       const execId = data.data?.id;
       if (execId) {
         setExecutionId(execId);
-        toast.success("Workflow en cours d'exécution...");
+        setLastExecutionId(execId);
+        announceExecution(router, execId);
       } else {
         toast.success("Workflow exécuté avec succès");
       }
@@ -547,12 +561,17 @@ export default function WorkflowBuilderPage() {
 
         // Stop polling if execution is done
         if (exec.status === "completed" || exec.status === "failed" || exec.status === "cancelled") {
+          // Read the id before clearing it: the notification must open the run
+          // it is announcing, and the state is nulled on the next line.
+          const finishedId = executionId;
           setExecutionId(null);
-          toast.info(
-            exec.status === "completed"
-              ? "Exécution terminée avec succès"
-              : `Exécution ${exec.status}`
-          );
+
+          if (finishedId) {
+            announceExecution(router, finishedId, exec.status);
+          } else {
+            toast.info(`Exécution ${exec.status}`);
+          }
+
           return;
         }
       } catch {
@@ -569,7 +588,7 @@ export default function WorkflowBuilderPage() {
     return () => {
       cancelled = true;
     };
-  }, [executionId]);
+  }, [executionId, router]);
 
   // Drag & Drop handlers
   const canvasRef = useRef<HTMLDivElement>(null);
@@ -629,13 +648,43 @@ export default function WorkflowBuilderPage() {
       selectNode(node);
       setShowConfig(true);
     },
-    [selectNode]
+    // `setShowConfig` is a state setter (stable), but React Compiler refuses to
+    // preserve a manual memoization whose dependency list it cannot verify —
+    // eslint 10 turns that into an error.
+    [selectNode, setShowConfig]
   );
+
+  /**
+   * A palette entry is both a drag source and a button. When a press moves a few
+   * pixels without reaching the browser's drag threshold, it ends as a *click* —
+   * and the click path drops the step in the middle of the canvas, which is the
+   * "it landed far from where I released it" of #110. A press that moved is a
+   * drag that did not start: do nothing rather than add a node somewhere else.
+   *
+   * Keyboard activation (Enter/Space) is a click with `detail === 0` and no
+   * pointer origin, so it is never mistaken for one of those.
+   */
+  const activatePalette = (event: React.MouseEvent<HTMLButtonElement>, type: string) => {
+    const origin = pressOrigin.current;
+    pressOrigin.current = null;
+
+    if (!isPaletteActivation(event, origin)) {
+      return;
+    }
+
+    addNodeAtCenter(type);
+
+    // Adding a step used to drop focus on <body>: React Flow re-renders the
+    // canvas, and a keyboard user who had just pressed Enter lost their place.
+    const button = event.currentTarget;
+    button.focus();
+    requestAnimationFrame(() => button.focus());
+  };
 
   const onPaneClick = useCallback(() => {
     clearSelection();
     setShowConfig(false);
-  }, [clearSelection]);
+  }, [clearSelection, setShowConfig]);
 
   const handleAutoLayout = useCallback(() => {
     const g = new dagre.graphlib.Graph();
@@ -696,11 +745,31 @@ export default function WorkflowBuilderPage() {
   };
 
   const handleExecute = () => {
-    if (workflowId) {
-      executeMutation.mutate();
-    } else {
+    if (!workflowId) {
       toast.error("Aucun workflow chargé");
+
+      return;
     }
+
+    // A run walks the *saved* graph. Saying so after the fact is useless: the
+    // user would see one topology and read the timeline of another (#113).
+    if (isDirty) {
+      toast.warning("Modifications non enregistrées", {
+        description:
+          "Lancer maintenant exécuterait la dernière version sauvegardée, pas ce que vous voyez.",
+        action: {
+          label: "Sauvegarder et lancer",
+          onClick: () =>
+            saveMutation.mutate(undefined, {
+              onSuccess: () => executeMutation.mutate(),
+            }),
+        },
+      });
+
+      return;
+    }
+
+    executeMutation.mutate();
   };
 
   const handleDeleteNode = (id: string) => {
@@ -933,7 +1002,7 @@ export default function WorkflowBuilderPage() {
           <Link
             href="/dashboard/workflows"
             aria-label="Retour aux workflows"
-            className="text-faint hover:text-paper focus-visible:outline focus-visible:outline-2 focus-visible:outline-signal"
+            className="text-faint hover:text-paper focus-visible:outline focus-visible:outline-2 focus-visible:outline-paper"
           >
             <ArrowLeft className="h-5 w-5" aria-hidden="true" />
           </Link>
@@ -1085,8 +1154,8 @@ export default function WorkflowBuilderPage() {
 
           {/* Execution indicator */}
           {isExecuting && (
-            <div className="flex items-center gap-1.5 px-2 py-1 bg-blue-900/30 border border-blue-800/50">
-              <span className="w-2 h-2 rounded-none bg-blue-500 animate-pulse" />
+            <div className="flex items-center gap-1.5 px-2 py-1 bg-ochre/15 border border-ochre/40">
+              <span className="w-2 h-2 rounded-none bg-ochre animate-pulse" />
               <span className="text-xs text-ochre font-medium">
                 Exécution en cours...
               </span>
@@ -1116,6 +1185,19 @@ export default function WorkflowBuilderPage() {
             <Play className="h-4 w-4 mr-1" />
             {executeMutation.isPending || isExecuting ? "Exécution..." : "Exécuter"}
           </Button>
+
+          {/* A way back into the last run once the toast is gone (#115). */}
+          {lastExecutionId !== null && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-8 text-faint hover:text-paper"
+              onClick={() => router.push(executionHref(lastExecutionId))}
+              title="Ouvrir la dernière exécution"
+            >
+              Dernier run
+            </Button>
+          )}
 
           <div className="w-px h-5 bg-rule-strong mx-1" />
 
@@ -1160,8 +1242,9 @@ export default function WorkflowBuilderPage() {
                   type="button"
                   draggable
                   onDragStart={(e) => onDragStart(e, item.type)}
-                  onClick={() => addNodeAtCenter(item.type)}
-                  className="flex w-full items-center gap-2 rounded-none border border-l-2 border-rule bg-surface px-3 py-2 text-sm text-paper cursor-grab hover:bg-raised transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-signal"
+                  onClick={(event) => activatePalette(event, item.type)}
+                  onPointerDown={rememberPress}
+                  className="flex w-full items-center gap-2 rounded-none border border-l-2 border-rule bg-surface px-3 py-2 text-sm text-paper cursor-grab hover:bg-raised transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-paper"
                   style={{ borderLeftColor: nodeAccent(item.type) }}
                 >
                   <div
@@ -1186,8 +1269,9 @@ export default function WorkflowBuilderPage() {
                   type="button"
                   draggable
                   onDragStart={(e) => onDragStart(e, item.type)}
-                  onClick={() => addNodeAtCenter(item.type)}
-                  className="flex w-full items-center gap-2 rounded-none border border-l-2 border-rule bg-surface px-3 py-2 text-sm text-paper cursor-grab hover:bg-raised transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-signal"
+                  onClick={(event) => activatePalette(event, item.type)}
+                  onPointerDown={rememberPress}
+                  className="flex w-full items-center gap-2 rounded-none border border-l-2 border-rule bg-surface px-3 py-2 text-sm text-paper cursor-grab hover:bg-raised transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-paper"
                   style={{ borderLeftColor: nodeAccent(item.type) }}
                 >
                   <div
@@ -1210,8 +1294,9 @@ export default function WorkflowBuilderPage() {
                   type="button"
                   draggable
                   onDragStart={(e) => onDragStart(e, item.type)}
-                  onClick={() => addNodeAtCenter(item.type)}
-                  className="flex w-full items-center gap-2 rounded-none border border-rule-strong border-dashed bg-surface px-3 py-2 text-sm text-muted cursor-grab hover:bg-raised transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-signal"
+                  onClick={(event) => activatePalette(event, item.type)}
+                  onPointerDown={rememberPress}
+                  className="flex w-full items-center gap-2 rounded-none border border-rule-strong border-dashed bg-surface px-3 py-2 text-sm text-muted cursor-grab hover:bg-raised transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-paper"
                   title="Enregistré dans config/workless.php — voir docs/steps.md"
                 >
                   <div className="h-2 w-2 rounded-none bg-faint" />
@@ -1224,7 +1309,10 @@ export default function WorkflowBuilderPage() {
         </aside>
 
         {/* Canvas */}
-        <div className="flex-1 bg-ground" ref={canvasRef}>
+        {/* overscroll-x-none: Chrome and Edge turn a two-finger horizontal swipe
+            into history navigation unless an element claims that axis, which is
+            why vertical panning worked and horizontal did not (#111). */}
+        <div className="flex-1 bg-ground overscroll-x-none" ref={canvasRef}>
           <ReactFlowProvider>
             <ReactFlow
               nodes={nodes}
@@ -1233,6 +1321,9 @@ export default function WorkflowBuilderPage() {
               onEdgesChange={onEdgesChange}
               onConnect={onConnect}
               onInit={setReactFlowInstance}
+              // A pointer near a node snaps to its closest handle: 20px (the
+              // default) made the last few pixels of a drag feel arbitrary.
+              connectionRadius={32}
               onDrop={onDrop}
               onDragOver={onDragOver}
               onNodeClick={onNodeClick}
@@ -1250,7 +1341,9 @@ export default function WorkflowBuilderPage() {
               zoomActivationKeyCode="Control"
               zoomOnPinch={false}
               fitView
-              colorMode="dark"
+              // 13 detects the colour mode from the document; `colorMode` is
+              // gone, and `forceColorMode` is how you pin it.
+              forceColorMode="dark"
               deleteKeyCode={["Backspace", "Delete"]}
               snapToGrid={true}
               snapGrid={[15, 15]}
@@ -1306,7 +1399,7 @@ export default function WorkflowBuilderPage() {
           <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-10">
             <div className="bg-surface border border-rule-strong px-4 py-3 min-w-[280px]">
               <div className="flex items-center gap-2 mb-2">
-                <span className="w-2 h-2 rounded-none bg-blue-500 animate-pulse" />
+                <span className="w-2 h-2 rounded-none bg-ochre animate-pulse" />
                 <span className="text-sm font-medium text-paper">
                   Exécution en cours...
                 </span>

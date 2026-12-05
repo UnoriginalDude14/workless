@@ -166,11 +166,20 @@ class AssistantService
             $this->executionsContext($workspace),
         ];
 
-        if ($history->isNotEmpty()) {
-            $lines[] = '';
-            $lines[] = 'Conversation so far:';
+        // The question is never cut — it is what the user came to ask — and the
+        // fixed part (instructions, workflows, executions) is bounded by config,
+        // so the only thing that can grow without limit is the history.
+        $tail = ['', 'User: '.$content];
+        $budget = (int) config('workless.assistant.prompt_max', 12000);
+        $room = $budget - strlen(implode("\n", [...$lines, ...$tail]));
 
-            foreach ($history as $message) {
+        $kept = [];
+        $omitted = 0;
+
+        if ($history->isNotEmpty()) {
+            // Newest first: a turn from three exchanges ago is worth less than
+            // the one just before the question.
+            foreach ($history->reverse() as $message) {
                 // An action message was not said by the agent: labelling it "You"
                 // would teach the model that it had already acted.
                 $label = match ($message->role) {
@@ -179,14 +188,33 @@ class AssistantService
                     default => 'You: ',
                 };
 
-                $lines[] = $label.$this->oneLine($message->content);
+                $line = $label.$this->oneLine($message->content);
+
+                if (strlen($line) + 1 > $room) {
+                    break;
+                }
+
+                $room -= strlen($line) + 1;
+                array_unshift($kept, $line);
             }
+
+            $omitted = $history->count() - count($kept);
         }
 
-        $lines[] = '';
-        $lines[] = 'User: '.$content;
+        if ($kept !== [] || $omitted > 0) {
+            $lines[] = '';
+            $lines[] = 'Conversation so far:';
 
-        return implode("\n", $lines);
+            // Saying it is better than a silent 96k context: the model knows the
+            // thread has gaps, and so does the user reading the transcript.
+            if ($omitted > 0) {
+                $lines[] = "({$omitted} earlier turn(s) omitted for length)";
+            }
+
+            $lines = [...$lines, ...$kept];
+        }
+
+        return implode("\n", [...$lines, ...$tail]);
     }
 
     private function workflowsContext(Workspace $workspace): string
