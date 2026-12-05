@@ -17,6 +17,7 @@ import "@xyflow/react/dist/style.css";
 import dagre from "dagre";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
+import { announceExecution } from "@/lib/execution-toast";
 import {
   Play,
   Save,
@@ -50,7 +51,7 @@ import {
   Bot,
 } from "lucide-react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { workflowsApi, stepsApi, connectionsApi, executionsApi, stepTypesApi, ApiError } from "@/lib/api";
 import { useWorkflowStore, type ExecutionStatus } from "@/store/workflowStore";
@@ -148,6 +149,7 @@ const categoryDotColors: Record<string, string> = {
 
 export default function WorkflowBuilderPage() {
   const params = useParams();
+  const router = useRouter();
   const workflowId = Number(params.id);
   const queryClient = useQueryClient();
   const [reactFlowInstance, setReactFlowInstance] = useState<ReactFlowInstance | null>(null);
@@ -491,7 +493,7 @@ export default function WorkflowBuilderPage() {
       const execId = data.data?.id;
       if (execId) {
         setExecutionId(execId);
-        toast.success("Workflow en cours d'exécution...");
+        announceExecution(router, execId);
       } else {
         toast.success("Workflow exécuté avec succès");
       }
@@ -528,12 +530,17 @@ export default function WorkflowBuilderPage() {
 
         // Stop polling if execution is done
         if (exec.status === "completed" || exec.status === "failed" || exec.status === "cancelled") {
+          // Read the id before clearing it: the notification must open the run
+          // it is announcing, and the state is nulled on the next line.
+          const finishedId = executionId;
           setExecutionId(null);
-          toast.info(
-            exec.status === "completed"
-              ? "Exécution terminée avec succès"
-              : `Exécution ${exec.status}`
-          );
+
+          if (finishedId) {
+            announceExecution(router, finishedId, exec.status);
+          } else {
+            toast.info(`Exécution ${exec.status}`);
+          }
+
           return;
         }
       } catch {
@@ -550,7 +557,7 @@ export default function WorkflowBuilderPage() {
     return () => {
       cancelled = true;
     };
-  }, [executionId]);
+  }, [executionId, router]);
 
   // Drag & Drop handlers
   const canvasRef = useRef<HTMLDivElement>(null);
