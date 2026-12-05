@@ -6,12 +6,10 @@ import type { ReactNode } from "react";
  * is shown — how many, read when, from where.
  */
 export function Masthead({
-  index,
   title,
   description,
   meta,
 }: {
-  index: string;
   title: string;
   description?: string;
   meta?: ReactNode;
@@ -19,8 +17,7 @@ export function Masthead({
   return (
     <header className="masthead">
       <div className="min-w-0">
-        <p className="eyebrow">{index}</p>
-        <h1 className="mt-2 font-display text-[30px] leading-tight tracking-tight">{title}</h1>
+        <h1 className="font-display text-[32px] leading-tight tracking-tight">{title}</h1>
         {description && (
           <p className="mt-2 max-w-[46rem] text-[13px] leading-relaxed text-muted">
             {description}

@@ -2,85 +2,88 @@
 
 import { memo } from "react";
 import { Handle, Position, type NodeProps, type Node } from "@xyflow/react";
-import { nodeAccent, nodeBorder, nodeInk, nodeTint } from "@/lib/node-ink";
+import { nodeBorder, nodeInk, nodeTint } from "@/lib/node-ink";
 import { GitBranch, XCircle } from "lucide-react";
 
 type ConditionNodeData = {
   label?: string;
   executionStatus?: string;
+  config?: Record<string, unknown>;
   [key: string]: unknown;
 };
 
 type ConditionNodeType = Node<ConditionNodeData, "condition">;
 
+/** The branch labels are not configurable in the engine: field/operator/value
+ *  are the only keys the runner reads. So the node shows the test itself —
+ *  a condition that says "Condition" tells the reader nothing — and the two
+ *  exits are captioned in their own colour instead of two empty boxes. */
 function ConditionNode({ data, selected }: NodeProps<ConditionNodeType>) {
   const execStatus = data.executionStatus;
+  const config = (data.config ?? {}) as Record<string, unknown>;
 
-  const getBorderColor = () => nodeBorder(execStatus, data.stepType as string | undefined);
+  const field = typeof config.field === "string" ? config.field : "";
+  const operator = typeof config.operator === "string" ? config.operator : "";
+  const value = config.value === undefined || config.value === null ? "" : String(config.value);
+  const test = [field, operator, value].filter(Boolean).join(" ");
 
-  const getPulseClass = () => {
-    if (execStatus === "pending") return "animate-pulse";
-    if (execStatus === "running") return "animate-pulse";
-    return "";
-  };
+  const getBorderColor = () => nodeBorder(execStatus, "condition");
 
-  const getSelectedShadow = () => {
-    if (selected) {
-      // A ring, not a shadow: the canvas has no elevation anywhere.
-      return "outline outline-1 outline-signal outline-offset-2";
-    }
-    return "";
-  };
+  const getSelectedShadow = () =>
+    selected ? "outline outline-1 outline-signal outline-offset-2" : "";
 
   return (
     <div
-      className={`relative px-5 py-3 -skew-x-[8deg] bg-raised text-paper border-2 transition-shadow ${getPulseClass()} ${getSelectedShadow()}`}
+      className={`relative min-w-[13rem] max-w-[15rem] border-2 bg-raised px-4 py-3 text-paper transition-shadow ${getSelectedShadow()}`}
       style={{ borderColor: getBorderColor() }}
     >
-      <div className="skew-x-[8deg]">
-        <Handle
-          type="target"
-          position={Position.Top}
-          className="!bg-rule-strong !border-rule-strong !w-3 !h-3"
-        />
-        <div className="flex items-center gap-2">
-          <div
-            className="flex items-center justify-center w-7 h-7 rounded-none"
-            style={{ backgroundColor: execStatus === "failed" ? nodeTint("failed") : nodeTint(execStatus) }}
-          >
-            {execStatus === "failed" ? (
-              <XCircle className="h-4 w-4" style={{ color: nodeInk("failed") }} />
-            ) : (
-              <GitBranch className="h-4 w-4" style={{ color: getBorderColor() }} />
-            )}
-          </div>
-          <span className="text-sm font-medium text-paper">
-            {data.label || "Condition"}
-          </span>
-          {execStatus === "running" && (
-            <span className="w-2 h-2 rounded-none bg-current animate-ping" />
-          )}
-          {execStatus === "completed" && (
-            <span className="text-ok text-xs">✓</span>
+      <Handle
+        type="target"
+        position={Position.Top}
+        className="!h-3 !w-3 !border-rule-strong !bg-rule-strong"
+      />
+
+      <div className="flex items-center gap-2">
+        <div
+          className="flex h-7 w-7 shrink-0 items-center justify-center"
+          style={{ backgroundColor: nodeTint(execStatus) }}
+        >
+          {execStatus === "failed" ? (
+            <XCircle className="h-4 w-4" style={{ color: nodeInk("failed") }} />
+          ) : (
+            <GitBranch className="h-4 w-4" style={{ color: "#f472b6" }} />
           )}
         </div>
-        <div className="flex justify-between mt-1 text-[11px] text-faint">
-          <span style={{ color: nodeInk(execStatus) }}>✓ oui</span>
-          <span style={{ color: nodeInk("failed") }}>✗ non</span>
-        </div>
-        <Handle
-          type="source"
-          position={Position.Bottom}
-          id="yes"
-          className="!bg-ok !border-emerald-600 !w-3 !h-3 !left-[30%]"
-        />
-        <Handle
-          type="source"
-          position={Position.Bottom}
-          id="error"
-          className="!bg-current !border-red-600 !w-3 !h-3 !left-[70%]"
-        />
+        <span className="truncate text-sm font-medium text-paper">
+          {data.label || "Condition"}
+        </span>
       </div>
+
+      {test ? (
+        <p className="mt-2 truncate font-mono text-[11px] text-muted" title={test}>
+          {test}
+        </p>
+      ) : (
+        <p className="mt-2 text-[11px] italic text-faint">aucun test défini</p>
+      )}
+
+      <div className="mt-2 flex items-end justify-between font-mono text-[10px] uppercase tracking-[0.14em]">
+        <span style={{ color: "#3ddc84" }}>oui</span>
+        <span className="text-signal-text">non</span>
+      </div>
+
+      <Handle
+        type="source"
+        position={Position.Bottom}
+        id="yes"
+        className="!h-3 !w-3 !border-[#3ddc84] !bg-[#3ddc84] !left-[30%]"
+      />
+      <Handle
+        type="source"
+        position={Position.Bottom}
+        id="error"
+        className="!h-3 !w-3 !border-brick !bg-brick !left-[70%]"
+      />
     </div>
   );
 }

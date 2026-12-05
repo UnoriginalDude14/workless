@@ -264,7 +264,6 @@ export default function SchedulesPage() {
   return (
     <div className="p-6 space-y-6">
       <Masthead
-        index="06 — moteur"
         title="Schedules"
         description="Les tâches planifiées (cron) de ce workspace, et l'état de leur dernier passage."
         meta={

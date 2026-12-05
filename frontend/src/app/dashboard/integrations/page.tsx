@@ -116,7 +116,6 @@ export default function IntegrationsPage() {
   return (
     <div className="p-6 space-y-6">
       <Masthead
-        index="07 — système"
         title="Intégrations"
         description="Les services que les étapes peuvent appeler, et l'état de chaque connexion."
         meta={<MetaItem label="connectées" value={`${connectedTypes.length} / ${integrations.length}`} />}

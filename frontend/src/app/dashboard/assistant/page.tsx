@@ -74,7 +74,6 @@ export default function AssistantPage() {
   return (
     <div className="flex h-full flex-col">
       <Masthead
-        index="02 — sommaire"
         title="Assistant"
         description="Hermes, branché sur ce workspace : il lit les workflows et les exécutions, il ne modifie rien."
         meta={
@@ -161,23 +160,29 @@ WORKLESS_AGENT_BINARY=hermes   # ou "php wrapper.php"`}
           </div>
         )}
 
-        <div className="mx-auto max-w-3xl space-y-4">
-          {messages.map((message) =>
-            message.role === "action" ? (
-              <ActionCard key={message.id} message={message} />
-            ) : (
-              <Bubble key={message.id} message={message} />
-            )
-          )}
+        {/* A conversation is a workflow: every message is a node, every reply
+            is the next one down, and the link between them is gold with what
+            travels on it in green. Reading a thread is reading a graph. */}
+        <div className="mx-auto max-w-3xl">
+          {messages.map((message, index) => (
+            <div key={message.id}>
+              {index > 0 && <span className="msg-link" aria-hidden />}
+              {message.role === "action" ? (
+                <ActionCard message={message} />
+              ) : (
+                <MessageNode message={message} />
+              )}
+            </div>
+          ))}
 
           {send.isPending && (
-            <div className="flex items-start gap-3">
-              <div className="mt-1 flex h-7 w-7 items-center justify-center rounded-none bg-signal/15">
-                <Bot className="h-4 w-4 text-signal-text" />
-              </div>
-              <div className="flex items-center gap-2 rounded-none border border-rule bg-surface px-4 py-3 text-sm text-muted">
-                <Loader2 className="h-4 w-4 animate-spin" />
-                L&apos;agent réfléchit…
+            <div>
+              <span className="msg-link" aria-hidden />
+              <div className="flex items-center gap-3 border-2 border-signal/40 bg-surface px-4 py-3">
+                <Loader2 className="h-4 w-4 animate-spin text-signal-text" />
+                <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-signal-text">
+                  l&apos;agent compose…
+                </span>
               </div>
             </div>
           )}
@@ -280,42 +285,67 @@ function ActionCard({ message }: { message: AssistantMessage }) {
   );
 }
 
-function Bubble({ message }: { message: AssistantMessage }) {
+/**
+ * One message, drawn as a node of the conversation graph.
+ *
+ * The shape is the builder's: a 2px frame, a mono header naming who is
+ * speaking, the payload underneath. What was a bubble in someone else's
+ * product is a step here, because that is what this page actually is — a
+ * workflow being written one turn at a time.
+ */
+function MessageNode({ message }: { message: AssistantMessage }) {
   const isUser = message.role === "user";
+  const failed = !isUser && Boolean(message.error);
 
   return (
-    <div className={`flex items-start gap-3 ${isUser ? "flex-row-reverse" : ""}`}>
+    <article
+      className="border-2 bg-surface"
+      style={{
+        borderColor: failed
+          ? "var(--color-brick)"
+          : isUser
+            ? "var(--color-rule-strong)"
+            : "var(--color-signal)",
+      }}
+    >
+      <header
+        className="flex items-center justify-between gap-3 border-b px-4 py-2"
+        style={{
+          borderColor: failed
+            ? "color-mix(in srgb, var(--color-brick) 55%, transparent)"
+            : isUser
+              ? "var(--color-rule)"
+              : "color-mix(in srgb, var(--color-signal) 45%, transparent)",
+        }}
+      >
+        <span
+          className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.18em]"
+          style={{
+            color: failed
+              ? "var(--color-brick)"
+              : isUser
+                ? "var(--color-muted)"
+                : "var(--color-signal-text)",
+          }}
+        >
+          {isUser ? <User className="h-3.5 w-3.5" /> : <Bot className="h-3.5 w-3.5" />}
+          {isUser ? "vous" : "assistant"}
+        </span>
+        <span className="font-mono text-[10px] text-faint">
+          {message.transport ?? ""}
+          {message.duration_ms !== null && message.duration_ms !== undefined
+            ? `${message.transport ? " · " : ""}${(message.duration_ms / 1000).toFixed(1)} s`
+            : ""}
+        </span>
+      </header>
+
       <div
-        className={`mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-none ${
-          isUser ? "bg-raised" : "bg-signal/15"
+        className={`whitespace-pre-wrap px-4 py-3 text-[14px] leading-relaxed ${
+          failed ? "text-brick" : "text-paper"
         }`}
       >
-        {isUser ? (
-          <User className="h-4 w-4 text-muted" />
-        ) : (
-          <Bot className="h-4 w-4 text-signal-text" />
-        )}
+        {message.content}
       </div>
-
-      <div className={`max-w-[85%] ${isUser ? "text-right" : ""}`}>
-        <div
-          className={`whitespace-pre-wrap rounded-none border px-4 py-3 text-sm leading-relaxed ${
-            isUser
-              ? "border-rule-strong bg-raised text-paper"
-              : message.error
-                ? "border-brick/40 bg-brick/8 text-brick"
-                : "border-rule bg-surface text-paper"
-          }`}
-        >
-          {message.content}
-        </div>
-        {!isUser && (
-          <p className="mt-1 text-[12px] text-faint">
-            {message.transport ? `${message.transport} · ` : ""}
-            {message.duration_ms !== null ? `${(message.duration_ms / 1000).toFixed(1)} s` : ""}
-          </p>
-        )}
-      </div>
-    </div>
+    </article>
   );
 }

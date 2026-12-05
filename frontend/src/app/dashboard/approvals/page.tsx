@@ -67,7 +67,6 @@ export default function ApprovalsPage() {
   return (
     <div className="p-6 max-w-5xl mx-auto space-y-8">
       <Masthead
-        index="05 — moteur"
         title="Approvals"
         description="Les runs qui attendent une décision humaine avant de continuer."
         meta={

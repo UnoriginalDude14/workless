@@ -108,7 +108,6 @@ export default function ExecutionsPage() {
   return (
     <div>
       <Masthead
-        index="04 — moteur"
         title="Exécutions"
         description="Chaque ligne est un run terminé ou en cours. Le filet de gauche donne l&apos;état ; le workflow garde la version qui a produit le run."
         meta={

@@ -207,6 +207,45 @@ h1 {
     background: var(--color-raised);
   }
 
+  /* The conversation is a graph being built: two nodes, one link, and what
+     travels along the link. Same metal and same green as the canvas. */
+  .msg-link {
+    position: relative;
+    display: block;
+    width: 2px;
+    height: 30px;
+    margin-left: 21px;
+    background: var(--color-signal);
+    opacity: 0.55;
+  }
+
+  .msg-link::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: -8px;
+    width: 6px;
+    height: 12px;
+    border-radius: 9999px;
+    background: var(--color-good);
+    transform: translateX(-50%);
+    animation: msg-travel 1.8s linear infinite;
+  }
+
+  @keyframes msg-travel {
+    0% {
+      top: -10px;
+      opacity: 0;
+    }
+    18% {
+      opacity: 1;
+    }
+    100% {
+      top: 24px;
+      opacity: 0;
+    }
+  }
+
   /* A finished run is a coloured bar: green carried it, red killed it. The
      whole row carries the colour, and a hover floods it flat — the status is
      the object, not a small word at the end of the line. */
