@@ -265,7 +265,7 @@ function FailedJobsTable() {
                           className="h-7 w-7 text-faint hover:text-ok"
                           onClick={() => retryMutation.mutate(job.id)}
                           disabled={retryMutation.isPending}
-                          title="Retry"
+                          title="Rejouer"
                         >
                           <RotateCcw className="h-3.5 w-3.5" />
                         </Button>
@@ -279,7 +279,7 @@ function FailedJobsTable() {
                             }
                           }}
                           disabled={forgetMutation.isPending}
-                          title="Forget"
+                          title="Oublier"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </Button>
@@ -366,7 +366,7 @@ export default function QueueMonitorPage() {
   return (
     <div className="p-6 space-y-6">
       <Masthead
-        title="Queue"
+        title="File d'attente"
         description="Ce que les workers ont en main, et ce qui attend derrière."
         meta={
           <>

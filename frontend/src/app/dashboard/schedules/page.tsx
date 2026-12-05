@@ -265,7 +265,7 @@ export default function SchedulesPage() {
   return (
     <div className="p-6 space-y-6">
       <Masthead
-        title="Schedules"
+        title="Planifications"
         description="Les tâches planifiées de cet espace, et l'état de leur dernier passage."
         meta={
           <Button onClick={openNew}>

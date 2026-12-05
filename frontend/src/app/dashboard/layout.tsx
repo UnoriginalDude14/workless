@@ -35,10 +35,10 @@ const navItems = [
   { href: "/dashboard/assistant", label: "Assistant", icon: Bot, section: "général" },
   { href: "/dashboard/workflows", label: "Workflows", icon: Workflow, section: "moteur" },
   { href: "/dashboard/executions", label: "Exécutions", icon: PlayCircle, section: "moteur" },
-  { href: "/dashboard/approvals", label: "Approvals", icon: UserCheck, section: "moteur" },
-  { href: "/dashboard/schedules", label: "Schedules", icon: Clock, section: "moteur" },
+  { href: "/dashboard/approvals", label: "Validations", icon: UserCheck, section: "moteur" },
+  { href: "/dashboard/schedules", label: "Planifications", icon: Clock, section: "moteur" },
   { href: "/dashboard/integrations", label: "Intégrations", icon: Cable, section: "système" },
-  { href: "/dashboard/queue", label: "Queue", icon: Activity, section: "système" },
+  { href: "/dashboard/queue", label: "File d'attente", icon: Activity, section: "système" },
   { href: "/dashboard/analytics", label: "Analytics", icon: BarChart3, section: "système" },
 ];
 
