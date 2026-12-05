@@ -223,7 +223,7 @@ h1 {
   }
 
   .ledger tbody tr:hover td {
-    background: var(--color-raised);
+    background-color: var(--color-raised);
   }
 
   /* The conversation is a graph being built: two nodes, one link, and what
@@ -269,19 +269,16 @@ h1 {
      whole row carries the colour, and a hover floods it flat — the status is
      the object, not a small word at the end of the line. */
   .ledger tbody tr td {
-    /* The fill travels: a guest at the table should see the colour arrive,
-       not blink into existence under the pointer. */
-    background-image: linear-gradient(var(--row-fill, transparent), var(--row-fill, transparent));
-    background-repeat: no-repeat;
-    background-size: 0% 100%;
+    /* One transition, on a property that cannot be lost: the row fills and it
+       stays filled for as long as the pointer is in it. The sweep that grew a
+       gradient looked right in a screenshot and flickered in the hand. */
     transition:
-      background-size 320ms cubic-bezier(0.22, 1, 0.36, 1),
+      background-color 240ms ease,
       color 200ms ease,
-      border-color 320ms ease;
+      border-color 240ms ease;
   }
 
   .ledger tbody tr.is-success td {
-    --row-fill: color-mix(in srgb, var(--color-good) 86%, #050506);
     border-color: color-mix(in srgb, var(--color-good) 55%, transparent);
     border-left: 3px solid var(--color-good);
     background-color: color-mix(in srgb, var(--color-good) 9%, var(--color-surface));
@@ -290,19 +287,17 @@ h1 {
   .ledger tbody tr.is-success:hover td,
   .ledger tbody tr.is-success:hover td a,
   .ledger tbody tr.is-success:hover td span {
-    background-size: 100% 100%;
+    background-color: color-mix(in srgb, var(--color-good) 88%, #050506);
     border-color: var(--color-good);
     color: #04120a;
   }
 
-  .ledger tbody tr.is-failed td {
-    --row-fill: color-mix(in srgb, var(--color-brick) 84%, #050506);
-  }
+
 
   .ledger tbody tr.is-failed:hover td,
   .ledger tbody tr.is-failed:hover td a,
   .ledger tbody tr.is-failed:hover td span {
-    background-size: 100% 100%;
+    background-color: color-mix(in srgb, var(--color-brick) 86%, #050506);
     border-color: var(--color-brick);
     color: #ffffff;
   }
@@ -310,7 +305,8 @@ h1 {
   /* A failure is a red box with a red edge, not a tinted row. */
   .ledger tbody tr.is-failed td {
     border-color: color-mix(in srgb, var(--color-brick) 55%, transparent);
-    background-color: color-mix(in srgb, var(--color-brick) 8%, var(--color-surface));
+    border-left: 3px solid var(--color-brick);
+    background-color: color-mix(in srgb, var(--color-brick) 9%, var(--color-surface));
   }
 
   /* A status is a printed stamp: solid square, then the word. */

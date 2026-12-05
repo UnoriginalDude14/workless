@@ -4,6 +4,7 @@ import { useCallback, useRef, useState, useEffect, useMemo } from "react";
 import {
   ReactFlow,
   Background,
+  BackgroundVariant,
   Controls,
   MiniMap,
   ReactFlowProvider,
@@ -1312,7 +1313,7 @@ export default function WorkflowBuilderPage() {
         {/* overscroll-x-none: Chrome and Edge turn a two-finger horizontal swipe
             into history navigation unless an element claims that axis, which is
             why vertical panning worked and horizontal did not (#111). */}
-        <div className="flex-1 bg-ground overscroll-x-none" ref={canvasRef}>
+        <div className="flex-1 bg-black" ref={canvasRef}>
           <ReactFlowProvider>
             <ReactFlow
               nodes={nodes}
@@ -1353,7 +1354,7 @@ export default function WorkflowBuilderPage() {
                 style: { stroke: "#ffd400", strokeWidth: 2 },
               }}
             >
-              <Background color="#1e293b" gap={16} />
+              <Background variant={BackgroundVariant.Dots} color="#2c2c33" gap={20} size={1.7} />
               <Controls className="bg-surface border-rule [&>button]:border-rule-strong [&>button]:bg-raised [&>button]:text-muted [&>button:hover]:bg-rule-strong" />
               {showMinimap && (
                 <MiniMap

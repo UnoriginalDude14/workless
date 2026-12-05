@@ -59,15 +59,20 @@ function StatCard({
   detail,
   icon: Icon,
   tone,
+  accent,
 }: {
   label: string;
   value: string;
   detail: string;
   icon: typeof Activity;
   tone: string;
+  accent: string;
 }) {
   return (
-    <Card className="border-rule bg-surface p-4">
+    <Card
+      className="border-rule border-l-[3px] bg-surface p-4"
+      style={{ borderLeftColor: accent }}
+    >
       <div className="flex items-center gap-2">
         <Icon className={`h-4 w-4 ${tone}`} />
         <p className="text-xs uppercase tracking-wider text-faint">{label}</p>
@@ -142,6 +147,7 @@ export default function AnalyticsPage() {
               detail={`${totals.running} en cours`}
               icon={Activity}
               tone="text-signal-text"
+              accent="#ffd400"
             />
             <StatCard
               label="Taux de succès"
@@ -149,6 +155,7 @@ export default function AnalyticsPage() {
               detail={`${totals.succeeded} réussies`}
               icon={CheckCircle2}
               tone="text-[#3ddc84]"
+              accent="#3ddc84"
             />
             <StatCard
               label="Durée moyenne"
@@ -156,6 +163,7 @@ export default function AnalyticsPage() {
               detail={`médiane ${formatDuration(totals.median_duration_ms)}`}
               icon={Clock}
               tone="text-[#a78bfa]"
+              accent="#a78bfa"
             />
             <StatCard
               label="Échecs"
@@ -163,6 +171,7 @@ export default function AnalyticsPage() {
               detail={`${totals.active_workflows}/${totals.workflows} workflows actifs`}
               icon={XCircle}
               tone="text-brick"
+              accent="#ff2740"
             />
           </div>
 
@@ -225,6 +234,20 @@ export default function AnalyticsPage() {
                         >
                           {workflow.name}
                         </Link>
+                        {/* how much of the busiest workflow this one is */}
+                        <div className="mt-1.5 h-[3px] w-full max-w-[16rem] bg-rule">
+                          <div
+                            className="h-full bg-signal"
+                            style={{
+                              width: `${Math.max(
+                                4,
+                                Math.round(
+                                  (workflow.executions / Math.max(...summary.workflows.map((w) => w.executions), 1)) * 100
+                                )
+                              )}%`,
+                            }}
+                          />
+                        </div>
                       </td>
                       <td className="px-4 py-2 text-muted">{workflow.executions}</td>
                       <td className="px-4 py-2 text-muted">
