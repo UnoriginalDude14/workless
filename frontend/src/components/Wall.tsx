@@ -17,7 +17,14 @@ import { usePathname } from "next/navigation";
 export function Wall() {
   const ref = useRef<HTMLCanvasElement | null>(null);
   const pathname = usePathname();
+  const gateRef = useRef(-1e9);
   const onBuilder = /^\/dashboard\/workflows\/[^/]+$/.test(pathname ?? "");
+
+  // A page change parts the wall: two blocks that were one open a seam, the
+  // gold comes through it, and the seam closes behind the new page.
+  useEffect(() => {
+    gateRef.current = performance.now() / 1000;
+  }, [pathname]);
 
   useEffect(() => {
     if (onBuilder) return;
@@ -71,6 +78,12 @@ export function Wall() {
       ctx.arc(mouse.x, mouse.y, R, 0, Math.PI * 2);
       ctx.fill();
 
+      // 1 right at the seam, falling to 0 as it closes.
+      const elapsed = time - gateRef.current;
+      const gate = elapsed >= 0 && elapsed < 0.95 ? 1 - elapsed / 0.95 : 0;
+      const seam = width / 2;
+      const reach = 90 + 260 * gate;
+
       const cols = Math.ceil(width / CELL) + 2;
       const rows = Math.ceil(height / CELL) + 2;
       const size = CELL - GAP;
@@ -88,8 +101,14 @@ export function Wall() {
 
           // les cubes s'écartent, ils ne rétrécissent pas
           const push = Math.max(0, 1 - dist / R) ** 1.4 * 6;
-          const ox = (dx / (dist || 1)) * push;
+          let ox = (dx / (dist || 1)) * push;
           const oy = (dy / (dist || 1)) * push;
+
+          // et la couture de page les repousse de part et d'autre
+          if (gate > 0) {
+            const away = Math.max(0, 1 - Math.abs(cx - seam) / reach) ** 1.5;
+            ox += (cx < seam ? -1 : 1) * away * 46 * gate;
+          }
 
           const seed = ((x * 73 + y * 131) % 97) / 97;
           const wobble =
@@ -98,6 +117,19 @@ export function Wall() {
           ctx.fillStyle = "#07070a";
           ctx.fillRect(bx + ox + wobble, by + oy + wobble, size, size);
         }
+      }
+
+      // l'or dans la fente, tant qu'elle est ouverte
+      if (gate > 0) {
+        const band = 6 + 54 * gate;
+        const glow = ctx.createLinearGradient(seam - band, 0, seam + band, 0);
+        glow.addColorStop(0, "rgba(255, 212, 0, 0)");
+        glow.addColorStop(0.45, `rgba(255, 214, 20, ${0.85 * gate})`);
+        glow.addColorStop(0.5, `rgba(255, 236, 120, ${0.95 * gate})`);
+        glow.addColorStop(0.55, `rgba(255, 214, 20, ${0.85 * gate})`);
+        glow.addColorStop(1, "rgba(255, 212, 0, 0)");
+        ctx.fillStyle = glow;
+        ctx.fillRect(seam - band, 0, band * 2, height);
       }
     };
 
