@@ -39,3 +39,39 @@ export function nodeTint(status?: string): string {
 
   return `color-mix(in srgb, ${ink} 22%, transparent)`;
 }
+
+/**
+ * The colour a node wears when nothing is running.
+ *
+ * Status ink answers "what is happening"; a graph where every idle node is the
+ * same grey hairline answers nothing at all. Type is what the reader is looking
+ * at before a run: a trigger is green, a condition pink, an AI step violet, the
+ * plumbing blue. Same colours as the canvas before the ledger rewrite.
+ */
+const ACCENTS: Record<string, string> = {
+  trigger: "#3ddc84",
+  webhook: "#3ddc84",
+  schedule: "#3ddc84",
+  condition: "#f472b6",
+  ai: "#a78bfa",
+  ai_agent: "#a78bfa",
+  transform: "#38bdf8",
+  code: "#38bdf8",
+  approval: "#fbbf24",
+  email: "#60a5fa",
+  http_request: "#60a5fa",
+  delay: "#94a3b8",
+  error_handler: "#f87171",
+  sub_workflow: "#e879f9",
+  file_upload: "#e879f9",
+  database_query: "#e879f9",
+};
+
+export function nodeAccent(stepType?: string): string {
+  return ACCENTS[stepType ?? ""] ?? "#8a8577";
+}
+
+/** Running ink wins; otherwise the node shows what it is. */
+export function nodeBorder(status: string | undefined, stepType: string | undefined): string {
+  return status ? nodeInk(status) : nodeAccent(stepType);
+}

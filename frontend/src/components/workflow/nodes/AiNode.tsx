@@ -3,7 +3,7 @@
 import { memo } from "react";
 import { Handle, Position, type NodeProps, type Node } from "@xyflow/react";
 import { Sparkles } from "lucide-react";
-import { nodeInk } from "@/lib/node-ink";
+import { nodeBorder, nodeInk } from "@/lib/node-ink";
 
 type AiNodeData = {
   label?: string;
@@ -30,7 +30,7 @@ function AiNode({ data }: NodeProps<Node<AiNodeData, "ai">>) {
   return (
     <div
       className="relative rounded-none border-2 bg-raised px-4 py-3 transition-colors duration-200"
-      style={{ borderColor: nodeInk(status) }}
+      style={{ borderColor: nodeBorder(status, "ai") }}
     >
       {/* Status dot */}
       <div

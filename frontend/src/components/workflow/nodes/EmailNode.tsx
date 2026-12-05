@@ -2,7 +2,7 @@
 
 import { memo } from "react";
 import { Handle, Position, type NodeProps, type Node } from "@xyflow/react";
-import { nodeInk, nodeTint } from "@/lib/node-ink";
+import { nodeAccent, nodeBorder, nodeInk, nodeTint } from "@/lib/node-ink";
 import { Mail, XCircle } from "lucide-react";
 
 type EmailNodeData = {
@@ -16,7 +16,7 @@ type EmailNodeType = Node<EmailNodeData, "email">;
 function EmailNode({ data, selected }: NodeProps<EmailNodeType>) {
   const execStatus = data.executionStatus;
 
-  const getBorderColor = () => nodeInk(execStatus);
+  const getBorderColor = () => nodeBorder(execStatus, data.stepType as string | undefined);
 
   const getPulseClass = () => {
     if (execStatus === "pending") return "animate-pulse";

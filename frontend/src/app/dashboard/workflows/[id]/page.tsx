@@ -1230,8 +1230,9 @@ export default function WorkflowBuilderPage() {
               snapToGrid={true}
               snapGrid={[15, 15]}
               defaultEdgeOptions={{
+                type: "dataflow",
                 animated: true,
-                style: { stroke: "#52525b", strokeWidth: 2 },
+                style: { stroke: "#ffd400", strokeWidth: 2 },
               }}
             >
               <Background color="#1e293b" gap={16} />

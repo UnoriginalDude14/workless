@@ -3,7 +3,7 @@
 import { memo } from "react";
 import { Handle, Position, type NodeProps, type Node } from "@xyflow/react";
 import { Puzzle } from "lucide-react";
-import { nodeInk, nodeTint } from "@/lib/node-ink";
+import { nodeAccent, nodeBorder, nodeInk, nodeTint } from "@/lib/node-ink";
 
 type GenericStepData = {
   label?: string;
@@ -33,7 +33,7 @@ function GenericStepNode({ data, selected }: NodeProps<GenericStepNodeType>) {
         ? nodeInk(execStatus)
         : execStatus === "running"
           ? nodeInk(execStatus)
-          : "#71717a";
+          : nodeAccent(data.stepType);
 
   return (
     <div

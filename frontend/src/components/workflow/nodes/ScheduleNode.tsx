@@ -2,7 +2,7 @@
 
 import { memo } from "react";
 import { Handle, Position, type NodeProps, type Node } from "@xyflow/react";
-import { nodeInk, nodeTint } from "@/lib/node-ink";
+import { nodeAccent, nodeBorder, nodeInk, nodeTint } from "@/lib/node-ink";
 import { Clock, XCircle } from "lucide-react";
 
 type ScheduleNodeData = {

@@ -56,16 +56,12 @@ function DataFlowEdge({
     targetPosition,
   });
 
-  // Determine color based on execution status
+  // A connection is gold — it is the metal the app is made of — and what
+  // travels along it is green. Status only interrupts that when a branch is in
+  // error, because a red line is the one thing you must not miss.
   const status = data?.status || "pending";
-  const strokeColor =
-    status === "success"
-      ? "#22c55e"
-      : status === "error"
-        ? "#ef4444"
-        : status === "running"
-          ? "#3b82f6"
-          : "#3b82f6";
+  const strokeColor = status === "error" ? "var(--color-brick)" : "#ffd400";
+  const dotColor = status === "error" ? "var(--color-brick)" : "#3ddc84";
 
   const sourceLabel = data?.sourceLabel || source;
   const targetLabel = data?.targetLabel || target;
@@ -146,15 +142,14 @@ function DataFlowEdge({
         style={{
           stroke: strokeColor,
           strokeWidth: 2,
-          strokeDasharray: "6 4",
-          opacity: 0.5,
+          opacity: status === "error" ? 0.9 : 0.65,
           ...style,
         }}
       />
 
       {/* Animated dots moving along the path */}
       <g>
-        <circle r="3" fill={strokeColor} className="dataflow-dot">
+        <circle r="3.5" fill={dotColor} className="dataflow-dot">
           <animateMotion
             dur="1.5s"
             repeatCount="indefinite"
@@ -162,8 +157,8 @@ function DataFlowEdge({
           />
         </circle>
         <circle
-          r="3"
-          fill={strokeColor}
+          r="3.5"
+          fill={dotColor}
           className="dataflow-dot"
           style={{ animationDelay: "-0.5s" }}
         >
@@ -175,8 +170,8 @@ function DataFlowEdge({
           />
         </circle>
         <circle
-          r="3"
-          fill={strokeColor}
+          r="3.5"
+          fill={dotColor}
           className="dataflow-dot"
           style={{ animationDelay: "-1s" }}
         >

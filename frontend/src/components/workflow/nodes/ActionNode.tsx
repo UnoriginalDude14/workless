@@ -2,7 +2,7 @@
 
 import { memo } from "react";
 import { Handle, Position, type NodeProps, type Node } from "@xyflow/react";
-import { nodeInk, nodeTint } from "@/lib/node-ink";
+import { nodeAccent, nodeBorder, nodeInk, nodeTint } from "@/lib/node-ink";
 import {
   Bot,
   Code,
@@ -46,7 +46,7 @@ function ActionNode({ data, selected }: NodeProps<ActionNodeType>) {
   const stepType = typeof data.stepType === "string" ? data.stepType : "action";
   const Glyph = STEP_GLYPHS[stepType] ?? Play;
 
-  const getBorderColor = () => nodeInk(execStatus);
+  const getBorderColor = () => nodeBorder(execStatus, data.stepType as string | undefined);
 
   const getPulseClass = () => {
     if (execStatus === "pending") return "animate-pulse";

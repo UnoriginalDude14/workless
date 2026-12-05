@@ -2,7 +2,7 @@
 
 import { memo } from "react";
 import { Handle, Position, type NodeProps, type Node } from "@xyflow/react";
-import { nodeInk, nodeTint } from "@/lib/node-ink";
+import { nodeAccent, nodeBorder, nodeInk, nodeTint } from "@/lib/node-ink";
 import { Code, XCircle } from "lucide-react";
 
 type TransformNodeData = {
@@ -16,7 +16,7 @@ type TransformNodeType = Node<TransformNodeData, "transform">;
 function TransformNode({ data, selected }: NodeProps<TransformNodeType>) {
   const execStatus = data.executionStatus;
 
-  const getBorderColor = () => nodeInk(execStatus);
+  const getBorderColor = () => nodeBorder(execStatus, data.stepType as string | undefined);
 
   const getPulseClass = () => {
     if (execStatus === "pending") return "animate-pulse";
