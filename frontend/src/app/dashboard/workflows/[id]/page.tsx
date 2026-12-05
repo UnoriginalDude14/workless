@@ -1113,7 +1113,22 @@ export default function WorkflowBuilderPage() {
                   type="button"
                   draggable
                   onDragStart={(e) => onDragStart(e, item.type)}
-                  onClick={() => addNodeAtCenter(item.type)}
+                  onClick={(event) => {
+                    // Adding a step used to drop focus on <body>: React Flow
+                    // re-renders the canvas, and a keyboard user who had just
+                    // pressed Enter on a palette entry lost their place — the
+                    // next Tab started from the top of the document (#110's
+                    // neighbour, found by the keyboard spec). The entry stays
+                    // mounted, so it can take the focus back.
+                    addNodeAtCenter(item.type);
+                    // Twice: once now, because React Flow re-renders the canvas
+                    // in this same tick and can blur the entry; once on the next
+                    // frame, after that render. A keyboard user presses Enter and
+                    // immediately Tabs on — there is no time to wait.
+                    const button = event.currentTarget;
+                    button.focus();
+                    requestAnimationFrame(() => button.focus());
+                  }}
                   className={`flex w-full items-center gap-2 rounded-none border bg-surface px-3 py-2 text-sm text-paper cursor-grab hover:bg-raised transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-paper ${categoryColors[item.category]}`}
                 >
                   <div
@@ -1136,7 +1151,22 @@ export default function WorkflowBuilderPage() {
                   type="button"
                   draggable
                   onDragStart={(e) => onDragStart(e, item.type)}
-                  onClick={() => addNodeAtCenter(item.type)}
+                  onClick={(event) => {
+                    // Adding a step used to drop focus on <body>: React Flow
+                    // re-renders the canvas, and a keyboard user who had just
+                    // pressed Enter on a palette entry lost their place — the
+                    // next Tab started from the top of the document (#110's
+                    // neighbour, found by the keyboard spec). The entry stays
+                    // mounted, so it can take the focus back.
+                    addNodeAtCenter(item.type);
+                    // Twice: once now, because React Flow re-renders the canvas
+                    // in this same tick and can blur the entry; once on the next
+                    // frame, after that render. A keyboard user presses Enter and
+                    // immediately Tabs on — there is no time to wait.
+                    const button = event.currentTarget;
+                    button.focus();
+                    requestAnimationFrame(() => button.focus());
+                  }}
                   className={`flex w-full items-center gap-2 rounded-none border bg-surface px-3 py-2 text-sm text-paper cursor-grab hover:bg-raised transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-paper ${categoryColors[item.category]}`}
                 >
                   <div
@@ -1158,7 +1188,22 @@ export default function WorkflowBuilderPage() {
                   type="button"
                   draggable
                   onDragStart={(e) => onDragStart(e, item.type)}
-                  onClick={() => addNodeAtCenter(item.type)}
+                  onClick={(event) => {
+                    // Adding a step used to drop focus on <body>: React Flow
+                    // re-renders the canvas, and a keyboard user who had just
+                    // pressed Enter on a palette entry lost their place — the
+                    // next Tab started from the top of the document (#110's
+                    // neighbour, found by the keyboard spec). The entry stays
+                    // mounted, so it can take the focus back.
+                    addNodeAtCenter(item.type);
+                    // Twice: once now, because React Flow re-renders the canvas
+                    // in this same tick and can blur the entry; once on the next
+                    // frame, after that render. A keyboard user presses Enter and
+                    // immediately Tabs on — there is no time to wait.
+                    const button = event.currentTarget;
+                    button.focus();
+                    requestAnimationFrame(() => button.focus());
+                  }}
                   className="flex w-full items-center gap-2 rounded-none border border-rule-strong border-dashed bg-surface px-3 py-2 text-sm text-muted cursor-grab hover:bg-raised transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-paper"
                   title="Enregistré dans config/workless.php — voir docs/steps.md"
                 >

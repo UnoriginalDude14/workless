@@ -172,6 +172,12 @@ test("the save button keeps a visible focus ring", async ({ page }) => {
 
   await page.goto(`/dashboard/workflows/${workflowId}`);
 
+  // The page fetches the workflow before the palette exists, and `artisan serve`
+  // answers one request at a time — tabbing while "Chargement du workflow…" is on
+  // screen walks a page that has no palette at all. Waiting for the page to load
+  // is not using the mouse; it is what a person does too.
+  await expect(page.getByText("Déclencheurs")).toBeVisible();
+
   // The button component used to opt out of the ring
   // (`focus-visible:outline-none`), so a keyboard user lost the only sign of
   // where they were on the one control that saves the graph. Reached with Tab,
