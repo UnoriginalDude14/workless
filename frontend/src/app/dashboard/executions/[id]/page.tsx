@@ -211,7 +211,7 @@ export default function ExecutionDetailPage() {
             <span>· {formatDuration(execution.duration_ms)}</span>
             <span>· {new Date(execution.created_at).toLocaleString("fr-FR")}</span>
             {live && (
-              <span className="inline-flex items-center gap-1 bg-ok/12 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-ok">
+              <span className="inline-flex items-center gap-1 bg-ok/12 px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-ok">
                 <span className="h-1.5 w-1.5 animate-pulse rounded-none bg-ok" /> en direct
               </span>
             )}
@@ -355,7 +355,7 @@ export default function ExecutionDetailPage() {
           {logs.length === 0 ? (
             <p className="p-3 text-sm text-faint">Aucun log.</p>
           ) : (
-            <ul className="space-y-1 font-mono text-[11px]">
+            <ul className="space-y-1 font-mono text-[12px]">
               {logs.map((log) => (
                 <li key={log.id} className="flex gap-2">
                   <span className="shrink-0 text-faint">

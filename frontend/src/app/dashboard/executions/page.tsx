@@ -133,7 +133,7 @@ export default function ExecutionsPage() {
               setPage(1);
             }}
             className={
-              "font-mono text-[11px] lowercase tracking-[0.02em] transition-colors " +
+              "font-mono text-[12px] lowercase tracking-[0.02em] transition-colors " +
               (status === value
                 ? "border-b-2 border-signal pb-0.5 text-paper"
                 : "pb-0.5 text-muted hover:text-paper")
@@ -145,7 +145,7 @@ export default function ExecutionsPage() {
         {/* The count sits with the filter it belongs to: what you are looking at,
             not a headline. */}
         {data && (
-          <span className="ml-auto font-mono text-[11px] text-faint">
+          <span className="ml-auto font-mono text-[12px] text-faint">
             {data.total} exécution(s)
           </span>
         )}
@@ -194,7 +194,7 @@ export default function ExecutionsPage() {
                   (execution.status === "failed" ? " is-failed" : "")
                 }
               >
-                <td className="font-mono text-[11px] tabular-nums text-faint">
+                <td className="font-mono text-[12px] tabular-nums text-faint">
                   <Link href={`/dashboard/executions/${execution.id}`} className="hover:text-paper">
                     {execution.id}
                   </Link>
@@ -208,7 +208,7 @@ export default function ExecutionsPage() {
                   </Link>
                   {execution.error_message && (
                     <p
-                      className="mt-0.5 max-w-[26rem] truncate text-[11px] text-brick"
+                      className="mt-0.5 max-w-[26rem] truncate text-[12px] text-brick"
                       title={execution.error_message}
                     >
                       {execution.error_message}
@@ -218,13 +218,13 @@ export default function ExecutionsPage() {
                 <td>
                   <ExecutionStatus status={execution.status} />
                 </td>
-                <td className="font-mono text-[11px] lowercase text-muted">
+                <td className="font-mono text-[12px] lowercase text-muted">
                   {execution.triggered_by}
                 </td>
-                <td className="text-right font-mono text-[11px] tabular-nums text-muted">
+                <td className="text-right font-mono text-[12px] tabular-nums text-muted">
                   {formatDuration(execution.duration_ms)}
                 </td>
-                <td className="text-right font-mono text-[11px] text-faint">
+                <td className="text-right font-mono text-[12px] text-faint">
                   {new Date(execution.created_at).toLocaleString("fr-FR", {
                     day: "2-digit",
                     month: "2-digit",
@@ -236,7 +236,7 @@ export default function ExecutionsPage() {
                   <div className="flex justify-end gap-3">
                     {isFinished(execution) && (
                       <button
-                        className="font-mono text-[10px] uppercase tracking-[0.1em] text-muted hover:text-paper disabled:opacity-40"
+                        className="font-mono text-[11px] uppercase tracking-[0.1em] text-muted hover:text-paper disabled:opacity-40"
                         disabled={retry.isPending}
                         onClick={() => retry.mutate(execution.id)}
                         title="Rejouer cette exécution"
@@ -247,7 +247,7 @@ export default function ExecutionsPage() {
                     )}
                     {["pending", "running", "paused"].includes(execution.status) && (
                       <button
-                        className="font-mono text-[10px] uppercase tracking-[0.1em] text-muted hover:text-brick disabled:opacity-40"
+                        className="font-mono text-[11px] uppercase tracking-[0.1em] text-muted hover:text-brick disabled:opacity-40"
                         disabled={cancel.isPending}
                         onClick={() => cancel.mutate(execution.id)}
                         title="Annuler cette exécution"
@@ -269,7 +269,7 @@ export default function ExecutionsPage() {
           for no pager at zero results, so the count line carries the state. */}
       {data && data.total > 0 && (
         <div className="flex items-center justify-end gap-4 border-t border-rule px-6 py-3">
-          <span className="font-mono text-[11px] text-faint">
+          <span className="font-mono text-[12px] text-faint">
             page {data.current_page} / {data.last_page}
           </span>
           <Button

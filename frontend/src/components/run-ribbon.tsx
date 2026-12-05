@@ -31,7 +31,7 @@ export function RunRibbon({ steps }: { steps: ExecutionStepResult[] }) {
     <section aria-label="Déroulé de l'exécution" className="border-b border-rule px-6 py-4">
       <div className="flex items-baseline justify-between">
         <p className="eyebrow">déroulé</p>
-        <p className="font-mono text-[10px] text-faint">
+        <p className="font-mono text-[11px] text-faint">
           {ordered.length} étape(s)
           {passes > 1 ? ` · ${passes} passages` : ""}
           {broken

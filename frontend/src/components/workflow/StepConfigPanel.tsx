@@ -561,7 +561,7 @@ export default function StepConfigPanel({
                   key={preset.label}
                   type="button"
                   onClick={() => setConfig({ ...config, ...preset.config })}
-                  className="text-[11px] px-2 py-1 border border-rule-strong text-muted hover:text-paper hover:border-rule"
+                  className="text-[12px] px-2 py-1 border border-rule-strong text-muted hover:text-paper hover:border-rule"
                 >
                   {preset.label}
                 </button>
@@ -639,7 +639,7 @@ export default function StepConfigPanel({
               />
             )}
             {field.help && (
-              <p className="mt-1 text-[11px] leading-snug text-faint">{field.help}</p>
+              <p className="mt-1 text-[12px] leading-snug text-faint">{field.help}</p>
             )}
           </div>
         ))}
@@ -654,7 +654,7 @@ export default function StepConfigPanel({
               }
               setShowRawEditor(!showRawEditor);
             }}
-            className="self-start text-[11px] text-faint underline underline-offset-2 hover:text-paper"
+            className="self-start text-[12px] text-faint underline underline-offset-2 hover:text-paper"
           >
             {showRawEditor ? "Revenir au formulaire" : "Éditer la config brute (JSON)"}
           </button>
@@ -684,14 +684,14 @@ export default function StepConfigPanel({
         {stepType === "code" && (
           <div className="rounded-none border border-cyan-900/50 bg-cyan-950/20 p-3">
             <p className="text-xs text-cyan-400 leading-relaxed">
-              The code runs in a sandboxed Node.js VM. Use <code className="text-cyan-300 font-mono text-[11px] bg-cyan-950/50 px-1 rounded">return</code> to output data. Input is available in <code className="text-cyan-300 font-mono text-[11px] bg-cyan-950/50 px-1 rounded">input</code> object.
+              The code runs in a sandboxed Node.js VM. Use <code className="text-cyan-300 font-mono text-[12px] bg-cyan-950/50 px-1 rounded">return</code> to output data. Input is available in <code className="text-cyan-300 font-mono text-[12px] bg-cyan-950/50 px-1 rounded">input</code> object.
             </p>
           </div>
         )}
         {stepType === "ai" && (
           <div className="rounded-none border border-purple-900/50 bg-purple-950/20 p-3">
             <p className="text-xs text-purple-300 leading-relaxed">
-              The reply is stored as <code className="text-purple-200 font-mono text-[11px] bg-purple-950/50 px-1 rounded">response</code> for the next steps. Interpolate upstream data with <code className="text-purple-200 font-mono text-[11px] bg-purple-950/50 px-1 rounded">{"{{field}}"}</code> or the whole payload with <code className="text-purple-200 font-mono text-[11px] bg-purple-950/50 px-1 rounded">{"{{input}}"}</code>. Ollama runs locally, no key required.
+              The reply is stored as <code className="text-purple-200 font-mono text-[12px] bg-purple-950/50 px-1 rounded">response</code> for the next steps. Interpolate upstream data with <code className="text-purple-200 font-mono text-[12px] bg-purple-950/50 px-1 rounded">{"{{field}}"}</code> or the whole payload with <code className="text-purple-200 font-mono text-[12px] bg-purple-950/50 px-1 rounded">{"{{input}}"}</code>. Ollama runs locally, no key required.
             </p>
           </div>
         )}

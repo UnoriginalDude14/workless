@@ -59,7 +59,7 @@ function GenericStepNode({ data, selected }: NodeProps<GenericStepNodeType>) {
           <span className="text-sm font-medium text-paper">
             {data.label || data.stepType || "Custom step"}
           </span>
-          <span className="text-[10px] uppercase tracking-wide text-faint">
+          <span className="text-[11px] uppercase tracking-wide text-faint">
             {data.stepType ?? "custom"}
           </span>
         </div>

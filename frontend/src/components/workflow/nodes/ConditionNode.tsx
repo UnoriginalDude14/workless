@@ -64,7 +64,7 @@ function ConditionNode({ data, selected }: NodeProps<ConditionNodeType>) {
             <span className="text-ok text-xs">✓</span>
           )}
         </div>
-        <div className="flex justify-between mt-1 text-[10px] text-faint">
+        <div className="flex justify-between mt-1 text-[11px] text-faint">
           <span style={{ color: nodeInk(execStatus) }}>✓ oui</span>
           <span style={{ color: nodeInk("failed") }}>✗ non</span>
         </div>

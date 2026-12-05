@@ -9,7 +9,7 @@ export function JsonBlock({ value, muted = false }: { value: unknown; muted?: bo
   return (
     <pre
       data-testid="json-block"
-      className={`max-h-64 overflow-auto bg-ground p-2 text-[11px] ${
+      className={`max-h-64 overflow-auto bg-ground p-2 text-[12px] ${
         muted ? "text-faint" : "text-muted"
       }`}
     >

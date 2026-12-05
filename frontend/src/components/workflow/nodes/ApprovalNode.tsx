@@ -66,7 +66,7 @@ function ApprovalNode({ data, selected }: NodeProps<ApprovalNodeType>) {
           <span className="text-ochre text-xs">⏸</span>
         )}
         {/* HITL badge */}
-        <span className="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 bg-ochre/12 text-ochre border border-ochre/40">
+        <span className="text-[11px] font-bold uppercase tracking-wider px-1.5 py-0.5 bg-ochre/12 text-ochre border border-ochre/40">
           HITL
         </span>
       </div>

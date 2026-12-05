@@ -8,6 +8,7 @@ import {
   Search,
   Workflow,
   MoreHorizontal,
+  Pencil,
   Upload,
   Download,
   Copy,
@@ -25,6 +26,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { workflowsApi } from "@/lib/api";
+import { formatDate } from "@/lib/format";
 import type { Step } from "@/types";
 import { useIsAdmin } from "@/lib/use-current-user";
 import TemplateBrowser from "@/components/workflow/TemplateBrowser";
@@ -261,9 +263,21 @@ export default function WorkflowsPage() {
                       </div>
                     </div>
                     <div className="flex items-center gap-3">
-                      <span className="text-xs text-faint">
-                        {new Date(wf.updated_at).toLocaleDateString()}
+                      <span className="text-[13px] text-faint">
+                        {formatDate(wf.updated_at)}
                       </span>
+                      {/* The obvious action is a button with a word on it: a
+                          menu of three dots hides the only thing most people
+                          came here to do. */}
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="h-8 gap-1.5 border-signal/55 px-3 text-[12px] text-signal-text hover:bg-signal hover:text-signal-ink"
+                        onClick={() => router.push(`/dashboard/workflows/${wf.id}`)}
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                        Modifier
+                      </Button>
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                           <Button

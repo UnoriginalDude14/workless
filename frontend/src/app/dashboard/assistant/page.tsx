@@ -310,7 +310,7 @@ function Bubble({ message }: { message: AssistantMessage }) {
           {message.content}
         </div>
         {!isUser && (
-          <p className="mt-1 text-[11px] text-faint">
+          <p className="mt-1 text-[12px] text-faint">
             {message.transport ? `${message.transport} · ` : ""}
             {message.duration_ms !== null ? `${(message.duration_ms / 1000).toFixed(1)} s` : ""}
           </p>

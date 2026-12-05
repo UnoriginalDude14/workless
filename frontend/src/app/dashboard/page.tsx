@@ -4,29 +4,15 @@ import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRight } from "lucide-react";
 import { executionsApi, workflowsApi } from "@/lib/api";
-import { Masthead, MetaItem } from "@/components/shell/masthead";
+import { MetaItem } from "@/components/shell/masthead";
 import { ExecutionStatus } from "@/components/execution-status";
-
-function formatDuration(ms: number | null): string {
-  if (ms === null || ms === undefined) return "—";
-  if (ms < 1000) return `${ms} ms`;
-  if (ms < 60_000) return `${(ms / 1000).toFixed(1)} s`;
-  return `${Math.floor(ms / 60_000)}m ${Math.round((ms % 60_000) / 1000)}s`;
-}
-
-function timeAgo(iso: string | null): string {
-  if (!iso) return "—";
-  const seconds = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
-  if (seconds < 60) return `il y a ${seconds} s`;
-  if (seconds < 3600) return `il y a ${Math.floor(seconds / 60)} min`;
-  if (seconds < 86_400) return `il y a ${Math.floor(seconds / 3600)} h`;
-  return `il y a ${Math.floor(seconds / 86_400)} j`;
-}
+import { formatAgo, formatDuration } from "@/lib/format";
 
 /**
- * The home page is a statement, not a wall of cards: four figures on one ruled
- * line, then the ledger of what actually happened. Nothing is invented — an
- * empty instance shows zeros, not placeholder numbers.
+ * The home page answers one question — what is this instance doing — then gets
+ * out of the way. The four figures are framed in gold: the frame is the object,
+ * not a hairline that dissolves into the wall. Everything below is the ledger
+ * of what actually happened; nothing is invented, an empty instance shows zeros.
  */
 export default function DashboardPage() {
   const workflows = useQuery({
@@ -53,86 +39,90 @@ export default function DashboardPage() {
     .map((run) => run.duration_ms)
     .filter((value): value is number => typeof value === "number")
     .sort((a, b) => a - b);
-  const median = durations.length ? durations[Math.floor(durations.length / 2)] : null;
+  const median = durations.length ? durations[durations.length >> 1] : null;
 
-  const recent = runs.slice(0, 8);
+  const recent = runs.slice(0, 10);
+
+  const figures = [
+    {
+      label: "workflows",
+      value: String(workflows.data?.data?.length ?? "—"),
+      note: "définitions dans cet espace",
+    },
+    {
+      label: "exécutions",
+      value: String(total),
+      note: "depuis l'installation",
+    },
+    {
+      label: "taux de succès",
+      value: successRate,
+      note: `${finished.length} derniers runs terminés`,
+    },
+    {
+      label: "durée médiane",
+      value: formatDuration(median),
+      note: `${durations.length} runs mesurés`,
+    },
+  ];
 
   return (
-    <div>
-      <Masthead
-        index="01 — sommaire"
-        title="État du moteur"
-        description="Ce que l'instance a exécuté, et dans quel état elle se trouve maintenant."
-        meta={
-          <>
-            <MetaItem label="workflows" value={workflows.data?.data?.length ?? "—"} />
-            <MetaItem label="exécutions" value={total} />
-            <MetaItem
-              label="lu à"
-              value={new Date().toLocaleTimeString("fr-FR", {
-                hour: "2-digit",
-                minute: "2-digit",
-              })}
-            />
-          </>
-        }
-      />
+    <div className="px-6 py-7 md:px-9">
+      <header className="flex flex-wrap items-end justify-between gap-6">
+        <div>
+          <h1 className="font-display text-[38px] leading-none tracking-tight text-paper">
+            Dashboard
+          </h1>
+          <p className="mt-3 max-w-[42rem] text-[15px] leading-relaxed text-muted">
+            Ce que l&apos;instance a exécuté, et dans quel état elle se trouve maintenant.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-end gap-x-8 gap-y-3 font-mono text-[12px] text-muted">
+          <MetaItem label="workflows" value={workflows.data?.data?.length ?? "—"} />
+          <MetaItem label="exécutions" value={total} />
+          <MetaItem
+            label="lu à"
+            value={new Date().toLocaleTimeString("fr-FR", {
+              hour: "2-digit",
+              minute: "2-digit",
+            })}
+          />
+        </div>
+      </header>
 
-      {/* The statement: four figures on one line, separated by hairlines */}
-      <section className="grid grid-cols-2 border-b border-rule md:grid-cols-4">
-        {[
-          {
-            label: "workflows",
-            value: String(workflows.data?.data?.length ?? "—"),
-            note: "définitions dans cet espace",
-          },
-          {
-            label: "exécutions",
-            value: String(total),
-            note: "depuis l'installation",
-          },
-          {
-            label: "taux de succès",
-            value: successRate,
-            note: `${finished.length} derniers runs terminés`,
-          },
-          {
-            label: "durée médiane",
-            value: formatDuration(median),
-            note: `${durations.length} runs mesurés`,
-          },
-        ].map((stat, index) => (
+      {/* The four figures: framed in gold, centred, read from the doorway. */}
+      <section className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {figures.map((stat) => (
           <div
             key={stat.label}
-            className={
-              "px-6 py-6 " +
-              (index % 2 === 1 ? "border-l border-rule " : "") +
-              (index >= 2 ? "border-t border-rule md:border-t-0 " : "") +
-              (index === 2 ? "md:border-l md:border-rule " : "")
-            }
+            className="rounded-sm border-2 border-signal/55 bg-[rgba(5,5,6,0.62)] px-5 py-7 text-center"
           >
-            <p className="eyebrow">{stat.label}</p>
-            <p className="numeral mt-3 text-[40px] leading-none">{stat.value}</p>
-            <p className="mt-2 text-[11px] text-faint">{stat.note}</p>
+            <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-signal-text">
+              {stat.label}
+            </p>
+            <p className="numeral mt-3 text-[46px] leading-none text-paper">{stat.value}</p>
+            <p className="mt-3 text-[12px] text-muted">{stat.note}</p>
           </div>
         ))}
       </section>
 
-      {/* The ledger */}
-      <section className="grid grid-cols-1 xl:grid-cols-[1fr_320px]">
-        <div className="border-b border-rule xl:border-b-0 xl:border-r">
-          <div className="flex items-baseline justify-between px-6 pb-3 pt-6">
-            <h2 className="font-display text-[20px]">Dernières exécutions</h2>
-            <Link
-              href="/dashboard/executions"
-              className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted hover:text-signal-text"
-            >
-              tout voir
-            </Link>
-          </div>
+      {/* The ledger, full width: it is the page's real content. */}
+      <section className="mt-10">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b-2 border-signal/40 pb-3">
+          <h2 className="font-display text-[24px] leading-none tracking-tight text-paper">
+            Dernières exécutions
+          </h2>
+          <Link
+            href="/dashboard/executions"
+            className="inline-flex items-center gap-1.5 rounded-sm border border-signal/60 px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.12em] text-signal-text transition-colors hover:border-signal hover:bg-signal hover:text-signal-ink"
+          >
+            tout voir
+            <ArrowUpRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
 
-          <div className="overflow-x-auto">
-            <table className="ledger">
+        <div className="overflow-x-auto">
+          <table className="ledger">
             <thead>
               <tr>
                 <th className="w-16">#</th>
@@ -145,26 +135,29 @@ export default function DashboardPage() {
             <tbody>
               {recent.map((run) => (
                 <tr key={run.id}>
-                  <td className="font-mono text-[11px] tabular-nums text-faint">{run.id}</td>
-                  <td className="max-w-[22rem] truncate">
-                    <Link href={`/dashboard/executions/${run.id}`} className="hover:text-signal-text">
+                  <td className="font-mono text-[12px] tabular-nums text-faint">{run.id}</td>
+                  <td className="max-w-[26rem] truncate text-[14px]">
+                    <Link
+                      href={`/dashboard/executions/${run.id}`}
+                      className="hover:text-signal-text"
+                    >
                       {run.workflow?.name ?? `workflow #${run.workflow_id}`}
                     </Link>
                   </td>
                   <td>
                     <ExecutionStatus status={run.status} />
                   </td>
-                  <td className="text-right font-mono text-[11px] tabular-nums text-muted">
+                  <td className="text-right font-mono text-[13px] tabular-nums text-muted">
                     {formatDuration(run.duration_ms)}
                   </td>
-                  <td className="text-right font-mono text-[11px] text-faint">
-                    {timeAgo(run.started_at ?? run.created_at)}
+                  <td className="text-right font-mono text-[12px] text-faint">
+                    {formatAgo(run.started_at ?? run.created_at)}
                   </td>
                 </tr>
               ))}
               {!recent.length && (
                 <tr>
-                  <td colSpan={5} className="py-10 text-center text-[13px] text-faint">
+                  <td colSpan={5} className="py-12 text-center text-[14px] text-faint">
                     {executions.isLoading
                       ? "Lecture…"
                       : "Aucune exécution. Lancez un workflow pour commencer."}
@@ -173,31 +166,6 @@ export default function DashboardPage() {
               )}
             </tbody>
           </table>
-          </div>
-        </div>
-
-        {/* Where to go next: ruled links, not tiles */}
-        <div className="px-6 py-6">
-          <p className="eyebrow">commencer</p>
-          <ul className="mt-3 border-t border-rule">
-            {[
-              ["Créer un workflow", "builder visuel, puis un run", "/dashboard/workflows"],
-              ["Parler à l'assistant", "il lit l'état, il ne l'invente pas", "/dashboard/assistant"],
-              ["Brancher une intégration", "Discord, Telegram, email", "/dashboard/integrations"],
-            ].map(([title, note, href]) => (
-              <li key={href} className="border-b border-rule">
-                <Link href={href} className="group flex items-start justify-between gap-3 py-3.5">
-                  <span>
-                    <span className="block text-[13px] text-paper group-hover:text-signal-text">
-                      {title}
-                    </span>
-                    <span className="mt-0.5 block text-[11px] text-faint">{note}</span>
-                  </span>
-                  <ArrowUpRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-faint group-hover:text-signal-text" />
-                </Link>
-              </li>
-            ))}
-          </ul>
         </div>
       </section>
     </div>

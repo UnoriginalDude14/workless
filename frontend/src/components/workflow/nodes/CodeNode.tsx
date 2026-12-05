@@ -55,7 +55,7 @@ function CodeNode({ data, selected }: NodeProps<CodeNodeType>) {
         <span className="text-sm font-medium text-paper">
           {data.label || "Code"}
         </span>
-        <span className="text-[10px] font-mono text-ok font-bold leading-none">
+        <span className="text-[11px] font-mono text-ok font-bold leading-none">
           &lt;/&gt;
         </span>
         {execStatus === "running" && (

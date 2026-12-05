@@ -174,7 +174,7 @@ export default function CronField({ value, onChange }: Props) {
 
   return (
     <div className="space-y-2">
-      <p className="text-[11px] leading-snug text-faint">
+      <p className="text-[12px] leading-snug text-faint">
         Ce nœud ne fait rien par lui-même : il dit <strong>quand</strong> Workless lance le workflow.
         L&apos;heure est lue dans le fuseau de la planification (UTC par défaut).
       </p>
@@ -264,16 +264,16 @@ export default function CronField({ value, onChange }: Props) {
             value={draft.raw}
             onChange={(e) => apply({ raw: e.target.value })}
           />
-          <p className="text-[11px] leading-snug text-faint">
+          <p className="text-[12px] leading-snug text-faint">
             Cinq champs séparés par un espace : minute, heure, jour du mois, mois, jour de la semaine.
             <code className="mx-1">*</code> veut dire « à chaque fois », <code className="mx-1">*/5</code> « tous les 5 ».
           </p>
         </div>
       )}
 
-      <p className="text-[11px] text-muted">{describeSentence(draft)}</p>
+      <p className="text-[12px] text-muted">{describeSentence(draft)}</p>
 
-      <p className="text-[11px] text-faint">
+      <p className="text-[12px] text-faint">
         Expression : <code className="text-paper">{cron || "(vide)"}</code>
       </p>
     </div>

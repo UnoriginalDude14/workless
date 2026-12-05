@@ -68,7 +68,7 @@ function ErrorHandlerNode({ data, selected }: NodeProps<ErrorHandlerNodeType>) {
         className="!bg-rule-strong !border-rule-strong !w-3 !h-3"
       />
       <div className="absolute -top-2 -right-2">
-        <span className="text-[10px] font-bold uppercase bg-current text-paper px-1.5 py-0.5 rounded-none">
+        <span className="text-[11px] font-bold uppercase bg-current text-paper px-1.5 py-0.5 rounded-none">
           ERR
         </span>
       </div>

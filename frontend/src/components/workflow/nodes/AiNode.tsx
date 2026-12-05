@@ -53,11 +53,11 @@ function AiNode({ data }: NodeProps<Node<AiNodeData, "ai">>) {
             <span className="text-sm font-medium text-paper">
               {data.label || "AI"}
             </span>
-            <span className="rounded bg-current/10 px-1.5 py-0.5 text-[10px] font-medium text-ok">
+            <span className="rounded bg-current/10 px-1.5 py-0.5 text-[11px] font-medium text-ok">
               AI
             </span>
           </div>
-          <div className="text-[10px] text-faint">
+          <div className="text-[11px] text-faint">
             {provider} · {model}
           </div>
         </div>

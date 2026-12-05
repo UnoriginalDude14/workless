@@ -28,7 +28,7 @@ export function Masthead({
         )}
       </div>
       {meta && (
-        <div className="flex flex-wrap items-end gap-x-6 gap-y-2 font-mono text-[11px] text-muted">
+        <div className="flex flex-wrap items-end gap-x-6 gap-y-2 font-mono text-[12px] text-muted">
           {meta}
         </div>
       )}
@@ -41,7 +41,7 @@ export function MetaItem({ label, value }: { label: string; value: ReactNode }) 
   return (
     <div className="text-right">
       <p className="eyebrow">{label}</p>
-      <p className="mt-1.5 font-mono text-[12px] tabular-nums text-paper">{value}</p>
+      <p className="mt-1.5 font-mono text-[13px] tabular-nums text-paper">{value}</p>
     </div>
   );
 }

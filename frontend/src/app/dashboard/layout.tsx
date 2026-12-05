@@ -178,7 +178,7 @@ export default function DashboardLayout({
                       isActive ? "bg-signal" : "bg-transparent"
                     )}
                   />
-                  <span className="font-mono text-[10px] tabular-nums text-faint">
+                  <span className="font-mono text-[11px] tabular-nums text-faint">
                     {String(index + 1).padStart(2, "0")}
                   </span>
                   <item.icon className="h-[15px] w-[15px] shrink-0 opacity-70" />
@@ -192,14 +192,14 @@ export default function DashboardLayout({
         {/* Account: initials in a square, the way a ledger signs a page */}
         <div className="hidden border-t border-rule px-4 py-3 md:block">
           <div className="flex items-center gap-3">
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center border border-rule-strong font-mono text-[11px] text-paper">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center border border-rule-strong font-mono text-[12px] text-paper">
               {user?.name?.charAt(0)?.toUpperCase() ?? "?"}
             </span>
             <div className="min-w-0 flex-1">
               <p className="truncate text-[13px] leading-tight text-paper">
                 {user?.name ?? "Compte"}
               </p>
-              <p className="truncate font-mono text-[10px] text-faint">
+              <p className="truncate font-mono text-[11px] text-faint">
                 {user?.email ?? ""}
               </p>
             </div>
