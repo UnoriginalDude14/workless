@@ -14,6 +14,14 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
   (#115).
 
 ### Fixed
+- **A drag that never started no longer becomes a click.** A palette entry is
+  both draggable and a button; a press that moved a few pixels without reaching
+  the browser's drag threshold ended as a *click*, and the click path drops the
+  step in the middle of the canvas — the "it landed far from my cursor" of #110.
+  A press that travelled more than 3px now does nothing at all (keyboard
+  activation is a click with `detail === 0`, so it is never filtered). The drop
+  maths itself was proven exact first: the builder spec's tolerance goes from 60px
+  to 8px, measured at two opposite corners, and passes.
 - **A paused schedule stays paused.** `ScheduleSync` ran `updateOrCreate(...,
   ['is_active' => true])` on every step write, so pausing a schedule on the
   Schedules page and then saving the workflow (even a label change) re-armed it
