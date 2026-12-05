@@ -27,10 +27,10 @@ const priorityColors: Record<string, { bg: string; text: string; bar: string; bo
     border: "border-brick/20",
   },
   default: {
-    bg: "bg-amber-500/10",
-    text: "text-ochre",
-    bar: "bg-amber-500",
-    border: "border-ochre/20",
+    bg: "bg-signal/15",
+    text: "text-signal-text",
+    bar: "bg-signal",
+    border: "border-signal/35",
   },
   low: {
     bg: "bg-ok/12",
@@ -243,7 +243,7 @@ function FailedJobsTable() {
                             ? "bg-red-500/10 text-brick border-brick/20"
                             : job.queue === "low"
                             ? "bg-ok/12 text-ok border-ok/20"
-                            : "bg-amber-500/10 text-ochre border-ochre/20"
+                            : "bg-signal/15 text-signal-text border-signal/35"
                         }`}
                       >
                         {job.queue}
@@ -383,7 +383,7 @@ export default function QueueMonitorPage() {
           <CardContent className="p-4 relative z-10">
             <div className="flex items-center justify-between">
               <p className="text-sm text-faint">Queued Jobs</p>
-              <Circle className="h-5 w-5 text-ochre" />
+              <Circle className="h-5 w-5 text-signal-text" />
             </div>
             <p className="text-3xl font-bold mt-2 text-paper">
               {statsLoading ? "..." : stats?.total_queued ?? 0}

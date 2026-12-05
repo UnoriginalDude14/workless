@@ -144,8 +144,8 @@ export default function IntegrationsPage() {
                     <Icon className="h-5 w-5" />
                   </div>
                   {isConnected && (
-                    <Badge className="bg-ok/15 text-ok border-ok/40 text-xs">
-                      Connecté
+                    <Badge className="border-[#3ddc84]/50 bg-[#3ddc84]/15 text-[11px] text-[#3ddc84]">
+                      ● Connecté
                     </Badge>
                   )}
                 </div>
@@ -157,7 +157,7 @@ export default function IntegrationsPage() {
                   className={
                     isConnected
                       ? "border-rule-strong text-paper hover:bg-raised"
-                      : "bg-signal hover:bg-signal"
+                      : "bg-signal font-semibold text-signal-ink shadow-[0_0_22px_-6px_var(--color-signal)] hover:bg-signal/90"
                   }
                   onClick={() => openConnectModal(def)}
                   disabled={!isAdmin}
@@ -184,7 +184,9 @@ export default function IntegrationsPage() {
           <Card className="w-full max-w-md border-rule bg-surface p-6">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-lg font-semibold text-paper">
-                Connecter {connectModal.label}
+                {connectedTypes.includes(connectModal.type)
+                  ? `Reconfigurer ${connectModal.label}`
+                  : `Connecter ${connectModal.label}`}
               </h2>
               <button
                 onClick={() => setConnectModal(null)}
@@ -220,11 +222,15 @@ export default function IntegrationsPage() {
                   Annuler
                 </Button>
                 <Button
-                  className="bg-signal hover:bg-signal"
+                  className="bg-signal font-semibold text-signal-ink shadow-[0_0_22px_-6px_var(--color-signal)] hover:bg-signal/90"
                   onClick={() => connectMutation.mutate()}
                   disabled={connectMutation.isPending}
                 >
-                  {connectMutation.isPending ? "Connexion..." : "Connecter"}
+                  {connectMutation.isPending
+                    ? "Connexion…"
+                    : connectedTypes.includes(connectModal.type)
+                      ? "Enregistrer"
+                      : "Connecter"}
                 </Button>
               </div>
             </div>
