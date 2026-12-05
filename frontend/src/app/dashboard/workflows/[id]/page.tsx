@@ -17,7 +17,7 @@ import "@xyflow/react/dist/style.css";
 import dagre from "dagre";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import { announceExecution } from "@/lib/execution-toast";
+import { announceExecution, executionHref } from "@/lib/execution-toast";
 import {
   Play,
   Save,
@@ -153,6 +153,9 @@ export default function WorkflowBuilderPage() {
   const workflowId = Number(params.id);
   const queryClient = useQueryClient();
   const [reactFlowInstance, setReactFlowInstance] = useState<ReactFlowInstance | null>(null);
+  // The last run this tab started, kept after the poll ends so the toolbar can
+  // still offer a way into it (#115) — the toast is gone by then.
+  const [lastExecutionId, setLastExecutionId] = useState<number | null>(null);
   // Content revision from the last load/save. Sent on every write so a second
   // tab cannot silently overwrite this one.
   const revRef = useRef<string | null>(null);
@@ -493,6 +496,7 @@ export default function WorkflowBuilderPage() {
       const execId = data.data?.id;
       if (execId) {
         setExecutionId(execId);
+        setLastExecutionId(execId);
         announceExecution(router, execId);
       } else {
         toast.success("Workflow exécuté avec succès");
@@ -684,11 +688,31 @@ export default function WorkflowBuilderPage() {
   };
 
   const handleExecute = () => {
-    if (workflowId) {
-      executeMutation.mutate();
-    } else {
+    if (!workflowId) {
       toast.error("Aucun workflow chargé");
+
+      return;
     }
+
+    // A run walks the *saved* graph. Saying so after the fact is useless: the
+    // user would see one topology and read the timeline of another (#113).
+    if (isDirty) {
+      toast.warning("Modifications non enregistrées", {
+        description:
+          "Lancer maintenant exécuterait la dernière version sauvegardée, pas ce que vous voyez.",
+        action: {
+          label: "Sauvegarder et lancer",
+          onClick: () =>
+            saveMutation.mutate(undefined, {
+              onSuccess: () => executeMutation.mutate(),
+            }),
+        },
+      });
+
+      return;
+    }
+
+    executeMutation.mutate();
   };
 
   const handleDeleteNode = (id: string) => {
@@ -1046,8 +1070,8 @@ export default function WorkflowBuilderPage() {
 
           {/* Execution indicator */}
           {isExecuting && (
-            <div className="flex items-center gap-1.5 px-2 py-1 bg-blue-900/30 border border-blue-800/50">
-              <span className="w-2 h-2 rounded-none bg-blue-500 animate-pulse" />
+            <div className="flex items-center gap-1.5 px-2 py-1 bg-ochre/15 border border-ochre/40">
+              <span className="w-2 h-2 rounded-none bg-ochre animate-pulse" />
               <span className="text-xs text-ochre font-medium">
                 Exécution en cours...
               </span>
@@ -1077,6 +1101,19 @@ export default function WorkflowBuilderPage() {
             <Play className="h-4 w-4 mr-1" />
             {executeMutation.isPending || isExecuting ? "Exécution..." : "Exécuter"}
           </Button>
+
+          {/* A way back into the last run once the toast is gone (#115). */}
+          {lastExecutionId !== null && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-8 text-faint hover:text-paper"
+              onClick={() => router.push(executionHref(lastExecutionId))}
+              title="Ouvrir la dernière exécution"
+            >
+              Dernier run
+            </Button>
+          )}
 
           <div className="w-px h-5 bg-rule-strong mx-1" />
 
@@ -1236,6 +1273,9 @@ export default function WorkflowBuilderPage() {
               onEdgesChange={onEdgesChange}
               onConnect={onConnect}
               onInit={setReactFlowInstance}
+              // A pointer near a node snaps to its closest handle: 20px (the
+              // default) made the last few pixels of a drag feel arbitrary.
+              connectionRadius={32}
               onDrop={onDrop}
               onDragOver={onDragOver}
               onNodeClick={onNodeClick}
@@ -1309,7 +1349,7 @@ export default function WorkflowBuilderPage() {
           <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-10">
             <div className="bg-surface border border-rule-strong px-4 py-3 min-w-[280px]">
               <div className="flex items-center gap-2 mb-2">
-                <span className="w-2 h-2 rounded-none bg-blue-500 animate-pulse" />
+                <span className="w-2 h-2 rounded-none bg-ochre animate-pulse" />
                 <span className="text-sm font-medium text-paper">
                   Exécution en cours...
                 </span>

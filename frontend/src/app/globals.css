@@ -270,6 +270,18 @@ h3 {
   border-radius: 0 !important;
 }
 
+/*
+ * The dot stays 7px — it is what the canvas should look like — but the target a
+ * pointer has to hit was 7px too, which is why connecting two nodes took several
+ * attempts (#116). The pseudo-element adds 7px of invisible margin on every
+ * side: a 21px hit area around a 7px mark, no visual change.
+ */
+.react-flow__handle::before {
+  content: "";
+  position: absolute;
+  inset: -7px;
+}
+
 .react-flow__handle:hover {
   background: var(--color-signal) !important;
 }

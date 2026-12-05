@@ -6,7 +6,38 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 
 ## [Unreleased]
 
+### Added
+- **The builder keeps a way back into the last run.** The notification that
+  announces an execution now opens it (#114), but it disappears; the toolbar
+  keeps a "Dernier run" entry once this tab has started something, so the run —
+  and the step that broke — stays one click away while you edit the canvas
+  (#115).
+
 ### Fixed
+- **A paused schedule stays paused.** `ScheduleSync` ran `updateOrCreate(...,
+  ['is_active' => true])` on every step write, so pausing a schedule on the
+  Schedules page and then saving the workflow (even a label change) re-armed it
+  without a word (#123). An existing row now keeps the state a human gave it; only
+  a row created by the sync starts armed.
+- **A cron the scheduler cannot parse no longer arms a schedule.** The step form
+  wrote `cron_expression` straight to the row, bypassing the `ValidCronExpression`
+  rule the schedules API enforces: a four-field typo left an active schedule that
+  never fired, and `last_error` — the only trace — was displayed nowhere (#122).
+  The sync now validates, disarms the row, writes the reason into `last_error`,
+  and the Schedules page shows that reason in `brick`. A parseable cron clears the
+  complaint but does not undo a pause.
+- **Connecting two nodes no longer requires luck.** The handle dot stays 7px, the
+  area a pointer has to hit is 21px (an invisible `::before` margin), and
+  `connectionRadius` goes from the default 20 to 32 so the nearest handle wins
+  when a drop lands between two (#116).
+- **A notification no longer covers the button it interrupts.** Sonner moves to
+  the bottom-right: at `top-right` it sat exactly on "Sauvegarder" in the builder
+  and swallowed the click (#117).
+- **Running an unsaved canvas says what it will run.** An execution walks the
+  saved graph, so clicking "Exécuter" with unsaved changes ran the previous
+  version while the screen showed the new one. The button now warns and offers
+  "Sauvegarder et lancer"; it no longer silently substitutes one topology for
+  another (#113).
 - **A notification opens the run it is talking about.** The builder said
   "Workflow en cours d'exécution…" and left nothing to click; a finished run
   announced `completed`/`failed` in a toast whose only payload was the status.
