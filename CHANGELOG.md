@@ -206,6 +206,48 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 - The builder's keyboard shortcuts were wired but invisible and untested: the
   Save button now advertises `Ctrl+S` in its title, and an end-to-end test
   asserts that `Delete` removes the selected node and `Ctrl+Z` restores it (#13).
+- **A `condition` step routes on its result.** The dispatcher counted only
+  `success` edges when it looked for starting steps, so the target of the "non"
+  branch looked like a step nobody pointed at and ran on its own — every
+  condition started **both** branches whatever the test said. The degree is built
+  over every edge now, and the builder saves the false handle as an `error`
+  connection. Graphs saved before this keep two `success` edges and cannot be
+  migrated (`source_port` is null, so nothing says which is "non"): run
+  `workless:audit-conditions` to list them and re-save each one (#86).
+- **A cancelled run stops.** `POST /executions/{id}/cancel` only wrote a column:
+  the worker already running never re-read the row, finished the remaining steps —
+  `http_request`, `agent`, `sub_workflow` included — and then rewrote the verdict
+  as `completed`. It stops before the next step now, and the status stays
+  `cancelled` (#87).
+- **A delayed retry gets the input its step had.** It restarted from the trigger
+  payload, so `{{id}}` — filled by an upstream step — resolved to an empty string
+  on the second attempt. It reads the step's recorded `input_data`, and rebuilds
+  from the completed steps when there is no row (#88).
+- **The worker no longer kills a job at 60 s.** `DispatcherJob` ran under
+  Laravel's default timeout while `delay` sleeps and `agent` may legitimately
+  spend 120 s: both were killed mid-run. It declares 600 s, and a job that comes
+  back after a restart marks its completed steps as done so non-idempotent steps
+  are not replayed (#90). `retry_after` is 660 s on every driver so the queue
+  never hands out a job that is still running.
+- **The failed-jobs page is scoped to the caller's workspace**, and "retry all"
+  only touches the caller's own jobs. `failed_jobs` has no workspace column, so
+  the workspace is resolved through the payload; a row that resolves to nothing
+  is hidden rather than shown to everyone (#91).
+- **`database_query` and `transform` write the keys their runners read.** The
+  panel still offered `query` (free SQL, refused since datasets landed) and a
+  `code` field the transform runner never read, so a step built in the canvas
+  failed on its first run. It offers the dataset and the operation fields now (#89).
+- **`workless:logs --json` exits 1 on a failed run**, like the text mode (#93),
+  and three pages no longer render "Chargement…" or an empty state when the API
+  answered with an error (#92).
+
+### Added
+- **`workless:audit-conditions [--json]`** names every condition whose false
+  branch is still stored as a `success` edge — the graphs saved before 0.4.0 —
+  and exits 1 so a script can react. Re-saving the workflow is what repairs it.
+- **A horizontal two-finger swipe pans the canvas.** Chrome and Edge turn that
+  gesture into history navigation unless an element claims the axis, which is why
+  vertical panning worked and horizontal did not (#111).
 
 ## [0.3.0] - 2026-12-02
 

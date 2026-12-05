@@ -294,6 +294,7 @@ pipeline rather than a convenience wrapper around the API.
 | `workless:types [--json]` | the step types this instance can execute, and which of them are registered by configuration |
 | `workless:run {workflow} [--input=json\|@file] [--workspace=] [--priority=] [--wait] [--json]` | start an execution; with `--wait` it follows the run and exits **0** only if it completed, **1** if it failed, **2** if it could not start |
 | `workless:logs {execution} [--json]` | the step results of a run: status, attempts, duration, error |
+| `workless:audit-conditions [--json]` | conditions saved before 0.4.0: their false branch is stored as a success edge and has to be re-saved |
 | `workless:validate {file}` | check an exported workflow — known types, connection indices that exist, no cycle — without touching the database |
 
 ```bash
