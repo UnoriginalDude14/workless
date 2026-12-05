@@ -18,6 +18,7 @@ import dagre from "dagre";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { announceExecution, executionHref } from "@/lib/execution-toast";
+import { isPaletteActivation } from "@/lib/palette-activation";
 import {
   Play,
   Save,
@@ -156,6 +157,13 @@ export default function WorkflowBuilderPage() {
   // The last run this tab started, kept after the poll ends so the toolbar can
   // still offer a way into it (#115) — the toast is gone by then.
   const [lastExecutionId, setLastExecutionId] = useState<number | null>(null);
+  // Where a pointer press on a palette entry started, to tell a click from a
+  // drag the browser never registered (#110).
+  const pressOrigin = useRef<{ x: number; y: number } | null>(null);
+
+  const rememberPress = (event: React.PointerEvent<HTMLButtonElement>) => {
+    pressOrigin.current = { x: event.clientX, y: event.clientY };
+  };
   // Content revision from the last load/save. Sent on every write so a second
   // tab cannot silently overwrite this one.
   const revRef = useRef<string | null>(null);
@@ -623,6 +631,33 @@ export default function WorkflowBuilderPage() {
     },
     [selectNode]
   );
+
+  /**
+   * A palette entry is both a drag source and a button. When a press moves a few
+   * pixels without reaching the browser's drag threshold, it ends as a *click* —
+   * and the click path drops the step in the middle of the canvas, which is the
+   * "it landed far from where I released it" of #110. A press that moved is a
+   * drag that did not start: do nothing rather than add a node somewhere else.
+   *
+   * Keyboard activation (Enter/Space) is a click with `detail === 0` and no
+   * pointer origin, so it is never mistaken for one of those.
+   */
+  const activatePalette = (event: React.MouseEvent<HTMLButtonElement>, type: string) => {
+    const origin = pressOrigin.current;
+    pressOrigin.current = null;
+
+    if (!isPaletteActivation(event, origin)) {
+      return;
+    }
+
+    addNodeAtCenter(type);
+
+    // Adding a step used to drop focus on <body>: React Flow re-renders the
+    // canvas, and a keyboard user who had just pressed Enter lost their place.
+    const button = event.currentTarget;
+    button.focus();
+    requestAnimationFrame(() => button.focus());
+  };
 
   const onPaneClick = useCallback(() => {
     clearSelection();
@@ -1157,22 +1192,8 @@ export default function WorkflowBuilderPage() {
                   type="button"
                   draggable
                   onDragStart={(e) => onDragStart(e, item.type)}
-                  onClick={(event) => {
-                    // Adding a step used to drop focus on <body>: React Flow
-                    // re-renders the canvas, and a keyboard user who had just
-                    // pressed Enter on a palette entry lost their place — the
-                    // next Tab started from the top of the document (#110's
-                    // neighbour, found by the keyboard spec). The entry stays
-                    // mounted, so it can take the focus back.
-                    addNodeAtCenter(item.type);
-                    // Twice: once now, because React Flow re-renders the canvas
-                    // in this same tick and can blur the entry; once on the next
-                    // frame, after that render. A keyboard user presses Enter and
-                    // immediately Tabs on — there is no time to wait.
-                    const button = event.currentTarget;
-                    button.focus();
-                    requestAnimationFrame(() => button.focus());
-                  }}
+                  onClick={(event) => activatePalette(event, item.type)}
+                  onPointerDown={rememberPress}
                   className={`flex w-full items-center gap-2 rounded-none border bg-surface px-3 py-2 text-sm text-paper cursor-grab hover:bg-raised transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-paper ${categoryColors[item.category]}`}
                 >
                   <div
@@ -1195,22 +1216,8 @@ export default function WorkflowBuilderPage() {
                   type="button"
                   draggable
                   onDragStart={(e) => onDragStart(e, item.type)}
-                  onClick={(event) => {
-                    // Adding a step used to drop focus on <body>: React Flow
-                    // re-renders the canvas, and a keyboard user who had just
-                    // pressed Enter on a palette entry lost their place — the
-                    // next Tab started from the top of the document (#110's
-                    // neighbour, found by the keyboard spec). The entry stays
-                    // mounted, so it can take the focus back.
-                    addNodeAtCenter(item.type);
-                    // Twice: once now, because React Flow re-renders the canvas
-                    // in this same tick and can blur the entry; once on the next
-                    // frame, after that render. A keyboard user presses Enter and
-                    // immediately Tabs on — there is no time to wait.
-                    const button = event.currentTarget;
-                    button.focus();
-                    requestAnimationFrame(() => button.focus());
-                  }}
+                  onClick={(event) => activatePalette(event, item.type)}
+                  onPointerDown={rememberPress}
                   className={`flex w-full items-center gap-2 rounded-none border bg-surface px-3 py-2 text-sm text-paper cursor-grab hover:bg-raised transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-paper ${categoryColors[item.category]}`}
                 >
                   <div
@@ -1232,22 +1239,8 @@ export default function WorkflowBuilderPage() {
                   type="button"
                   draggable
                   onDragStart={(e) => onDragStart(e, item.type)}
-                  onClick={(event) => {
-                    // Adding a step used to drop focus on <body>: React Flow
-                    // re-renders the canvas, and a keyboard user who had just
-                    // pressed Enter on a palette entry lost their place — the
-                    // next Tab started from the top of the document (#110's
-                    // neighbour, found by the keyboard spec). The entry stays
-                    // mounted, so it can take the focus back.
-                    addNodeAtCenter(item.type);
-                    // Twice: once now, because React Flow re-renders the canvas
-                    // in this same tick and can blur the entry; once on the next
-                    // frame, after that render. A keyboard user presses Enter and
-                    // immediately Tabs on — there is no time to wait.
-                    const button = event.currentTarget;
-                    button.focus();
-                    requestAnimationFrame(() => button.focus());
-                  }}
+                  onClick={(event) => activatePalette(event, item.type)}
+                  onPointerDown={rememberPress}
                   className="flex w-full items-center gap-2 rounded-none border border-rule-strong border-dashed bg-surface px-3 py-2 text-sm text-muted cursor-grab hover:bg-raised transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-paper"
                   title="Enregistré dans config/workless.php — voir docs/steps.md"
                 >
