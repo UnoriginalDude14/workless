@@ -249,24 +249,41 @@ h1 {
   /* A finished run is a coloured bar: green carried it, red killed it. The
      whole row carries the colour, and a hover floods it flat — the status is
      the object, not a small word at the end of the line. */
+  .ledger tbody tr td {
+    /* The fill travels: a guest at the table should see the colour arrive,
+       not blink into existence under the pointer. */
+    background-image: linear-gradient(var(--row-fill, transparent), var(--row-fill, transparent));
+    background-repeat: no-repeat;
+    background-size: 0% 100%;
+    transition:
+      background-size 320ms cubic-bezier(0.22, 1, 0.36, 1),
+      color 200ms ease,
+      border-color 320ms ease;
+  }
+
   .ledger tbody tr.is-success td {
+    --row-fill: color-mix(in srgb, var(--color-good) 86%, #050506);
     border-color: color-mix(in srgb, var(--color-good) 55%, transparent);
     border-left: 3px solid var(--color-good);
-    background: color-mix(in srgb, var(--color-good) 9%, var(--color-surface));
+    background-color: color-mix(in srgb, var(--color-good) 9%, var(--color-surface));
   }
 
   .ledger tbody tr.is-success:hover td,
   .ledger tbody tr.is-success:hover td a,
   .ledger tbody tr.is-success:hover td span {
-    background: var(--color-good);
+    background-size: 100% 100%;
     border-color: var(--color-good);
-    color: #050506;
+    color: #04120a;
+  }
+
+  .ledger tbody tr.is-failed td {
+    --row-fill: color-mix(in srgb, var(--color-brick) 84%, #050506);
   }
 
   .ledger tbody tr.is-failed:hover td,
   .ledger tbody tr.is-failed:hover td a,
   .ledger tbody tr.is-failed:hover td span {
-    background: var(--color-brick);
+    background-size: 100% 100%;
     border-color: var(--color-brick);
     color: #ffffff;
   }
@@ -274,7 +291,7 @@ h1 {
   /* A failure is a red box with a red edge, not a tinted row. */
   .ledger tbody tr.is-failed td {
     border-color: color-mix(in srgb, var(--color-brick) 55%, transparent);
-    background: color-mix(in srgb, var(--color-brick) 8%, var(--color-surface));
+    background-color: color-mix(in srgb, var(--color-brick) 8%, var(--color-surface));
   }
 
   /* A status is a printed stamp: solid square, then the word. */

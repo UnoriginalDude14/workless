@@ -54,6 +54,24 @@ import { useParams } from "next/navigation";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { workflowsApi, stepsApi, connectionsApi, executionsApi, stepTypesApi, ApiError } from "@/lib/api";
 import { nodeAccent } from "@/lib/node-ink";
+
+/** Palette entries are ordered by the colour they will land as, so the rail
+ *  reads as a spectrum instead of a list someone typed. */
+function accentHue(type: string): number {
+  const hex = nodeAccent(type).replace("#", "");
+  const r = parseInt(hex.slice(0, 2), 16) / 255;
+  const g = parseInt(hex.slice(2, 4), 16) / 255;
+  const b = parseInt(hex.slice(4, 6), 16) / 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const d = max - min;
+  if (d === 0) return 0;
+  let h: number;
+  if (max === r) h = ((g - b) / d) % 6;
+  else if (max === g) h = (b - r) / d + 2;
+  else h = (r - g) / d + 4;
+  return (h * 60 + 360) % 360;
+}
 import { useWorkflowStore, type ExecutionStatus } from "@/store/workflowStore";
 import type { StepType } from "@/types";
 import StepConfigPanel from "@/components/workflow/StepConfigPanel";
@@ -1135,6 +1153,7 @@ export default function WorkflowBuilderPage() {
             <p className="text-xs text-faint mb-1">Déclencheurs</p>
             {paletteItems
               .filter((item) => item.category === "trigger")
+              .sort((a, b) => accentHue(a.type) - accentHue(b.type))
               .map((item) => (
                 <button
                   key={item.type}
@@ -1160,6 +1179,7 @@ export default function WorkflowBuilderPage() {
             <p className="text-xs text-faint mb-1">Actions</p>
             {paletteItems
               .filter((item) => item.category === "action")
+              .sort((a, b) => accentHue(a.type) - accentHue(b.type))
               .map((item) => (
                 <button
                   key={item.type}

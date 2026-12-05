@@ -70,7 +70,7 @@ export default function DashboardPage() {
     <div className="px-6 py-7 md:px-9">
       <header className="flex flex-wrap items-end justify-between gap-6">
         <div>
-          <h1 className="font-display text-[38px] leading-none tracking-tight text-paper">
+          <h1 className="font-display text-[38px] leading-none tracking-tight text-signal-text">
             Dashboard
           </h1>
           <p className="mt-3 max-w-[42rem] text-[15px] leading-relaxed text-muted">

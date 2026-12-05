@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { RotateCcw, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { executionsApi } from "@/lib/api";
+import { executionsApi, ApiError } from "@/lib/api";
+import { ChevronDown } from "lucide-react";
 import { EXECUTION_FILTERS } from "@/lib/status-styles";
 import { ExecutionStatus } from "@/components/execution-status";
 import { Masthead, MetaItem } from "@/components/shell/masthead";
@@ -37,6 +38,9 @@ const STATUS_BAR: Record<string, string> = {
 export default function ExecutionsPage() {
   const [status, setStatus] = useState("");
   const [page, setPage] = useState(1);
+  // One row opens at a time: a click on a failure should show the failure, not
+  // send the reader hunting for it on another page.
+  const [openId, setOpenId] = useState<number | null>(null);
   const queryClient = useQueryClient();
 
   const { data, isLoading, isError } = useQuery({
@@ -185,8 +189,8 @@ export default function ExecutionsPage() {
           </thead>
           <tbody>
             {rows.map((execution) => (
+              <Fragment key={execution.id}>
               <tr
-                key={execution.id}
                 className={
                   "border-l-2 " +
                   (STATUS_BAR[execution.status] ?? "border-l-rule") +
@@ -237,6 +241,20 @@ export default function ExecutionsPage() {
                 </td>
                 <td>
                   <div className="flex justify-end gap-3">
+                    <button
+                      className="font-mono text-[11px] uppercase tracking-[0.1em] text-muted hover:text-paper"
+                      onClick={() => setOpenId(openId === execution.id ? null : execution.id)}
+                      aria-expanded={openId === execution.id}
+                      title="Voir le détail de ce run"
+                    >
+                      <ChevronDown
+                        className={
+                          "mr-1 inline h-3 w-3 align-[-2px] transition-transform " +
+                          (openId === execution.id ? "rotate-180" : "")
+                        }
+                      />
+                      détail
+                    </button>
                     {isFinished(execution) && (
                       <button
                         className="font-mono text-[11px] uppercase tracking-[0.1em] text-muted hover:text-paper disabled:opacity-40"
@@ -262,6 +280,14 @@ export default function ExecutionsPage() {
                   </div>
                 </td>
               </tr>
+              {openId === execution.id && (
+                <tr>
+                  <td colSpan={7} className="p-0">
+                    <ExecutionDetail id={execution.id} />
+                  </td>
+                </tr>
+              )}
+              </Fragment>
             ))}
           </tbody>
         </table>
@@ -295,6 +321,73 @@ export default function ExecutionsPage() {
           </Button>
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * The failure, in place.
+ *
+ * Clicking a row used to mean "go and find out somewhere else". The row now
+ * opens: the run's own error first, then each step that failed with the message
+ * it failed with — on the dark, so a stack trace stays readable instead of
+ * turning into red text on red.
+ */
+function ExecutionDetail({ id }: { id: number }) {
+  const { data, isLoading } = useQuery({
+    queryKey: ["execution", "detail", id],
+    queryFn: () => executionsApi.get(id).then((res) => res.data),
+  });
+
+  const failedSteps = (data?.step_results ?? []).filter(
+    (step) => step.error_message || step.status === "failed"
+  );
+
+  return (
+    <div className="border-l-2 border-brick bg-[#150a0d] px-4 py-4">
+      <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-brick">
+        ce qui a échoué
+      </p>
+
+      {isLoading ? (
+        <p className="mt-2 text-[13px] text-muted">Lecture du run…</p>
+      ) : (
+        <>
+          <p className="mt-2 whitespace-pre-wrap break-words font-mono text-[13px] leading-relaxed text-paper">
+            {data?.error_message ?? "Aucune erreur enregistrée pour ce run."}
+          </p>
+
+          {failedSteps.length > 0 && (
+            <ul className="mt-3 space-y-2">
+              {failedSteps.map((step) => (
+                <li
+                  key={step.id}
+                  className="border border-brick/35 bg-black/40 px-3 py-2"
+                >
+                  <p className="text-[12px] text-paper">
+                    {step.step?.label ?? `étape #${step.step_id}`}
+                    {step.step?.step_type ? (
+                      <span className="ml-2 font-mono text-[11px] text-faint">
+                        {step.step.step_type}
+                      </span>
+                    ) : null}
+                  </p>
+                  <p className="mt-1 whitespace-pre-wrap break-words font-mono text-[12px] leading-relaxed text-brick">
+                    {step.error_message ?? "échec sans message"}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
+
+      <Link
+        href={`/dashboard/executions/${id}`}
+        className="mt-3 inline-block font-mono text-[11px] uppercase tracking-[0.1em] text-signal-text underline decoration-signal/50 underline-offset-4"
+      >
+        ouvrir l&apos;exécution complète
+      </Link>
     </div>
   );
 }
