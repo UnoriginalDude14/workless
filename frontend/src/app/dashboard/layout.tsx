@@ -31,8 +31,8 @@ import { useCurrentUser } from "@/lib/use-current-user";
  * of having one.
  */
 const navItems = [
-  { href: "/dashboard", label: "Tableau", icon: Home, section: "sommaire" },
-  { href: "/dashboard/assistant", label: "Assistant", icon: Bot, section: "sommaire" },
+  { href: "/dashboard", label: "Dashboard", icon: Home, section: "général" },
+  { href: "/dashboard/assistant", label: "Assistant", icon: Bot, section: "général" },
   { href: "/dashboard/workflows", label: "Workflows", icon: Workflow, section: "moteur" },
   { href: "/dashboard/executions", label: "Exécutions", icon: PlayCircle, section: "moteur" },
   { href: "/dashboard/approvals", label: "Approvals", icon: UserCheck, section: "moteur" },
@@ -178,9 +178,6 @@ export default function DashboardLayout({
                       isActive ? "bg-signal" : "bg-transparent"
                     )}
                   />
-                  <span className="font-mono text-[11px] tabular-nums text-faint">
-                    {String(index + 1).padStart(2, "0")}
-                  </span>
                   <item.icon className="h-[15px] w-[15px] shrink-0 opacity-70" />
                   <span className="truncate">{item.label}</span>
                 </Link>
