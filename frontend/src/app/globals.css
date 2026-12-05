@@ -37,6 +37,8 @@
   --color-signal-ink: #08080a;
   --color-signal-text: #ffd400;
   --color-ok: #ffd400;
+  /* success is green on purpose: a run that worked is not a warning */
+  --color-good: #3ddc84;
   --color-brick: #ff2740;
   --color-brick-deep: #b3122a;
   --color-ochre: #cfae3f;
@@ -94,6 +96,7 @@ body {
   --color-signal-ink: #fdfaf4;
   --color-signal-text: #c9663c;
   --color-ok: #78996f;
+  --color-good: #3ddc84;
   --color-brick: #cb5f54;
   --color-brick-deep: #9c352d;
   --color-ochre: #b8873b;
@@ -202,6 +205,31 @@ h1 {
 
   .ledger tbody tr:hover td {
     background: var(--color-raised);
+  }
+
+  /* A finished run is a coloured bar: green carried it, red killed it. The
+     whole row carries the colour, and a hover floods it flat — the status is
+     the object, not a small word at the end of the line. */
+  .ledger tbody tr.is-success td {
+    border-color: color-mix(in srgb, var(--color-good) 55%, transparent);
+    border-left: 3px solid var(--color-good);
+    background: color-mix(in srgb, var(--color-good) 9%, var(--color-surface));
+  }
+
+  .ledger tbody tr.is-success:hover td,
+  .ledger tbody tr.is-success:hover td a,
+  .ledger tbody tr.is-success:hover td span {
+    background: var(--color-good);
+    border-color: var(--color-good);
+    color: #050506;
+  }
+
+  .ledger tbody tr.is-failed:hover td,
+  .ledger tbody tr.is-failed:hover td a,
+  .ledger tbody tr.is-failed:hover td span {
+    background: var(--color-brick);
+    border-color: var(--color-brick);
+    color: #ffffff;
   }
 
   /* A failure is a red box with a red edge, not a tinted row. */

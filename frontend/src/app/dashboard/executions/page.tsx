@@ -191,7 +191,11 @@ export default function ExecutionsPage() {
                 className={
                   "border-l-2 " +
                   (STATUS_BAR[execution.status] ?? "border-l-rule") +
-                  (execution.status === "failed" ? " is-failed" : "")
+                  (execution.status === "failed"
+                    ? " is-failed"
+                    : execution.status === "completed"
+                      ? " is-success"
+                      : "")
                 }
               >
                 <td className="font-mono text-[12px] tabular-nums text-faint">

@@ -67,8 +67,30 @@ const ACCENTS: Record<string, string> = {
   database_query: "#e879f9",
 };
 
+/** Types the engine can grow without us: each gets a stable colour of its own. */
+const FALLBACKS = [
+  "#e879f9",
+  "#fb923c",
+  "#4ade80",
+  "#60a5fa",
+  "#f472b6",
+  "#a3e635",
+  "#22d3ee",
+  "#c084fc",
+];
+
 export function nodeAccent(stepType?: string): string {
-  return ACCENTS[stepType ?? ""] ?? "#8a8577";
+  const direct = ACCENTS[stepType ?? ""];
+  if (direct) return direct;
+  if (!stepType) return "#8a8577";
+
+  // Two nodes of the same type must look the same across every workflow, and
+  // two different types must not collide in a palette someone reads quickly.
+  let hash = 0;
+  for (let i = 0; i < stepType.length; i++) {
+    hash = (hash * 31 + stepType.charCodeAt(i)) % 100_003;
+  }
+  return FALLBACKS[hash % FALLBACKS.length];
 }
 
 /** Running ink wins; otherwise the node shows what it is. */

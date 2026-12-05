@@ -53,6 +53,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { workflowsApi, stepsApi, connectionsApi, executionsApi, stepTypesApi, ApiError } from "@/lib/api";
+import { nodeAccent } from "@/lib/node-ink";
 import { useWorkflowStore, type ExecutionStatus } from "@/store/workflowStore";
 import type { StepType } from "@/types";
 import StepConfigPanel from "@/components/workflow/StepConfigPanel";
@@ -1141,10 +1142,12 @@ export default function WorkflowBuilderPage() {
                   draggable
                   onDragStart={(e) => onDragStart(e, item.type)}
                   onClick={() => addNodeAtCenter(item.type)}
-                  className={`flex w-full items-center gap-2 rounded-none border bg-surface px-3 py-2 text-sm text-paper cursor-grab hover:bg-raised transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-signal ${categoryColors[item.category]}`}
+                  className="flex w-full items-center gap-2 rounded-none border border-l-2 border-rule bg-surface px-3 py-2 text-sm text-paper cursor-grab hover:bg-raised transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-signal"
+                  style={{ borderLeftColor: nodeAccent(item.type) }}
                 >
                   <div
-                    className={`h-2 w-2 rounded-none ${categoryDotColors[item.category]}`}
+                    className="h-2.5 w-2.5 shrink-0 rounded-none"
+                    style={{ backgroundColor: nodeAccent(item.type) }}
                   />
                   {item.icon}
                   {item.label}
@@ -1164,10 +1167,12 @@ export default function WorkflowBuilderPage() {
                   draggable
                   onDragStart={(e) => onDragStart(e, item.type)}
                   onClick={() => addNodeAtCenter(item.type)}
-                  className={`flex w-full items-center gap-2 rounded-none border bg-surface px-3 py-2 text-sm text-paper cursor-grab hover:bg-raised transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-signal ${categoryColors[item.category]}`}
+                  className="flex w-full items-center gap-2 rounded-none border border-l-2 border-rule bg-surface px-3 py-2 text-sm text-paper cursor-grab hover:bg-raised transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-signal"
+                  style={{ borderLeftColor: nodeAccent(item.type) }}
                 >
                   <div
-                    className={`h-2 w-2 rounded-none ${categoryDotColors[item.category]}`}
+                    className="h-2.5 w-2.5 shrink-0 rounded-none"
+                    style={{ backgroundColor: nodeAccent(item.type) }}
                   />
                   {item.icon}
                   {item.label}

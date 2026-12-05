@@ -134,7 +134,16 @@ export default function DashboardPage() {
             </thead>
             <tbody>
               {recent.map((run) => (
-                <tr key={run.id}>
+                <tr
+                  key={run.id}
+                  className={
+                    run.status === "failed"
+                      ? "is-failed"
+                      : run.status === "completed"
+                        ? "is-success"
+                        : undefined
+                  }
+                >
                   <td className="font-mono text-[12px] tabular-nums text-faint">{run.id}</td>
                   <td className="max-w-[26rem] truncate text-[14px]">
                     <Link
