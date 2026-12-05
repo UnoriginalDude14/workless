@@ -59,8 +59,10 @@ test("a user can log in, open the builder, save and keep the graph", async ({ pa
 
   await expect(page.locator(".react-flow__node")).toHaveCount(stepCount + 1);
 
-  // And it lands where it was released (#49): an offset by the canvas' own
-  // bounds put it a sidebar-width to the left and a header-height up.
+  // And it lands where it was released (#49, #110): an offset by the canvas'
+  // own bounds put it a sidebar-width to the left and a header-height up, so the
+  // tolerance is 8px — not the 60 it used to be. A node is placed by its
+  // top-left corner at the drop point; the node's 2px border is the only slack.
   const paneBox = await page.locator(".react-flow__pane").boundingBox();
   const dropped = await page
     .locator(".react-flow__node")
@@ -69,8 +71,26 @@ test("a user can log in, open the builder, save and keep the graph", async ({ pa
     .boundingBox();
 
   expect(paneBox && dropped).toBeTruthy();
-  expect(Math.abs(dropped!.x - (paneBox!.x + 320))).toBeLessThan(60);
-  expect(Math.abs(dropped!.y - (paneBox!.y + 380))).toBeLessThan(60);
+  expect(Math.abs(dropped!.x - (paneBox!.x + 320))).toBeLessThan(8);
+  expect(Math.abs(dropped!.y - (paneBox!.y + 380))).toBeLessThan(8);
+
+  // A second drop at the opposite corner: one lucky coordinate is not a rule.
+  await page
+    .locator('aside [draggable="true"]', { hasText: "Transform" })
+    .first()
+    .dragTo(page.locator(".react-flow__pane"), { targetPosition: { x: 140, y: 620 } });
+
+  await expect(page.locator(".react-flow__node")).toHaveCount(stepCount + 2);
+
+  const second = await page
+    .locator(".react-flow__node")
+    .filter({ hasText: "Transform" })
+    .last()
+    .boundingBox();
+
+  expect(second).toBeTruthy();
+  expect(Math.abs(second!.x - (paneBox!.x + 140))).toBeLessThan(8);
+  expect(Math.abs(second!.y - (paneBox!.y + 620))).toBeLessThan(8);
 
   const save = page.getByRole("button", { name: "Sauvegarder" });
   await expect(save).toBeEnabled();
@@ -78,13 +98,13 @@ test("a user can log in, open the builder, save and keep the graph", async ({ pa
   await expect(page.getByText("Workflow sauvegardé")).toBeVisible();
 
   await page.reload();
-  await expect(page.locator(".react-flow__node")).toHaveCount(stepCount + 1);
+  await expect(page.locator(".react-flow__node")).toHaveCount(stepCount + 2);
 
   // The graph actually persisted: the API agrees on the step count.
   const steps = await api.get(`/api/workflows/${workflowId}/steps`, {
     headers: { Authorization: `Bearer ${token}` },
   });
-  expect((await steps.json()).data).toHaveLength(stepCount + 1);
+  expect((await steps.json()).data).toHaveLength(stepCount + 2);
 
   await api.dispose();
 });
