@@ -159,6 +159,10 @@ return [
         // characters, then what did not fit is dropped and said out loud. The
         // current question is never cut: it is what the user asked.
         'prompt_max' => (int) env('WORKLESS_ASSISTANT_PROMPT_MAX', 12000),
+        // A message runs an agent, so the ceiling is about what the call costs,
+        // not about how fast a client may write. Six a minute is eight times a
+        // human pace and leaves the worker (and the bridge behind it) breathing.
+        'rate_limit' => (int) env('WORKLESS_ASSISTANT_RATE_LIMIT', 6),
     ],
 
     /*

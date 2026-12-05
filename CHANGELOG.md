@@ -6,6 +6,22 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 
 ## [Unreleased]
 
+### Fixed
+- **A notification opens the run it is talking about.** The builder said
+  "Workflow en cours d'exécution…" and left nothing to click; a finished run
+  announced `completed`/`failed` in a toast whose only payload was the status.
+  Every run notification now carries an action that opens
+  `/dashboard/executions/{id}`, and a failure says where to look — the step that
+  broke is named on the run page (#114). One function for the three states
+  (`lib/execution-toast.ts`), and the id is read **before** the poll clears it,
+  which is the bug a toast with a link hides if you write it the obvious way.
+- **An assistant message has its own rate limit.** A message is not an insert: it
+  holds a PHP worker for 25 s to two minutes while an agent answers, yet it shared
+  the `api-write` bucket sized for writes — sixty a minute meant sixty agents
+  (#124). `POST /assistant/messages` is on an `assistant` limiter,
+  `WORKLESS_ASSISTANT_RATE_LIMIT` (6/min per user); reading the thread stays on
+  the generic bucket, since it costs nothing.
+
 ## [0.4.0] - 2026-12-05
 
 ### Added

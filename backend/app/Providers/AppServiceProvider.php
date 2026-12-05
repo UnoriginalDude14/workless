@@ -63,6 +63,13 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('api-write', fn (Request $request) => Limit::perMinute((int) config('workless.rate_limits.api_write', 60))
             ->by((string) ($request->user()?->id ?? $request->ip())));
 
+        // One assistant message runs an agent — 25 s to two minutes of a PHP
+        // worker, not an INSERT. Sharing the `api-write` bucket (60/min) let a
+        // single member queue sixty agents in a minute; this bucket is what the
+        // operation actually costs (#124).
+        RateLimiter::for('assistant', fn (Request $request) => Limit::perMinute((int) config('workless.assistant.rate_limit', 6))
+            ->by((string) ($request->user()?->id ?? $request->ip())));
+
         // The scrape target has no token, so the limiter is the only thing
         // between it and a loop that costs the database several aggregates a
         // call. Keyed on the IP: there is no user to key on.
