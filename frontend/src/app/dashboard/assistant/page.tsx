@@ -189,6 +189,12 @@ WORKLESS_AGENT_BINARY=hermes   # ou "php wrapper.php"`}
 
           <div ref={bottomRef} />
         </div>
+
+        {/* An empty page is a dead end. The page says how to plug something
+            else in, with the real endpoints this instance serves. */}
+        <div className="mx-auto mt-10 max-w-3xl">
+          <AgentBridge />
+        </div>
       </div>
 
       <div className="border-t border-rule px-6 py-4">
@@ -347,5 +353,106 @@ function MessageNode({ message }: { message: AssistantMessage }) {
         {message.content}
       </div>
     </article>
+  );
+}
+
+/**
+ * How to reach this workspace from an agent that is not this page.
+ *
+ * Three routes, each one a thing the API already serves -- a bearer token on
+ * the assistant endpoint, a webhook token to start a workflow, or the browser
+ * you are in. No invented endpoints, no placeholder that would 404: the host is
+ * the one serving this page, and the token field is the only blank.
+ */
+function AgentBridge() {
+  const [copied, setCopied] = useState<string | null>(null);
+  // The host that serves this page, read after mount: `window` does not exist
+  // while the server renders, and a snippet built from undefined is a lie.
+  const [apiBase, setApiBase] = useState(
+    process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api"
+  );
+
+  useEffect(() => {
+    if (process.env.NEXT_PUBLIC_API_URL) return;
+    setApiBase(`${window.location.origin}/api`);
+  }, []);
+
+  const snippets: { id: string; title: string; note: string; code: string }[] = [
+    {
+      id: "assistant",
+      title: "Un agent qui parle à cet assistant",
+      note: "N'importe quel client qui sait faire un POST — Hermes, un script, un autre agent.",
+      code: `curl -X POST ${apiBase}/assistant/messages \\
+  -H "Authorization: Bearer <VOTRE_JETON>" \\
+  -H "Content-Type: application/json" \\
+  -d '{"content": "Quel workflow a échoué aujourd'hui ?"}'`,
+    },
+    {
+      id: "webhook",
+      title: "Un agent qui déclenche un workflow",
+      note: "Le jeton du webhook se trouve dans le panneau du nœud déclencheur.",
+      code: `curl -X POST ${apiBase}/webhook/<TOKEN_DU_WEBHOOK> \\
+  -H "Content-Type: application/json" \\
+  -d '{"source": "mon-agent"}'`,
+    },
+    {
+      id: "token",
+      title: "Obtenir un jeton",
+      note: "Le jeton rendu ici est le seul moment où il est lisible.",
+      code: `curl -X POST ${apiBase}/auth/login \\
+  -H "Content-Type: application/json" \\
+  -d '{"email": "vous@exemple.fr", "password": "..."}'`,
+    },
+  ];
+
+  const copy = async (id: string, text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(id);
+      toast.success("Copié.");
+      setTimeout(() => setCopied(null), 1600);
+    } catch {
+      toast.error("Copie refusée par le navigateur.");
+    }
+  };
+
+  return (
+    <details className="border-2 border-signal/40 bg-surface px-4 py-3">
+      <summary className="cursor-pointer font-mono text-[11px] uppercase tracking-[0.16em] text-signal-text">
+        brancher un agent
+      </summary>
+      <p className="mt-3 max-w-2xl text-[13px] leading-relaxed text-muted">
+        Cet assistant vit dans l&apos;instance : tout ce qui peut faire une requête HTTP peut
+        lui parler. Trois points d&apos;entrée, tous déjà servis par cette API.
+      </p>
+
+      <div className="mt-4 space-y-4">
+        {snippets.map((snippet) => (
+          <div key={snippet.id} className="border border-rule">
+            <div className="flex items-start justify-between gap-3 border-b border-rule px-3 py-2">
+              <div>
+                <p className="text-[13px] text-paper">{snippet.title}</p>
+                <p className="mt-0.5 text-[12px] text-faint">{snippet.note}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => copy(snippet.id, snippet.code)}
+                className="shrink-0 border border-rule-strong px-2 py-1 font-mono text-[10px] uppercase tracking-[0.12em] text-muted transition-colors hover:border-signal hover:text-signal-text"
+              >
+                {copied === snippet.id ? "copié" : "copier"}
+              </button>
+            </div>
+            <pre className="overflow-x-auto px-3 py-3 font-mono text-[12px] leading-relaxed text-paper">
+              {snippet.code}
+            </pre>
+          </div>
+        ))}
+      </div>
+
+      <p className="mt-3 text-[12px] text-faint">
+        Une limite à connaître : six messages par minute et par utilisateur, pour laisser à
+        l&apos;agent le temps de répondre.
+      </p>
+    </details>
   );
 }
