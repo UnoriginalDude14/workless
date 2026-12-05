@@ -629,7 +629,10 @@ export default function WorkflowBuilderPage() {
       selectNode(node);
       setShowConfig(true);
     },
-    [selectNode]
+    // `setShowConfig` is a state setter (stable), but React Compiler refuses to
+    // preserve a manual memoization whose dependency list it cannot verify —
+    // eslint 10 turns that into an error.
+    [selectNode, setShowConfig]
   );
 
   /**
@@ -662,7 +665,7 @@ export default function WorkflowBuilderPage() {
   const onPaneClick = useCallback(() => {
     clearSelection();
     setShowConfig(false);
-  }, [clearSelection]);
+  }, [clearSelection, setShowConfig]);
 
   const handleAutoLayout = useCallback(() => {
     const g = new dagre.graphlib.Graph();
