@@ -6,6 +6,8 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-05
+
 ### Added
 - **The builder keeps a way back into the last run.** The notification that
   announces an execution now opens it (#114), but it disappears; the toolbar

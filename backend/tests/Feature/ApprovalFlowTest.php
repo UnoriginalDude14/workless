@@ -104,6 +104,32 @@ class ApprovalFlowTest extends TestCase
         Bus::assertDispatched(DispatcherJob::class, fn (DispatcherJob $job) => $job->executionId === $execution->id);
     }
 
+    public function test_after_approval_the_run_finishes_instead_of_asking_again(): void
+    {
+        $execution = $this->pausedExecution();
+        $approval = ApprovalRequest::where('execution_id', $execution->id)->firstOrFail();
+
+        Sanctum::actingAs($this->user);
+
+        $this->postJson("/api/approvals/{$approval->id}/respond", [
+            'decision' => 'approved',
+        ])->assertOk();
+
+        // The redispatch is faked in setUp(); run the job the way the queue
+        // would. What is asserted is the *outcome* of the resumed run, which the
+        // dispatch-only test above never observed.
+        (new DispatcherJob($execution->refresh()))->handle(new StepRunnerService);
+
+        $execution->refresh();
+
+        $this->assertSame(
+            'completed',
+            $execution->status,
+            'an approved run must finish, not pause on a freshly created request'
+        );
+        $this->assertSame(1, ApprovalRequest::where('execution_id', $execution->id)->count());
+    }
+
     public function test_rejecting_fails_the_execution_without_redispatching(): void
     {
         $execution = $this->pausedExecution();

@@ -16,7 +16,7 @@ instead of replaying the whole workflow and re-sending the emails that already
 went out.
 
 Built as a real engine first: a DAG dispatcher with per-step retry, error
-branches, concurrency caps, signed webhooks and an HTTP API of 58 routes. The
+branches, concurrency caps, signed webhooks and an HTTP API of 69 routes. The
 visual builder and dashboard are a Next.js app on top of that API.
 
 ![Workless engine: client, Laravel API, queue, dispatcher, step runners, PostgreSQL](./docs/engine.svg)
@@ -65,7 +65,7 @@ security boundary: one process, one database role.
 
 Stated up front so nobody discovers them at 2am:
 
-- **22 browser tests across 8 specs, not a suite.** Playwright drives the login and
+- **24 browser tests across 11 specs, not a suite.** Playwright drives the login and
   register **forms** for real (wrong password, short password, successful signup), and
   opens every page of the client asserting a number it computed against the API's own
   (workflow count, success rate, pending approvals, failed jobs, the schedule list).
@@ -248,7 +248,7 @@ one needs: [`docs/recipes.md`](./docs/recipes.md).
 
 ## API
 
-58 routes under `/api`, Sanctum-protected except `/auth/*` and `/webhook/{token}`.
+69 routes under `/api`, Sanctum-protected except `/auth/*` and `/webhook/{token}`.
 Full list: `cd backend && php artisan route:list --path=api`.
 
 ```
