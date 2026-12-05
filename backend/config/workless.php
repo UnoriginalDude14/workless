@@ -154,6 +154,11 @@ return [
         // action is parsed, scoped to the workspace and executed server-side.
         // Set to false for a read-only assistant.
         'actions' => (bool) env('WORKLESS_ASSISTANT_ACTIONS', true),
+        // The prompt has a ceiling, and it is a decision rather than an accident
+        // of `oneLine()`. History is filled newest-first until this many
+        // characters, then what did not fit is dropped and said out loud. The
+        // current question is never cut: it is what the user asked.
+        'prompt_max' => (int) env('WORKLESS_ASSISTANT_PROMPT_MAX', 12000),
     ],
 
     /*
