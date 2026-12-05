@@ -28,6 +28,8 @@ palette under "Types de cette instance".
 | `condition` | — | branch on a value | `field` |
 | `delay` | — | pause the run | — |
 | `email` | `email_send` | send a mail over SMTP | `to`, `body` |
+| `mail_list` | — | read a page of messages over IMAP | `imap` integration |
+| `mail_fetch` | — | read one message and its attachment list | `uid` |
 | `slack_message` | — | post to a Slack webhook | webhook URL, `text` |
 | `discord_message` | — | post to a Discord webhook | webhook URL, `content` |
 | `telegram_message` | — | send via a bot | `bot_token`, `chat_id`, `text` |
@@ -137,6 +139,66 @@ through the application mailer. Both exist so old workflows keep working.
 | `host`, `port`, `username`, `password`, `encryption` | no | `587`, `tls` | only used when no `smtp` integration is connected |
 
 **Returns:** `to`, `subject`, `body`, `attached` (path or `null`).
+
+---
+
+## `mail_list`
+
+Reads a page of a mailbox through the workspace's `imap` integration. Headers and an
+excerpt by default — opening a message is `mail_fetch`'s job.
+
+Ports and servers are the integration's: `host`, `port` (993), `username`, `password`,
+`encryption` (`ssl`, `starttls`, `none`). The same app password that sends mail reads it;
+nothing here needs OAuth.
+
+**The target is checked, like `http_request`.** A workflow author is a member, not an
+operator, so a private, loopback, link-local or CGNAT address is refused unless the
+instance sets `WORKLESS_HTTP_ALLOW_PRIVATE=true` — the same flag, for the same
+intention; an instance allowed to reach its LAN is allowed over any protocol. The
+check happens before the client connects, and the client then resolves again on its
+own: the window between the two is real and is not papered over — this is a refusal
+of the obvious targets, not a pin like the one `http_request` uses with
+`CURLOPT_RESOLVE`.
+
+**`encryption: none` is only for a private or loopback mailbox.** It sends the
+password in clear; towards anything else the step refuses and names the field. That
+rule does not follow the opt-in above, on purpose.
+
+| Key | Required | Default |
+|---|---|---|
+| `folder` | no | `INBOX` |
+| `limit` | no | `10` (capped at 50) |
+| `page` | no | `1` |
+| `unseen` | no | `false` — unread only |
+| `from` | no | — | substring match, sent as `FROM "..."` |
+| `subject` | no | — | substring match, sent as `SUBJECT "..."` |
+| `since` | no | ISO date or a phrase (`7 days ago`) |
+| `excerpt` | no | `true` — `false` fetches headers only, no body on the wire |
+| `mark_seen` | no | `false` — reading changes nothing in the mailbox |
+
+**Returns:** `messages` (each with `uid`, `subject`, `from {name, address}`, `date`,
+`seen`, `excerpt`), `count`, `page`, `limit`. Newest first.
+
+---
+
+## `mail_fetch`
+
+One message, by `uid` — the one `mail_list` just gave you
+(`{{steps.<id>.messages.0.uid}}`).
+
+| Key | Required | Default |
+|---|---|---|
+| `uid` | **yes** | — |
+| `folder` | no | `INBOX` |
+| `mark_seen` | no | `false` |
+
+**Returns:** `uid`, `subject`, `from`, `to`, `date`, `message_id`, `text` (capped at
+200 000 characters, with `truncated: true` when it hit the ceiling) and `attachments` as
+**metadata only** — `name`, `size`, `type`. The attachment bytes never enter the run: a
+run is stored, replayed and read again, and a 20 MB PDF has no business in one.
+
+Both steps refuse when no `imap` integration is connected, and the error names the fields
+to fill — same shape as the disabled `code` step.
 
 ---
 
