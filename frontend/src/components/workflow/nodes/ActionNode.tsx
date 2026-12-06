@@ -2,7 +2,7 @@
 
 import { memo } from "react";
 import { Handle, Position, type NodeProps, type Node } from "@xyflow/react";
-import { nodeInk, nodeTint } from "@/lib/node-ink";
+import { nodeAccent, nodeBorder, nodeInk, nodeTint } from "@/lib/node-ink";
 import {
   Bot,
   Code,
@@ -16,10 +16,6 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-/**
- * The icon the palette showed for a step type, on the canvas too. These types
- * share one card component, so the glyph has to come from the data.
- */
 const STEP_GLYPHS: Record<string, LucideIcon> = {
   loop: RotateCcw,
   slack_message: MessageSquare,
@@ -46,57 +42,46 @@ function ActionNode({ data, selected }: NodeProps<ActionNodeType>) {
   const stepType = typeof data.stepType === "string" ? data.stepType : "action";
   const Glyph = STEP_GLYPHS[stepType] ?? Play;
 
-  const getBorderColor = () => nodeInk(execStatus);
-
-  const getPulseClass = () => {
-    if (execStatus === "pending") return "animate-pulse";
-    if (execStatus === "running") return "animate-pulse";
-    return "";
-  };
-
-  const getSelectedShadow = () => {
-    if (selected) {
-      return "outline outline-1 outline-signal outline-offset-2";
-    }
-    return "";
-  };
+  const iconColor = execStatus ? nodeInk(execStatus) : nodeAccent(stepType);
+  const pulseClass =
+    execStatus === "pending" || execStatus === "running" ? "animate-pulse" : "";
+  const selectedClass = selected
+    ? "ring-2 ring-signal-text ring-offset-2 ring-offset-ground"
+    : "";
 
   return (
     <div
-      className={`relative px-5 py-3 rounded-none bg-raised text-paper border-2 transition-shadow ${getPulseClass()} ${getSelectedShadow()}`}
-      style={{ borderColor: getBorderColor() }}
+      className={`relative min-w-[180px] rounded-[var(--radius)] border bg-surface px-3.5 py-2.5 text-paper transition-colors ${pulseClass} ${selectedClass}`}
+      style={{ borderColor: nodeBorder(execStatus, stepType) }}
     >
-      <Handle
-        type="target"
-        position={Position.Top}
-        className="!bg-rule-strong !border-rule-strong !w-3 !h-3"
-      />
-      <div className="flex items-center gap-2">
+      <Handle type="target" position={Position.Top} />
+      <div className="flex items-center gap-2.5">
         <div
-          className="flex items-center justify-center w-7 h-7 rounded-none"
-          style={{ backgroundColor: nodeTint(execStatus) }}
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[4px]"
+          style={{ backgroundColor: nodeTint(execStatus, stepType) }}
         >
           {execStatus === "failed" ? (
             <XCircle className="h-4 w-4" style={{ color: nodeInk("failed") }} />
           ) : (
-            <Glyph className="h-4 w-4" style={{ color: getBorderColor() }} />
+            <Glyph className="h-4 w-4" style={{ color: iconColor }} />
           )}
         </div>
-        <span className="text-sm font-medium text-paper">
-          {data.label || "Action"}
-        </span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[13px] font-medium text-paper">
+            {data.label || "Action"}
+          </p>
+          <p className="truncate font-mono text-[10px] text-faint">
+            {stepType.replace(/_/g, " ")}
+          </p>
+        </div>
         {execStatus === "running" && (
-          <span className="w-2 h-2 rounded-none bg-current animate-ping" />
+          <span className="h-2 w-2 rounded-full bg-ochre animate-ping" />
         )}
         {execStatus === "completed" && (
-          <span className="text-ok text-xs">✓</span>
+          <span className="font-mono text-[12px] text-ok">✓</span>
         )}
       </div>
-      <Handle
-        type="source"
-        position={Position.Bottom}
-        className="!bg-rule-strong !border-rule-strong !w-3 !h-3"
-      />
+      <Handle type="source" position={Position.Bottom} />
     </div>
   );
 }

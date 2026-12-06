@@ -2,7 +2,7 @@
 
 import { memo } from "react";
 import { Handle, Position, type NodeProps, type Node } from "@xyflow/react";
-import { nodeInk, nodeTint } from "@/lib/node-ink";
+import { nodeAccent, nodeBorder, nodeInk, nodeTint } from "@/lib/node-ink";
 import { Zap, XCircle } from "lucide-react";
 
 type TriggerNodeData = {
@@ -15,58 +15,44 @@ type TriggerNodeType = Node<TriggerNodeData, "trigger">;
 
 function TriggerNode({ data, selected }: NodeProps<TriggerNodeType>) {
   const execStatus = data.executionStatus;
-
-  const getBorderColor = () => nodeInk(execStatus);
-
-  const getPulseClass = () => {
-    if (execStatus === "pending") return "animate-pulse";
-    if (execStatus === "running") return "animate-pulse";
-    return "";
-  };
-
-  const getSelectedShadow = () => {
-    if (selected) {
-      return "outline outline-1 outline-signal outline-offset-2";
-    }
-    return "";
-  };
+  const iconColor = execStatus ? nodeInk(execStatus) : nodeAccent("trigger");
+  const pulseClass =
+    execStatus === "pending" || execStatus === "running" ? "animate-pulse" : "";
+  const selectedClass = selected
+    ? "ring-2 ring-signal-text ring-offset-2 ring-offset-ground"
+    : "";
 
   return (
     <div
-      className={`relative px-5 py-3 rounded-2xl bg-raised text-paper border-2 transition-shadow ${getPulseClass()} ${getSelectedShadow()}`}
-      style={{ borderColor: getBorderColor() }}
+      className={`relative min-w-[180px] rounded-[var(--radius)] border bg-surface px-3.5 py-2.5 text-paper transition-colors ${pulseClass} ${selectedClass}`}
+      style={{ borderColor: nodeBorder(execStatus, "trigger") }}
     >
-      <Handle
-        type="target"
-        position={Position.Top}
-        className="!bg-rule-strong !border-rule-strong !w-3 !h-3"
-      />
-      <div className="flex items-center gap-2">
+      <Handle type="target" position={Position.Top} />
+      <div className="flex items-center gap-2.5">
         <div
-          className="flex items-center justify-center w-7 h-7 rounded-none"
-          style={{ backgroundColor: execStatus === "failed" ? nodeTint("failed") : nodeTint(execStatus) }}
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[4px]"
+          style={{ backgroundColor: nodeTint(execStatus, "trigger") }}
         >
           {execStatus === "failed" ? (
             <XCircle className="h-4 w-4" style={{ color: nodeInk("failed") }} />
           ) : (
-            <Zap className="h-4 w-4" style={{ color: getBorderColor() }} />
+            <Zap className="h-4 w-4" style={{ color: iconColor }} />
           )}
         </div>
-        <span className="text-sm font-medium text-paper">
-          {data.label || "Trigger"}
-        </span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[13px] font-medium text-paper">
+            {data.label || "Déclencheur"}
+          </p>
+          <p className="font-mono text-[10px] text-faint">déclencheur</p>
+        </div>
         {execStatus === "running" && (
-          <span className="w-2 h-2 rounded-none bg-current animate-ping" />
+          <span className="h-2 w-2 rounded-full bg-ochre animate-ping" />
         )}
         {execStatus === "completed" && (
-          <span className="text-ok text-xs">✓</span>
+          <span className="font-mono text-[12px] text-ok">✓</span>
         )}
       </div>
-      <Handle
-        type="source"
-        position={Position.Bottom}
-        className="!bg-rule-strong !border-rule-strong !w-3 !h-3"
-      />
+      <Handle type="source" position={Position.Bottom} />
     </div>
   );
 }

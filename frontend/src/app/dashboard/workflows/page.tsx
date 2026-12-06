@@ -11,12 +11,14 @@ import {
   Upload,
   Download,
   Copy,
+  ArrowUpRight,
 } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Masthead, MetaItem } from "@/components/shell/masthead";
+import { formatAgo } from "@/lib/format";
 import { toast } from "sonner";
 import {
   DropdownMenu,
@@ -29,11 +31,18 @@ import type { Step } from "@/types";
 import { useIsAdmin } from "@/lib/use-current-user";
 import TemplateBrowser from "@/components/workflow/TemplateBrowser";
 
+const WORKFLOW_STATUS_LABELS: Record<string, string> = {
+  draft: "brouillon",
+  active: "actif",
+  paused: "en pause",
+  archived: "archivé",
+};
+
 const statusColors: Record<string, string> = {
-  draft: "bg-raised text-muted",
-  active: "bg-ok/15 text-ok border-ok/40",
-  paused: "bg-ochre/10 text-ochre border-amber-800",
-  archived: "bg-raised text-faint",
+  draft: "border-rule-strong bg-raised text-muted",
+  active: "border-good/30 bg-good/10 text-good",
+  paused: "border-ochre/30 bg-ochre/10 text-ochre",
+  archived: "border-rule bg-surface text-faint",
 };
 
 export default function WorkflowsPage() {
@@ -81,7 +90,7 @@ export default function WorkflowsPage() {
     mutationFn: (id: number) => workflowsApi.delete(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["workflows"] });
-      toast.success("Workflow supprimé");
+      toast.success("Workflow archivé");
     },
     onError: (err: Error) => {
       toast.error("Erreur: " + err.message);
@@ -92,7 +101,7 @@ export default function WorkflowsPage() {
     mutationFn: (id: number) => workflowsApi.clone(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["workflows"] });
-      toast.success("Workflow dupliqué avec succès");
+      toast.success("Workflow dupliqué");
     },
     onError: (err: Error) => {
       toast.error("Erreur: " + err.message);
@@ -105,17 +114,16 @@ export default function WorkflowsPage() {
 
     try {
       const text = await file.text();
-      const data = JSON.parse(text);
+      const parsed = JSON.parse(text);
 
       const name =
-        data.name || data.workflow?.name || "Imported Workflow";
+        parsed.name || parsed.workflow?.name || "Workflow importé";
       const description =
-        data.description || data.workflow?.description || null;
+        parsed.description || parsed.workflow?.description || null;
 
-      // The server owns the import: it creates the workflow, maps step indexes
-      // and recreates the connections. Doing it by hand here used to lose every
-      // edge, which left an imported workflow with no topology at all.
-      const importedSteps = (data.steps || data.workflow?.steps || []) as Record<string, unknown>[];
+      const importedSteps = (parsed.steps ||
+        parsed.workflow?.steps ||
+        []) as Record<string, unknown>[];
 
       const res = await workflowsApi.import({
         name,
@@ -124,29 +132,32 @@ export default function WorkflowsPage() {
           step_type: (step.step_type || step.type || "action") as Step["step_type"],
           label: (step.label as string) || "",
           config: (step.config as Record<string, unknown>) || {},
-          position_x: (step.position_x as number) ?? (step.position as { x?: number })?.x ?? 250,
-          position_y: (step.position_y as number) ?? (step.position as { y?: number })?.y ?? 0,
+          position_x:
+            (step.position_x as number) ??
+            (step.position as { x?: number })?.x ??
+            250,
+          position_y:
+            (step.position_y as number) ??
+            (step.position as { y?: number })?.y ??
+            0,
         })),
-        connections: (data.connections || []) as {
+        connections: (parsed.connections || []) as {
           source_step_index: number;
           target_step_index: number;
           type?: "success" | "error";
         }[],
       });
 
-      const workflowId = res.data.id;
-
       queryClient.invalidateQueries({ queryKey: ["workflows"] });
-      toast.success("Workflow importé avec succès");
-      router.push(`/dashboard/workflows/${workflowId}`);
+      toast.success("Workflow importé");
+      router.push(`/dashboard/workflows/${res.data.id}`);
     } catch (err) {
       toast.error(
-        "Erreur lors de l'import: " +
+        "Erreur lors de l'import : " +
           (err instanceof Error ? err.message : "Fichier invalide")
       );
     }
 
-    // Reset file input
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
     }
@@ -157,229 +168,218 @@ export default function WorkflowsPage() {
   );
 
   return (
-    <div className="p-6 space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-paper">Workflows</h1>
-          <p className="text-sm text-faint mt-1">
-            Gérez vos automatisations
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            className="border-rule-strong text-paper hover:bg-raised"
-            onClick={() => fileInputRef.current?.click()}
-          >
-            <Upload className="h-4 w-4 mr-2" />
-            Importer
-          </Button>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".json"
-            className="hidden"
-            onChange={handleImport}
-          />
-          <Button
-            className="bg-signal hover:bg-signal"
-            onClick={() => setShowTemplates(true)}
-          >
-            <Plus className="h-4 w-4 mr-2" />
-            + Créer
-          </Button>
-        </div>
-      </div>
-
-      {/* Search */}
-      <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-faint" />
-        <Input
-          placeholder="Rechercher un workflow..."
-          className="pl-9 bg-surface border-rule text-paper placeholder:text-faint"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-      </div>
-
-      {/* Loading state */}
-      {isLoading ? (
-        <div className="text-center py-12 text-faint">Chargement...</div>
-      ) : (
-        /* List */
-        <div className="space-y-3">
-          {filtered.length === 0 ? (
-            <Card className="border-rule bg-surface p-12 text-center">
-              <Workflow className="h-12 w-12 text-faint mx-auto mb-4" />
-              <h3 className="text-lg font-medium text-muted mb-2">
-                Aucun workflow
-              </h3>
-              <p className="text-sm text-faint mb-4">
-                Créez votre premier workflow pour commencer
-              </p>
-              <Button
-                className="bg-signal hover:bg-signal"
-                onClick={() => setShowTemplates(true)}
-              >
-                <Plus className="h-4 w-4 mr-2" />
-                Créer un workflow
-              </Button>
-            </Card>
-          ) : (
-            filtered.map((wf) => (
-              <Link
-                key={wf.id}
-                href={`/dashboard/workflows/${wf.id}`}
-                className="block"
-              >
-                <Card className="border-rule bg-surface p-4 hover:bg-raised/50 transition-colors">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-none bg-signal/10 border border-signal/20">
-                        <Workflow className="h-5 w-5 text-signal-text" />
-                      </div>
-                      <div>
-                        <p className="font-medium text-paper">{wf.name}</p>
-                        <div className="flex items-center gap-2 mt-1">
-                          <Badge
-                            variant="outline"
-                            className={`text-xs ${statusColors[wf.status] || statusColors.draft}`}
-                          >
-                            {wf.status}
-                          </Badge>
-                          {wf.tags?.map((tag) => (
-                            <Badge
-                              key={tag}
-                              variant="outline"
-                              className="text-xs border-rule-strong text-faint"
-                            >
-                              {tag}
-                            </Badge>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <span className="text-xs text-faint">
-                        {new Date(wf.updated_at).toLocaleDateString()}
-                      </span>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-8 w-8 text-faint"
-                          >
-                            <MoreHorizontal className="h-4 w-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent className="bg-surface border-rule text-paper">
-                          <DropdownMenuItem
-                            onClick={() => router.push(`/dashboard/workflows/${wf.id}`)}
-                          >
-                            Ouvrir
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            onClick={(e) => {
-                              e.preventDefault();
-                              cloneMutation.mutate(wf.id);
-                            }}
-                          >
-                            <Copy className="h-3.5 w-3.5 mr-2" />
-                            Dupliquer
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            onClick={async (e) => {
-                              e.preventDefault();
-                              try {
-                                const res = await workflowsApi.get(wf.id);
-                                const workflow = res.data;
-                                // Also fetch steps
-                                const stepsRes = await fetch(
-                                  `${
-                                    process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api"
-                                  }/workflows/${wf.id}/steps`
-                                );
-                                const stepsData = (await stepsRes.json()) as {
-                                  data?: Step[];
-                                };
-                                const exportData = {
-                                  name: workflow.name,
-                                  description: workflow.description,
-                                  status: workflow.status,
-                                  steps: (stepsData.data || []).map((s) => ({
-                                    step_type: s.step_type,
-                                    label: s.label,
-                                    config: s.config,
-                                    position_x: s.position_x,
-                                    position_y: s.position_y,
-                                  })),
-                                };
-                                const blob = new Blob(
-                                  [JSON.stringify(exportData, null, 2)],
-                                  { type: "application/json" }
-                                );
-                                const url = URL.createObjectURL(blob);
-                                const a = window.document.createElement("a");
-                                a.href = url;
-                                a.download = `${workflow.name.replace(/\s+/g, "_")}.json`;
-                                a.click();
-                                URL.revokeObjectURL(url);
-                                toast.success("Workflow exporté");
-                              } catch {
-                                toast.error("Erreur lors de l'export");
-                              }
-                            }}
-                          >
-                            <Download className="h-3.5 w-3.5 mr-2" />
-                            Exporter
-                          </DropdownMenuItem>
-                          {isAdmin && (
-                            <DropdownMenuItem
-                              className="text-brick"
-                              onClick={(e) => {
-                                e.preventDefault();
-                                if (confirm("Archiver ce workflow ?")) {
-                                  deleteMutation.mutate(wf.id);
-                                }
-                              }}
-                            >
-                              Archiver
-                            </DropdownMenuItem>
-                          )}
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </div>
-                  </div>
-                </Card>
-              </Link>
-            ))
-          )}
-        </div>
-      )}
-
-      {/* Template browser */}
-      <TemplateBrowser
-        open={showTemplates}
-        onOpenChange={setShowTemplates}
+    <div>
+      <Masthead
+        title="Workflows"
+        description="Créez, importez et gérez vos automatisations."
+        meta={
+          <div className="flex items-center gap-3">
+            <MetaItem label="Total" value={workflows.length} />
+            <Button
+              variant="outline"
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <Upload className="h-4 w-4" />
+              Importer
+            </Button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".json"
+              className="hidden"
+              onChange={handleImport}
+            />
+            <Button onClick={() => setShowTemplates(true)}>
+              <Plus className="h-4 w-4" />
+              Nouveau workflow
+            </Button>
+          </div>
+        }
       />
 
-      {/* New workflow modal */}
+      <div className="space-y-6 px-6 py-6 md:px-8">
+        <div className="relative max-w-md">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-faint" />
+          <Input
+            placeholder="Rechercher un workflow…"
+            className="bg-inset border-rule-strong pl-9 text-paper placeholder:text-faint"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </div>
+
+        {isLoading ? (
+          <div className="py-12 text-[13px] text-faint">Chargement…</div>
+        ) : filtered.length === 0 ? (
+          <div className="panel p-12 text-center">
+            <Workflow className="mx-auto mb-3 h-10 w-10 text-faint" />
+            <h3 className="text-[16px] font-semibold text-paper">
+              Aucun workflow
+            </h3>
+            <p className="mt-1 text-[13px] text-muted">
+              Créez votre premier workflow ou importez un fichier JSON.
+            </p>
+            <Button className="mt-5" onClick={() => setShowTemplates(true)}>
+              <Plus className="h-4 w-4" />
+              Créer un workflow
+            </Button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+            {filtered.map((wf) => (
+              <div
+                key={wf.id}
+                className="panel group flex items-center justify-between gap-4 p-4 transition-colors hover:border-rule-strong hover:bg-raised"
+              >
+                <Link
+                  href={`/dashboard/workflows/${wf.id}`}
+                  className="flex min-w-0 flex-1 items-start gap-3.5"
+                >
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius)] border border-rule-strong bg-inset text-signal-text">
+                    <Workflow className="h-4 w-4" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <p className="truncate text-[14px] font-semibold text-paper group-hover:text-signal-text">
+                        {wf.name}
+                      </p>
+                      <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-faint opacity-0 transition-opacity group-hover:opacity-100 group-hover:text-signal-text" />
+                    </div>
+                    {wf.description && (
+                      <p className="mt-0.5 truncate text-[12px] text-muted">
+                        {wf.description}
+                      </p>
+                    )}
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                      <Badge
+                        variant="outline"
+                        className={`font-mono text-[11px] ${
+                          statusColors[wf.status] || statusColors.draft
+                        }`}
+                      >
+                        {WORKFLOW_STATUS_LABELS[wf.status] ?? wf.status}
+                      </Badge>
+                      {wf.tags?.map((tag) => (
+                        <Badge
+                          key={tag}
+                          variant="outline"
+                          className="border-rule-strong font-mono text-[11px] text-faint"
+                        >
+                          {tag}
+                        </Badge>
+                      ))}
+                      <span className="numeral text-[11px] text-faint">
+                        {formatAgo(wf.updated_at)}
+                      </span>
+                    </div>
+                  </div>
+                </Link>
+
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8 shrink-0 text-faint hover:text-paper"
+                      aria-label={`Actions pour ${wf.name}`}
+                    >
+                      <MoreHorizontal className="h-4 w-4" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent className="border-rule-strong bg-raised text-paper">
+                    <DropdownMenuItem
+                      onClick={() => router.push(`/dashboard/workflows/${wf.id}`)}
+                    >
+                      Ouvrir dans l&apos;atelier
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => cloneMutation.mutate(wf.id)}>
+                      <Copy className="mr-2 h-3.5 w-3.5" />
+                      Dupliquer
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onClick={async () => {
+                        try {
+                          const res = await workflowsApi.get(wf.id);
+                          const workflow = res.data;
+                          const stepsRes = await fetch(
+                            `${
+                              process.env.NEXT_PUBLIC_API_URL ||
+                              "http://localhost:8000/api"
+                            }/workflows/${wf.id}/steps`
+                          );
+                          const stepsData = (await stepsRes.json()) as {
+                            data?: Step[];
+                          };
+                          const exportData = {
+                            name: workflow.name,
+                            description: workflow.description,
+                            status: workflow.status,
+                            steps: (stepsData.data || []).map((s) => ({
+                              step_type: s.step_type,
+                              label: s.label,
+                              config: s.config,
+                              position_x: s.position_x,
+                              position_y: s.position_y,
+                            })),
+                          };
+                          const blob = new Blob(
+                            [JSON.stringify(exportData, null, 2)],
+                            { type: "application/json" }
+                          );
+                          const url = URL.createObjectURL(blob);
+                          const a = window.document.createElement("a");
+                          a.href = url;
+                          a.download = `${workflow.name.replace(/\s+/g, "_")}.json`;
+                          a.click();
+                          URL.revokeObjectURL(url);
+                          toast.success("Workflow exporté");
+                        } catch {
+                          toast.error("Erreur lors de l'export");
+                        }
+                      }}
+                    >
+                      <Download className="mr-2 h-3.5 w-3.5" />
+                      Exporter JSON
+                    </DropdownMenuItem>
+                    {isAdmin && (
+                      <DropdownMenuItem
+                        className="text-brick"
+                        onClick={() => {
+                          if (confirm("Archiver ce workflow ?")) {
+                            deleteMutation.mutate(wf.id);
+                          }
+                        }}
+                      >
+                        Archiver
+                      </DropdownMenuItem>
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <TemplateBrowser open={showTemplates} onOpenChange={setShowTemplates} />
+
       {showNewModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
-          <Card className="w-full max-w-md border-rule bg-surface p-6">
-            <h2 className="text-lg font-semibold text-paper mb-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
+          <div className="panel w-full max-w-md p-6">
+            <h2 className="text-[18px] font-semibold text-paper">
               Nouveau workflow
             </h2>
-            <div className="space-y-4">
+            <div className="mt-4 space-y-4">
               <div>
-                <label className="block text-sm font-medium text-muted mb-1" htmlFor="workflow-name">
+                <label
+                  className="mb-1.5 block text-[12px] font-medium text-muted"
+                  htmlFor="workflow-name"
+                >
                   Nom
                 </label>
                 <Input
                   id="workflow-name"
-                  className="bg-raised border-rule-strong text-paper"
+                  className="bg-inset border-rule-strong text-paper"
                   placeholder="Mon workflow"
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
@@ -387,35 +387,36 @@ export default function WorkflowsPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-muted mb-1" htmlFor="workflow-description">
+                <label
+                  className="mb-1.5 block text-[12px] font-medium text-muted"
+                  htmlFor="workflow-description"
+                >
                   Description (optionnelle)
                 </label>
                 <textarea
                   id="workflow-description"
-                  className="w-full rounded-none border border-rule-strong bg-raised px-3 py-2 text-sm text-paper placeholder:text-faint focus:outline-none focus:ring-1 focus:border-signal min-h-[60px] resize-y"
-                  placeholder="Description..."
+                  className="min-h-[72px] w-full resize-y rounded-[var(--radius)] border border-rule-strong bg-inset px-3 py-2 text-[13px] text-paper placeholder:text-faint focus:border-signal-text focus:outline-none"
+                  placeholder="À quoi sert ce workflow…"
                   value={newDescription}
                   onChange={(e) => setNewDescription(e.target.value)}
                 />
               </div>
-              <div className="flex justify-end gap-2">
+              <div className="flex justify-end gap-2 pt-2">
                 <Button
                   variant="ghost"
-                  className="text-muted"
                   onClick={() => setShowNewModal(false)}
                 >
                   Annuler
                 </Button>
                 <Button
-                  className="bg-signal hover:bg-signal"
                   onClick={() => createMutation.mutate()}
                   disabled={createMutation.isPending}
                 >
-                  {createMutation.isPending ? "Création..." : "Créer"}
+                  {createMutation.isPending ? "Création…" : "Créer"}
                 </Button>
               </div>
             </div>
-          </Card>
+          </div>
         </div>
       )}
     </div>

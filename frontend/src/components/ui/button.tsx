@@ -3,21 +3,27 @@ import { cn } from "@/lib/utils";
 import { cva, type VariantProps } from "class-variance-authority";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap border font-mono text-[11px] uppercase tracking-[0.09em] transition-colors disabled:pointer-events-none disabled:opacity-40 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[var(--radius)] border font-sans text-[13px] font-medium transition-colors active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
-        default: "border-signal bg-signal text-signal-ink hover:bg-[#9d4723]",
-        destructive: "border-brick-deep bg-brick-deep text-paper hover:bg-[#8a2f28]",
-        outline: "border-rule-strong text-paper hover:bg-raised",
-        secondary: "border-rule bg-raised text-paper hover:bg-[#202020]",
-        ghost: "border-transparent text-muted hover:bg-raised hover:text-paper",
-        link: "border-transparent text-signal-text normal-case tracking-normal hover:underline",
+        default:
+          "border-signal bg-signal text-signal-ink hover:bg-white/90",
+        destructive:
+          "border-brick-deep bg-brick-deep text-paper hover:bg-brick",
+        outline:
+          "border-rule-strong bg-transparent text-paper hover:bg-raised",
+        secondary:
+          "border-rule bg-surface text-paper hover:border-rule-strong hover:bg-raised",
+        ghost:
+          "border-transparent text-muted hover:bg-raised hover:text-paper",
+        link:
+          "border-transparent text-signal-text hover:underline",
       },
       size: {
-        default: "h-8 px-3",
-        sm: "h-7 px-2 text-[10px]",
-        lg: "h-10 px-5",
+        default: "h-9 px-3.5",
+        sm: "h-7 px-2.5 text-[12px]",
+        lg: "h-10 px-5 text-[14px]",
         icon: "h-8 w-8 px-0",
       },
     },

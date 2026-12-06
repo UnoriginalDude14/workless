@@ -1,9 +1,8 @@
 import type { ReactNode } from "react";
 
 /**
- * Every page opens the same way: where you are (an index number and a section),
- * what you are reading (a serif title), and on the right the provenance of what
- * is shown — how many, read when, from where.
+ * Clean page header: section title in crisp display sans, concise factual
+ * subtitle, and right-aligned telemetry metadata. No decorative index numbers.
  */
 export function Masthead({
   index,
@@ -11,7 +10,7 @@ export function Masthead({
   description,
   meta,
 }: {
-  index: string;
+  index?: string;
   title: string;
   description?: string;
   meta?: ReactNode;
@@ -19,29 +18,29 @@ export function Masthead({
   return (
     <header className="masthead">
       <div className="min-w-0">
-        <p className="eyebrow">{index}</p>
-        <h1 className="mt-2 font-display text-[30px] leading-tight tracking-tight">{title}</h1>
+        {index && <p className="eyebrow mb-1.5">{index}</p>}
+        <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.025em] text-paper">
+          {title}
+        </h1>
         {description && (
-          <p className="mt-2 max-w-[46rem] text-[13px] leading-relaxed text-muted">
+          <p className="mt-1.5 max-w-[44rem] text-[14px] leading-relaxed text-muted">
             {description}
           </p>
         )}
       </div>
       {meta && (
-        <div className="flex flex-wrap items-end gap-x-6 gap-y-2 font-mono text-[11px] text-muted">
-          {meta}
-        </div>
+        <div className="flex flex-wrap items-end gap-x-7 gap-y-2">{meta}</div>
       )}
     </header>
   );
 }
 
-/** One labelled figure in a masthead: what it is, then the number. */
+/** One labelled figure in a masthead: what it is, then the value. */
 export function MetaItem({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div className="text-right">
       <p className="eyebrow">{label}</p>
-      <p className="mt-1.5 font-mono text-[12px] tabular-nums text-paper">{value}</p>
+      <p className="numeral mt-1 text-[13px] font-medium text-paper">{value}</p>
     </div>
   );
 }

@@ -2,32 +2,12 @@
 
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Workflow, Bot, Cable } from "lucide-react";
 import { executionsApi, workflowsApi } from "@/lib/api";
 import { Masthead, MetaItem } from "@/components/shell/masthead";
 import { ExecutionStatus } from "@/components/execution-status";
+import { formatAgo, formatDuration, formatTime } from "@/lib/format";
 
-function formatDuration(ms: number | null): string {
-  if (ms === null || ms === undefined) return "—";
-  if (ms < 1000) return `${ms} ms`;
-  if (ms < 60_000) return `${(ms / 1000).toFixed(1)} s`;
-  return `${Math.floor(ms / 60_000)}m ${Math.round((ms % 60_000) / 1000)}s`;
-}
-
-function timeAgo(iso: string | null): string {
-  if (!iso) return "—";
-  const seconds = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
-  if (seconds < 60) return `il y a ${seconds} s`;
-  if (seconds < 3600) return `il y a ${Math.floor(seconds / 60)} min`;
-  if (seconds < 86_400) return `il y a ${Math.floor(seconds / 3600)} h`;
-  return `il y a ${Math.floor(seconds / 86_400)} j`;
-}
-
-/**
- * The home page is a statement, not a wall of cards: four figures on one ruled
- * line, then the ledger of what actually happened. Nothing is invented — an
- * empty instance shows zeros, not placeholder numbers.
- */
 export default function DashboardPage() {
   const workflows = useQuery({
     queryKey: ["workflows", "dashboard"],
@@ -45,9 +25,10 @@ export default function DashboardPage() {
     ["completed", "completed_with_errors", "failed"].includes(run.status)
   );
   const succeeded = runs.filter((run) => run.status === "completed").length;
-  const successRate = finished.length
-    ? `${Math.round((succeeded / finished.length) * 100)} %`
-    : "—";
+  const successRateNum = finished.length
+    ? Math.round((succeeded / finished.length) * 100)
+    : null;
+  const successRate = successRateNum !== null ? `${successRateNum} %` : "—";
 
   const durations = runs
     .map((run) => run.duration_ms)
@@ -55,150 +36,194 @@ export default function DashboardPage() {
     .sort((a, b) => a - b);
   const median = durations.length ? durations[Math.floor(durations.length / 2)] : null;
 
-  const recent = runs.slice(0, 8);
+  const recent = runs.slice(0, 10);
+
+  const figures = [
+    {
+      label: "Workflows",
+      value: String(workflows.data?.data?.length ?? "—"),
+      note: "définitions dans cet espace",
+      tone: "text-paper",
+    },
+    {
+      label: "Exécutions",
+      value: String(total),
+      note: "total enregistré",
+      tone: "text-paper",
+    },
+    {
+      label: "Taux de succès",
+      value: successRate,
+      note: `${finished.length} derniers runs terminés`,
+      tone:
+        successRateNum === null
+          ? "text-paper"
+          : successRateNum >= 90
+            ? "text-good"
+            : successRateNum < 70
+              ? "text-brick"
+              : "text-ochre",
+    },
+    {
+      label: "Durée médiane",
+      value: formatDuration(median),
+      note: `${durations.length} runs mesurés`,
+      tone: "text-paper",
+    },
+  ];
+
+  const shortcuts = [
+    {
+      icon: Workflow,
+      title: "Créer un workflow",
+      note: "Assembler des étapes et lancer un premier test",
+      href: "/dashboard/workflows",
+    },
+    {
+      icon: Bot,
+      title: "Ouvrir l'assistant",
+      note: "Interroger l'état réel de l'instance",
+      href: "/dashboard/assistant",
+    },
+    {
+      icon: Cable,
+      title: "Configurer une intégration",
+      note: "Connecter SMTP, Discord, Telegram ou HTTP",
+      href: "/dashboard/integrations",
+    },
+  ];
 
   return (
     <div>
       <Masthead
-        index="01 — sommaire"
-        title="État du moteur"
-        description="Ce que l'instance a exécuté, et dans quel état elle se trouve maintenant."
+        title="Dashboard"
+        description="Activité récente du moteur, taux de réussite et accès direct aux dernières exécutions."
         meta={
           <>
-            <MetaItem label="workflows" value={workflows.data?.data?.length ?? "—"} />
-            <MetaItem label="exécutions" value={total} />
-            <MetaItem
-              label="lu à"
-              value={new Date().toLocaleTimeString("fr-FR", {
-                hour: "2-digit",
-                minute: "2-digit",
-              })}
-            />
+            <MetaItem label="Workflows" value={workflows.data?.data?.length ?? "—"} />
+            <MetaItem label="Exécutions" value={total} />
+            <MetaItem label="Mis à jour" value={formatTime(new Date().toISOString())} />
           </>
         }
       />
 
-      {/* The statement: four figures on one line, separated by hairlines */}
-      <section className="grid grid-cols-2 border-b border-rule md:grid-cols-4">
-        {[
-          {
-            label: "workflows",
-            value: String(workflows.data?.data?.length ?? "—"),
-            note: "définitions dans cet espace",
-          },
-          {
-            label: "exécutions",
-            value: String(total),
-            note: "depuis l'installation",
-          },
-          {
-            label: "taux de succès",
-            value: successRate,
-            note: `${finished.length} derniers runs terminés`,
-          },
-          {
-            label: "durée médiane",
-            value: formatDuration(median),
-            note: `${durations.length} runs mesurés`,
-          },
-        ].map((stat, index) => (
-          <div
-            key={stat.label}
-            className={
-              "px-6 py-6 " +
-              (index % 2 === 1 ? "border-l border-rule " : "") +
-              (index >= 2 ? "border-t border-rule md:border-t-0 " : "") +
-              (index === 2 ? "md:border-l md:border-rule " : "")
-            }
-          >
+      {/* Precision hairline 4-column metric bar */}
+      <section className="grid grid-cols-1 gap-px border-b border-rule bg-rule sm:grid-cols-2 xl:grid-cols-4">
+        {figures.map((stat) => (
+          <div key={stat.label} className="bg-ground px-6 py-5">
             <p className="eyebrow">{stat.label}</p>
-            <p className="numeral mt-3 text-[40px] leading-none">{stat.value}</p>
-            <p className="mt-2 text-[11px] text-faint">{stat.note}</p>
+            <p className={`numeral mt-2.5 text-[30px] font-semibold leading-none ${stat.tone}`}>
+              {stat.value}
+            </p>
+            <p className="mt-2 text-[12px] text-faint">{stat.note}</p>
           </div>
         ))}
       </section>
 
-      {/* The ledger */}
+      {/* Main split: recent executions ledger + quick navigation */}
       <section className="grid grid-cols-1 xl:grid-cols-[1fr_320px]">
         <div className="border-b border-rule xl:border-b-0 xl:border-r">
-          <div className="flex items-baseline justify-between px-6 pb-3 pt-6">
-            <h2 className="font-display text-[20px]">Dernières exécutions</h2>
+          <div className="flex items-center justify-between border-b border-rule px-6 py-4">
+            <h2 className="text-[16px] font-semibold text-paper">
+              Dernières exécutions
+            </h2>
             <Link
               href="/dashboard/executions"
-              className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted hover:text-signal-text"
+              className="link font-mono text-[12px]"
             >
-              tout voir
+              Tout voir
             </Link>
           </div>
 
           <div className="overflow-x-auto">
             <table className="ledger">
-            <thead>
-              <tr>
-                <th className="w-16">#</th>
-                <th>workflow</th>
-                <th>statut</th>
-                <th className="text-right">durée</th>
-                <th className="text-right">quand</th>
-              </tr>
-            </thead>
-            <tbody>
-              {recent.map((run) => (
-                <tr key={run.id}>
-                  <td className="font-mono text-[11px] tabular-nums text-faint">{run.id}</td>
-                  <td className="max-w-[22rem] truncate">
-                    <Link href={`/dashboard/executions/${run.id}`} className="hover:text-signal-text">
-                      {run.workflow?.name ?? `workflow #${run.workflow_id}`}
-                    </Link>
-                  </td>
-                  <td>
-                    <ExecutionStatus status={run.status} />
-                  </td>
-                  <td className="text-right font-mono text-[11px] tabular-nums text-muted">
-                    {formatDuration(run.duration_ms)}
-                  </td>
-                  <td className="text-right font-mono text-[11px] text-faint">
-                    {timeAgo(run.started_at ?? run.created_at)}
-                  </td>
-                </tr>
-              ))}
-              {!recent.length && (
+              <thead>
                 <tr>
-                  <td colSpan={5} className="py-10 text-center text-[13px] text-faint">
-                    {executions.isLoading
-                      ? "Lecture…"
-                      : "Aucune exécution. Lancez un workflow pour commencer."}
-                  </td>
+                  <th className="w-16">#</th>
+                  <th>Workflow</th>
+                  <th>Statut</th>
+                  <th className="text-right">Durée</th>
+                  <th className="text-right">Quand</th>
                 </tr>
-              )}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {recent.map((run) => {
+                  const rowState =
+                    run.status === "failed"
+                      ? "is-failed"
+                      : run.status === "completed"
+                        ? "is-success"
+                        : "";
+                  return (
+                    <tr key={run.id} className={rowState}>
+                      <td className="numeral text-[12px] text-faint">
+                        <Link
+                          href={`/dashboard/executions/${run.id}`}
+                          className="hover:text-paper"
+                        >
+                          #{run.id}
+                        </Link>
+                      </td>
+                      <td className="max-w-[22rem] truncate font-medium text-paper">
+                        <Link
+                          href={`/dashboard/executions/${run.id}`}
+                          className="hover:text-signal-text"
+                        >
+                          {run.workflow?.name ?? `Workflow #${run.workflow_id}`}
+                        </Link>
+                      </td>
+                      <td>
+                        <ExecutionStatus status={run.status} />
+                      </td>
+                      <td className="numeral text-right text-[12px] text-muted">
+                        {formatDuration(run.duration_ms)}
+                      </td>
+                      <td className="numeral text-right text-[12px] text-faint">
+                        {formatAgo(run.started_at ?? run.created_at)}
+                      </td>
+                    </tr>
+                  );
+                })}
+                {!recent.length && (
+                  <tr>
+                    <td colSpan={5} className="py-12 text-center text-[13px] text-faint">
+                      {executions.isLoading
+                        ? "Chargement des exécutions…"
+                        : "Aucune exécution enregistrée pour le moment."}
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
           </div>
         </div>
 
-        {/* Where to go next: ruled links, not tiles */}
-        <div className="px-6 py-6">
-          <p className="eyebrow">commencer</p>
-          <ul className="mt-3 border-t border-rule">
-            {[
-              ["Créer un workflow", "builder visuel, puis un run", "/dashboard/workflows"],
-              ["Parler à l'assistant", "il lit l'état, il ne l'invente pas", "/dashboard/assistant"],
-              ["Brancher une intégration", "Discord, Telegram, email", "/dashboard/integrations"],
-            ].map(([title, note, href]) => (
-              <li key={href} className="border-b border-rule">
-                <Link href={href} className="group flex items-start justify-between gap-3 py-3.5">
-                  <span>
-                    <span className="block text-[13px] text-paper group-hover:text-signal-text">
-                      {title}
+        <aside className="px-6 py-5">
+          <p className="eyebrow">Accès rapide</p>
+          <ul className="mt-3 divide-y divide-rule border-t border-b border-rule">
+            {shortcuts.map((item) => (
+              <li key={item.href}>
+                <Link
+                  href={item.href}
+                  className="group flex items-start justify-between gap-3 py-3.5 transition-colors"
+                >
+                  <div className="flex items-start gap-3">
+                    <item.icon className="mt-0.5 h-4 w-4 shrink-0 text-faint transition-colors group-hover:text-signal-text" />
+                    <span>
+                      <span className="block text-[13px] font-medium text-paper group-hover:text-signal-text">
+                        {item.title}
+                      </span>
+                      <span className="mt-0.5 block text-[12px] text-muted">
+                        {item.note}
+                      </span>
                     </span>
-                    <span className="mt-0.5 block text-[11px] text-faint">{note}</span>
-                  </span>
-                  <ArrowUpRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-faint group-hover:text-signal-text" />
+                  </div>
+                  <ArrowUpRight className="mt-0.5 h-4 w-4 shrink-0 text-faint transition-colors group-hover:text-signal-text" />
                 </Link>
               </li>
             ))}
           </ul>
-        </div>
+        </aside>
       </section>
     </div>
   );

@@ -4,6 +4,7 @@ import { useCallback, useRef, useState, useEffect, useMemo } from "react";
 import {
   ReactFlow,
   Background,
+  BackgroundVariant,
   Controls,
   MiniMap,
   ReactFlowProvider,
@@ -1197,7 +1198,7 @@ export default function WorkflowBuilderPage() {
                   onDragStart={(e) => onDragStart(e, item.type)}
                   onClick={(event) => activatePalette(event, item.type)}
                   onPointerDown={rememberPress}
-                  className={`flex w-full items-center gap-2 rounded-none border bg-surface px-3 py-2 text-sm text-paper cursor-grab hover:bg-raised transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-paper ${categoryColors[item.category]}`}
+                  className={`flex w-full items-center gap-2.5 rounded-[var(--radius)] border bg-ground px-3 py-2 text-[13px] text-paper cursor-grab hover:bg-raised transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-signal-text ${categoryColors[item.category]}`}
                 >
                   <div
                     className={`h-2 w-2 rounded-none ${categoryDotColors[item.category]}`}
@@ -1221,7 +1222,7 @@ export default function WorkflowBuilderPage() {
                   onDragStart={(e) => onDragStart(e, item.type)}
                   onClick={(event) => activatePalette(event, item.type)}
                   onPointerDown={rememberPress}
-                  className={`flex w-full items-center gap-2 rounded-none border bg-surface px-3 py-2 text-sm text-paper cursor-grab hover:bg-raised transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-paper ${categoryColors[item.category]}`}
+                  className={`flex w-full items-center gap-2.5 rounded-[var(--radius)] border bg-ground px-3 py-2 text-[13px] text-paper cursor-grab hover:bg-raised transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-signal-text ${categoryColors[item.category]}`}
                 >
                   <div
                     className={`h-2 w-2 rounded-none ${categoryDotColors[item.category]}`}
@@ -1299,7 +1300,12 @@ export default function WorkflowBuilderPage() {
                 style: { stroke: "#52525b", strokeWidth: 2 },
               }}
             >
-              <Background color="#1e293b" gap={16} />
+              <Background
+                variant={BackgroundVariant.Dots}
+                color="rgba(255,255,255,0.10)"
+                gap={20}
+                size={1.5}
+              />
               <Controls className="bg-surface border-rule [&>button]:border-rule-strong [&>button]:bg-raised [&>button]:text-muted [&>button:hover]:bg-rule-strong" />
               {showMinimap && (
                 <MiniMap

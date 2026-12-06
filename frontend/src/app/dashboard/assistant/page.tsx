@@ -7,20 +7,22 @@ import type { AssistantMessage } from "@/types";
 import { Button } from "@/components/ui/button";
 import { Masthead } from "@/components/shell/masthead";
 import Link from "next/link";
-import { Bot, CheckCircle2, CornerDownLeft, Loader2, Send, Trash2, User, Zap } from "lucide-react";
+import {
+  Bot,
+  CheckCircle2,
+  CornerDownLeft,
+  Loader2,
+  Send,
+  Trash2,
+  User,
+  Zap,
+} from "lucide-react";
 import { toast } from "sonner";
+import { formatDuration } from "@/lib/format";
 
-/**
- * The Assistant section: the agent, with this workspace in front of it.
- *
- * The backend builds the prompt (workspace, workflows, recent runs, history) and
- * keeps the conversation; this page is a surface, not a brain. It says so when
- * the instance has the feature off, instead of failing silently on send.
- */
 export default function AssistantPage() {
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState("");
-  // Clearing deletes the whole thread: one click is not enough.
   const [confirmClear, setConfirmClear] = useState(false);
   const bottomRef = useRef<HTMLDivElement | null>(null);
 
@@ -42,7 +44,7 @@ export default function AssistantPage() {
       toast.error(
         err instanceof ApiError && err.status === 503
           ? "Assistant désactivé sur cette instance."
-          : "Erreur: " + err.message
+          : "Erreur : " + err.message
       );
     },
   });
@@ -74,89 +76,104 @@ export default function AssistantPage() {
   return (
     <div className="flex h-full flex-col">
       <Masthead
-        index="02 — sommaire"
         title="Assistant"
-        description="Hermes, branché sur ce workspace : il lit les workflows et les exécutions, il ne modifie rien."
+        description="Interrogez l'état réel de ce workspace : workflows, dernières exécutions et erreurs."
         meta={
           messages.length > 0 && (
-          <div className="flex items-center gap-2">
-            {confirmClear && (
-              <Button variant="ghost" size="sm" className="text-muted" onClick={() => setConfirmClear(false)}>
-                Annuler
-              </Button>
-            )}
-            <Button
-              variant="ghost"
-              size="sm"
-              className={confirmClear ? "text-brick hover:text-brick" : "text-muted hover:text-brick"}
-              onClick={() => {
-                if (!confirmClear) {
-                  setConfirmClear(true);
-                  return;
+            <div className="flex items-center gap-2">
+              {confirmClear && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setConfirmClear(false)}
+                >
+                  Annuler
+                </Button>
+              )}
+              <Button
+                variant="outline"
+                size="sm"
+                className={
+                  confirmClear
+                    ? "border-brick/40 text-brick hover:bg-brick/10"
+                    : "text-muted hover:text-brick"
                 }
-                setConfirmClear(false);
-                clear.mutate();
-              }}
-              disabled={clear.isPending}
-            >
-              <Trash2 className="mr-2 h-4 w-4" />
-              {confirmClear ? "Confirmer l'effacement" : "Effacer"}
-            </Button>
-          </div>
+                onClick={() => {
+                  if (!confirmClear) {
+                    setConfirmClear(true);
+                    return;
+                  }
+                  setConfirmClear(false);
+                  clear.mutate();
+                }}
+                disabled={clear.isPending}
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                {confirmClear ? "Confirmer l'effacement" : "Effacer"}
+              </Button>
+            </div>
           )
         }
       />
 
-      <div className="flex-1 overflow-y-auto px-6 py-6">
+      <div className="flex-1 overflow-y-auto px-6 py-6 md:px-8">
         {isLoading && (
-          <div className="flex items-center gap-2 text-sm text-faint">
+          <div className="flex items-center gap-2 text-[13px] text-faint">
             <Loader2 className="h-4 w-4 animate-spin" />
             Chargement…
           </div>
         )}
 
         {isError && (
-          <p className="text-sm text-brick">
+          <p className="text-[13px] text-brick">
             Impossible de charger la conversation : {error?.message}
           </p>
         )}
 
         {!isLoading && !enabled && (
-          <div className="max-w-2xl rounded-none border border-ochre/40 bg-ochre/10 p-4">
-            <p className="text-sm text-ochre">
+          <div className="panel max-w-2xl border-ochre/40 bg-ochre/5 p-5">
+            <p className="text-[14px] font-medium text-ochre">
               L&apos;Assistant est désactivé sur cette instance.
             </p>
-            <p className="mt-2 text-sm text-muted">
-              Il faut le binaire de l&apos;agent (ou un endpoint compatible) et deux variables :
+            <p className="mt-2 text-[13px] text-muted">
+              Configurez le binaire de l&apos;agent (ou un endpoint compatible)
+              et les variables suivantes :
             </p>
-            <pre className="mt-2 bg-surface px-3 py-2 text-xs text-paper">
+            <pre className="mt-3 rounded-[var(--radius)] border border-rule bg-inset px-3.5 py-2.5 font-mono text-[12px] text-paper">
               {`WORKLESS_AGENT_ENABLED=true
 WORKLESS_ASSISTANT_ENABLED=true
-WORKLESS_AGENT_BINARY=hermes   # ou "php wrapper.php"`}
+WORKLESS_AGENT_BINARY=hermes`}
             </pre>
-            <p className="mt-2 text-xs text-faint">
-              Dans le conteneur Docker, utilisez le transport HTTP :{" "}
-              <span className="font-mono">WORKLESS_AGENT_BINARY</span> n&apos;y existe pas.
+            <p className="mt-2.5 text-[12px] text-faint">
+              Dans un conteneur Docker, utilisez le transport HTTP.
             </p>
           </div>
         )}
 
         {messages.length === 0 && enabled && (
-          <div className="max-w-2xl">
-            <p className="text-sm text-muted">
-              Pose une question sur ce workspace. L&apos;agent reçoit ses workflows, ses cinq
-              dernières exécutions et leur erreur, sans que tu aies à copier quoi que ce soit.
-            </p>
-            <div className="mt-4 flex flex-wrap gap-2">
-              {suggestions.map((suggestion) => (
-                <button
-                  key={suggestion}
-                  onClick={() => send.mutate(suggestion)}
-                  className="rounded-none border border-rule-strong px-3 py-1.5 text-xs text-paper hover:border-signal/60 hover:text-paper"
-                >
-                  {suggestion}
-                </button>
-              ))}
+          <div className="mx-auto max-w-3xl py-6">
+            <div className="panel p-6">
+              <div className="flex items-center gap-2.5 text-signal-text">
+                <Bot className="h-5 w-5" />
+                <h2 className="text-[16px] font-semibold text-paper">
+                  Prêt à inspecter le workspace
+                </h2>
+              </div>
+              <p className="mt-2 text-[13px] leading-relaxed text-muted">
+                Posez une question sur vos workflows ou vos exécutions récentes.
+                L&apos;agent reçoit directement l&apos;état du workspace sans copier-coller.
+              </p>
+              <div className="mt-4 flex flex-wrap gap-2">
+                {suggestions.map((suggestion) => (
+                  <button
+                    key={suggestion}
+                    onClick={() => send.mutate(suggestion)}
+                    className="rounded-[var(--radius)] border border-rule-strong bg-inset px-3 py-1.5 text-[12px] text-paper transition-colors hover:border-signal-text hover:bg-raised"
+                  >
+                    {suggestion}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
         )}
@@ -172,12 +189,12 @@ WORKLESS_AGENT_BINARY=hermes   # ou "php wrapper.php"`}
 
           {send.isPending && (
             <div className="flex items-start gap-3">
-              <div className="mt-1 flex h-7 w-7 items-center justify-center rounded-none bg-signal/15">
+              <div className="mt-1 flex h-7 w-7 items-center justify-center rounded-[var(--radius)] border border-rule-strong bg-surface">
                 <Bot className="h-4 w-4 text-signal-text" />
               </div>
-              <div className="flex items-center gap-2 rounded-none border border-rule bg-surface px-4 py-3 text-sm text-muted">
-                <Loader2 className="h-4 w-4 animate-spin" />
-                L&apos;agent réfléchit…
+              <div className="panel flex items-center gap-2 px-4 py-3 text-[13px] text-muted">
+                <Loader2 className="h-4 w-4 animate-spin text-signal-text" />
+                L&apos;agent compose sa réponse…
               </div>
             </div>
           )}
@@ -186,12 +203,14 @@ WORKLESS_AGENT_BINARY=hermes   # ou "php wrapper.php"`}
         </div>
       </div>
 
-      <div className="border-t border-rule px-6 py-4">
+      <div className="border-t border-rule bg-ground px-6 py-4">
         <div className="mx-auto flex max-w-3xl items-end gap-2">
           <textarea
-            className="min-h-[44px] flex-1 resize-y rounded-none border border-rule-strong bg-surface px-3 py-2 text-sm text-paper placeholder:text-faint focus:outline-none focus:ring-1 focus:border-signal disabled:opacity-50"
+            className="min-h-[44px] flex-1 resize-y rounded-[var(--radius)] border border-rule-strong bg-inset px-3.5 py-2.5 text-[13px] text-paper placeholder:text-faint focus:border-signal-text focus:outline-none disabled:opacity-50"
             placeholder={
-              enabled ? "Écris ta question… (Entrée pour envoyer)" : "Assistant désactivé"
+              enabled
+                ? "Écrivez votre question… (Entrée pour envoyer)"
+                : "Assistant désactivé"
             }
             value={draft}
             disabled={!enabled || send.isPending}
@@ -204,63 +223,63 @@ WORKLESS_AGENT_BINARY=hermes   # ou "php wrapper.php"`}
             }}
             rows={1}
           />
-          <Button onClick={submit} disabled={!enabled || send.isPending || draft.trim() === ""}>
+          <Button
+            onClick={submit}
+            disabled={!enabled || send.isPending || draft.trim() === ""}
+          >
             {send.isPending ? (
               <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
               <Send className="h-4 w-4" />
             )}
-            <span className="ml-2 hidden sm:inline">Envoyer</span>
+            <span className="hidden sm:inline">Envoyer</span>
           </Button>
         </div>
-        <p className="mx-auto mt-2 flex max-w-3xl items-center gap-1 text-xs text-faint">
+        <p className="mx-auto mt-2 flex max-w-3xl items-center gap-1.5 text-[11px] text-faint">
           <CornerDownLeft className="h-3 w-3" />
-          Entrée envoie, Maj+Entrée revient à la ligne.
+          Entrée pour envoyer · Maj+Entrée pour revenir à la ligne.
         </p>
       </div>
     </div>
   );
 }
 
-/**
- * What Workless did, not what the agent said it would do.
- *
- * The card is rendered from the stored outcome (`data`), so a run that started
- * shows its id and a link, and a refusal shows why — the conversation cannot be
- * more optimistic than the database.
- */
 function ActionCard({ message }: { message: AssistantMessage }) {
   const ok = message.data?.ok === true;
 
   return (
     <div
-      className={`flex items-start gap-3 rounded-none border px-4 py-3 ${
-        ok ? "border-ok/30 bg-ok/8" : "border-brick/40 bg-brick/8"
+      className={`flex items-start gap-3 rounded-[var(--radius)] border px-4 py-3 ${
+        ok
+          ? "border-good/30 bg-good/5"
+          : "border-brick/30 bg-brick/5"
       }`}
     >
       <div
-        className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-none ${
-          ok ? "bg-ok/15" : "bg-brick/12"
+        className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--radius)] ${
+          ok ? "bg-good/15 text-good" : "bg-brick/15 text-brick"
         }`}
       >
         {ok ? (
-          <CheckCircle2 className="h-4 w-4 text-ok" />
+          <CheckCircle2 className="h-4 w-4" />
         ) : (
-          <Zap className="h-4 w-4 text-brick" />
+          <Zap className="h-4 w-4" />
         )}
       </div>
 
       <div className="min-w-0">
-        <p className={`text-sm ${ok ? "text-ok" : "text-brick"}`}>{message.content}</p>
+        <p className={`text-[13px] font-medium ${ok ? "text-good" : "text-brick"}`}>
+          {message.content}
+        </p>
 
-        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-faint">
+        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-faint">
           {message.data?.action && (
             <span className="font-mono text-muted">{message.data.action}</span>
           )}
           {message.data?.execution_id !== undefined && (
             <Link
               href={`/dashboard/executions/${message.data.execution_id}`}
-              className="text-paper underline decoration-signal-text underline-offset-2 hover:text-signal-text"
+              className="link"
             >
               Voir l&apos;exécution #{message.data.execution_id}
             </Link>
@@ -268,12 +287,14 @@ function ActionCard({ message }: { message: AssistantMessage }) {
           {message.data?.workflow_id !== undefined && (
             <Link
               href={`/dashboard/workflows/${message.data.workflow_id}`}
-              className="text-paper underline decoration-signal-text underline-offset-2 hover:text-signal-text"
+              className="link"
             >
-              Workflow#{message.data.workflow_id}
+              Workflow #{message.data.workflow_id}
             </Link>
           )}
-          {message.data?.error && <span className="font-mono text-brick">{message.data.error}</span>}
+          {message.data?.error && (
+            <span className="font-mono text-brick">{message.data.error}</span>
+          )}
         </div>
       </div>
     </div>
@@ -286,33 +307,33 @@ function Bubble({ message }: { message: AssistantMessage }) {
   return (
     <div className={`flex items-start gap-3 ${isUser ? "flex-row-reverse" : ""}`}>
       <div
-        className={`mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-none ${
-          isUser ? "bg-raised" : "bg-signal/15"
+        className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--radius)] border ${
+          isUser
+            ? "border-rule-strong bg-raised text-muted"
+            : "border-signal-text/30 bg-surface text-signal-text"
         }`}
       >
-        {isUser ? (
-          <User className="h-4 w-4 text-muted" />
-        ) : (
-          <Bot className="h-4 w-4 text-signal-text" />
-        )}
+        {isUser ? <User className="h-4 w-4" /> : <Bot className="h-4 w-4" />}
       </div>
 
       <div className={`max-w-[85%] ${isUser ? "text-right" : ""}`}>
         <div
-          className={`whitespace-pre-wrap rounded-none border px-4 py-3 text-sm leading-relaxed ${
+          className={`whitespace-pre-wrap rounded-[var(--radius)] border px-4 py-3 text-[13px] leading-relaxed ${
             isUser
               ? "border-rule-strong bg-raised text-paper"
               : message.error
-                ? "border-brick/40 bg-brick/8 text-brick"
+                ? "border-brick/40 bg-brick/5 text-brick"
                 : "border-rule bg-surface text-paper"
           }`}
         >
           {message.content}
         </div>
         {!isUser && (
-          <p className="mt-1 text-[11px] text-faint">
+          <p className="mt-1 font-mono text-[11px] text-faint">
             {message.transport ? `${message.transport} · ` : ""}
-            {message.duration_ms !== null ? `${(message.duration_ms / 1000).toFixed(1)} s` : ""}
+            {message.duration_ms !== null
+              ? formatDuration(message.duration_ms)
+              : ""}
           </p>
         )}
       </div>

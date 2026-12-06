@@ -1,12 +1,31 @@
 /**
- * The ink a node wears on the canvas, from the run's status.
+ * Semantic and category ink for canvas nodes.
  *
- * A node card used to carry the old palette in raw hex — `#3b82f6` for running,
- * `#22c55e` for completed, `#8b5cf6` when idle — so the canvas drifted away from
- * the rest of the interface the moment the design changed. Everything here
- * points at a `--color-*` custom property instead: one place to change, and the
- * canvas follows.
+ * When a step has an active/finished execution status, status wins.
+ * When idle, a subtle category accent identifies the step type without
+ * turning the canvas into a neon rainbow.
  */
+export function nodeAccent(stepType?: string): string {
+  switch (stepType) {
+    case "trigger":
+    case "schedule":
+    case "webhook":
+      return "#34d399"; // emerald — entry points
+    case "condition":
+    case "loop":
+    case "delay":
+    case "approval":
+      return "#fbbf24"; // amber — flow control
+    case "ai":
+    case "agent":
+      return "#a78bfa"; // violet — intelligence
+    case "error_handler":
+      return "#f43f5e"; // crimson — error handling
+    default:
+      return "#60a5fa"; // cobalt — actions & integrations
+  }
+}
+
 export function nodeInk(status?: string): string {
   switch (status) {
     case "completed":
@@ -21,21 +40,25 @@ export function nodeInk(status?: string): string {
     case "skipped":
       return "var(--color-idle)";
     default:
-      // Idle: no run yet. Quiet on purpose — a graph of saturated borders reads
-      // as "everything is happening" when nothing is.
       return "var(--color-rule-strong)";
   }
 }
 
-/** The 18% wash behind a node's glyph, on the same ink as its border. */
-export function nodeTint(status?: string): string {
-  const ink = nodeInk(status);
+export function nodeBorder(status?: string, stepType?: string): string {
+  if (status && status !== "idle") return nodeInk(status);
+  return stepType ? `color-mix(in srgb, ${nodeAccent(stepType)} 42%, var(--color-rule-strong))` : "var(--color-rule-strong)";
+}
 
-  if (status === "failed") return "color-mix(in srgb, var(--color-brick) 22%, transparent)";
-  if (status === "completed") return "color-mix(in srgb, var(--color-ok) 22%, transparent)";
+/** The 18% wash behind a node's glyph. */
+export function nodeTint(status?: string, stepType?: string): string {
+  if (status === "failed") return "color-mix(in srgb, var(--color-brick) 18%, transparent)";
+  if (status === "completed") return "color-mix(in srgb, var(--color-ok) 18%, transparent)";
   if (status === "running" || status === "paused") {
-    return "color-mix(in srgb, var(--color-ochre) 22%, transparent)";
+    return "color-mix(in srgb, var(--color-ochre) 18%, transparent)";
+  }
+  if (stepType) {
+    return `color-mix(in srgb, ${nodeAccent(stepType)} 14%, transparent)`;
   }
 
-  return `color-mix(in srgb, ${ink} 22%, transparent)`;
+  return "color-mix(in srgb, var(--color-rule-strong) 20%, transparent)";
 }
