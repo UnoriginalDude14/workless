@@ -445,9 +445,10 @@ class DispatcherRetryTest extends TestCase
 
         $execution = Execution::factory()->create(['workflow_id' => $workflow->id]);
 
-        // 1 initial attempt + 8 steps x 3 releases + a 10-requeue margin: a
-        // fixed ceiling would kill this graph mid-workflow.
-        $this->assertSame(1 + (8 * 3) + 10, (new DispatcherJob($execution))->tries);
+        // 1 initial attempt + 8 steps x 3 releases. Waiting for a concurrency
+        // slot is deliberately absent: it re-dispatches a fresh job instead of
+        // spending this one's budget (#125).
+        $this->assertSame(1 + (8 * 3), (new DispatcherJob($execution))->tries);
     }
 
     public function test_a_requeued_retry_does_not_inflate_the_pass_counter(): void

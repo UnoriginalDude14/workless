@@ -59,9 +59,22 @@ class DispatcherJob implements ShouldQueue
      */
     public int $timeout = 600;
 
+    /** How long a run waits between two attempts at a free concurrency slot. */
+    public const CONCURRENCY_WAIT_SECONDS = 15;
+
+    /**
+     * How many times a run may wait for a slot before it is failed instead.
+     *
+     * 240 × 15s = one hour. A limit is meant to serialise runs, not to drop
+     * them, so the budget is generous — but a workflow stuck at its cap (an
+     * execution left `running` by a crash) must not requeue for ever, and the
+     * person who owns it deserves a message that says what happened.
+     */
+    public const MAX_CONCURRENCY_WAITS = 240;
+
     private ?Execution $execution = null;
 
-    public function __construct(Execution $execution)
+    public function __construct(Execution $execution, public int $concurrencyWaits = 0)
     {
         $this->executionId = $execution->id;
 
@@ -70,8 +83,11 @@ class DispatcherJob implements ShouldQueue
             $releases += max(0, $this->retryPolicy($step)[1] - 1);
         }
 
-        // 1 initial attempt + every retry release + 10 concurrency requeues.
-        $this->tries = 1 + $releases + 10;
+        // 1 initial attempt + every retry release. Waiting for a concurrency
+        // slot is not a retry: it re-dispatches a *new* job with a fresh budget
+        // instead of burning this one's (see the `release()` that used to live
+        // there, which killed any run that waited more than ~150 s).
+        $this->tries = 1 + $releases;
     }
 
     public function handle(StepRunnerService $stepRunnerService): void
@@ -100,13 +116,32 @@ class DispatcherJob implements ShouldQueue
                 ->count();
 
             if ($running >= $limit) {
+                $waits = $this->concurrencyWaits + 1;
+
+                if ($waits > self::MAX_CONCURRENCY_WAITS) {
+                    $minutes = (int) round(self::MAX_CONCURRENCY_WAITS * self::CONCURRENCY_WAIT_SECONDS / 60);
+
+                    $this->log('error', "Concurrency limit reached for {$minutes} min; giving up on execution #{$this->execution->id}.");
+                    $this->completeExecution(
+                        'failed',
+                        "The workflow stayed at its concurrency limit (max_concurrent = {$limit}) for {$minutes} minutes; "
+                        .'this run never got a slot. Check for an execution left running.'
+                    );
+
+                    return;
+                }
+
                 $this->log(
                     'info',
-                    "Concurrency limit reached ({$running}/{$limit}) for this workflow; requeueing execution #{$this->execution->id}."
+                    "Concurrency limit reached ({$running}/{$limit}) for this workflow; requeueing execution #{$this->execution->id} in "
+                    .self::CONCURRENCY_WAIT_SECONDS.'s (wait '.$waits.'/'.self::MAX_CONCURRENCY_WAITS.').'
                 );
 
                 if ($this->job !== null) {
-                    $this->release(15);
+                    // A *new* job, not `release()`: releasing spends this job's
+                    // `$tries`, so a run that waited long enough died with
+                    // MaxAttemptsExceededException instead of starting (#125).
+                    self::dispatch($this->execution, $waits)->delay(now()->addSeconds(self::CONCURRENCY_WAIT_SECONDS));
 
                     return;
                 }
