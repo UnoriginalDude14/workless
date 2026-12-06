@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
+import { QueryError } from "@/components/ui/query-error";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -46,7 +47,7 @@ export default function WorkflowsPage() {
   const [newDescription, setNewDescription] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["workflows"],
     queryFn: () => workflowsApi.list(),
   });
@@ -206,6 +207,8 @@ export default function WorkflowsPage() {
       {/* Loading state */}
       {isLoading ? (
         <div className="text-center py-12 text-faint">Chargement...</div>
+      ) : isError ? (
+        <QueryError what="Les workflows" onRetry={() => refetch()} />
       ) : (
         /* List */
         <div className="space-y-3">

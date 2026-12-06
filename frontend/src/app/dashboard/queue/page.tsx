@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { QueryError } from "@/components/ui/query-error";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { queueApi } from "@/lib/api";
@@ -111,7 +112,7 @@ function FailedJobsTable() {
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
 
-  const { data: failedData, isLoading } = useQuery({
+  const { data: failedData, isLoading, isError, refetch } = useQuery({
     queryKey: ["failed-jobs", page],
     queryFn: () => queueApi.failed(page, 10),
   });
@@ -213,6 +214,8 @@ function FailedJobsTable() {
 
       {isLoading ? (
         <div className="p-8 text-center text-faint">Loading...</div>
+      ) : isError ? (
+        <QueryError what="Les jobs en échec" onRetry={() => refetch()} />
       ) : jobs.length === 0 ? (
         <div className="p-8 text-center text-faint">
           <AlertCircle className="h-8 w-8 mx-auto mb-2 text-faint" />

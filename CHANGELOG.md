@@ -6,7 +6,22 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 
 ## [Unreleased]
 
+### Changed
+- **Answering an approval gate is an admin's call.** `POST
+  /approvals/{id}/respond` had no role check while eleven other sensitive writes
+  did: any member could release a gate whose point is that someone authorises an
+  effect (#126). The route now carries `role:admin` — a member still reads the
+  pending list and still runs workflows, they just cannot answer for someone
+  else. `RoleAccessTest` proves the 403 and that the gate stays `pending`.
+
 ### Fixed
+- **Four pages no longer claim "nothing here" when the API failed.** `dashboard`,
+  `workflows`, `queue` and the builder each rendered their empty state on a failed
+  query — an empty canvas being the worst of the four, since it invites drawing
+  over a workflow nobody read (#129). They share a `QueryError` block (alert role,
+  the reason, a retry) shown before the empty branch; `history` and `compare`
+  already rendered their error, and `schedules`/`integrations` go through a manual
+  fetch with a toast, so they were left alone. Three unit tests on the component.
 - **A run waiting for a concurrency slot is no longer killed for waiting.**
   `max_concurrent` requeued with `release(15)`, and each release spent one of the
   job's `$tries` — which carried a margin of ten, i.e. ~150 s. A workflow capped

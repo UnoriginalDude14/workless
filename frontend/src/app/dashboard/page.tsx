@@ -167,7 +167,9 @@ export default function DashboardPage() {
                   <td colSpan={5} className="py-10 text-center text-[13px] text-faint">
                     {executions.isLoading
                       ? "Lecture…"
-                      : "Aucune exécution. Lancez un workflow pour commencer."}
+                      : executions.isError
+                        ? "Impossible de lire les exécutions — l'API n'a pas répondu."
+                        : "Aucune exécution. Lancez un workflow pour commencer."}
                   </td>
                 </tr>
               )}

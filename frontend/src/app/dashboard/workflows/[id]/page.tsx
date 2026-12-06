@@ -16,6 +16,7 @@ import {
 import "@xyflow/react/dist/style.css";
 import dagre from "dagre";
 import { Button } from "@/components/ui/button";
+import { QueryError } from "@/components/ui/query-error";
 import { toast } from "sonner";
 import { announceExecution, executionHref } from "@/lib/execution-toast";
 import { isPaletteActivation } from "@/lib/palette-activation";
@@ -234,7 +235,7 @@ export default function WorkflowBuilderPage() {
   const canRedo = historyIndex < history.length - 1;
 
   // Load workflow data
-  const { data: workflowData, isLoading: workflowLoading } = useQuery({
+  const { data: workflowData, isLoading: workflowLoading, isError: workflowError, refetch: refetchWorkflow } = useQuery({
     queryKey: ["workflow", workflowId],
     queryFn: () => workflowsApi.get(workflowId),
     enabled: !!workflowId,
@@ -931,6 +932,15 @@ export default function WorkflowBuilderPage() {
     return (
       <div className="flex items-center justify-center h-full bg-ground">
         <div className="text-faint">Chargement du workflow...</div>
+      </div>
+    );
+  }
+
+  // An empty canvas is an invitation to draw over a workflow nobody read (#129).
+  if (workflowError) {
+    return (
+      <div className="flex items-center justify-center h-full bg-ground p-6">
+        <QueryError what="Le workflow" onRetry={() => refetchWorkflow()} />
       </div>
     );
   }
