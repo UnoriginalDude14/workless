@@ -15,6 +15,12 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
   else. `RoleAccessTest` proves the 403 and that the gate stays `pending`.
 
 ### Fixed
+- **A run resumed weeks later can be closed again.** `executions.duration_ms` was a
+  32-bit integer — 24.8 days. An approval pauses a run for as long as the person
+  takes; resume it after a month and the value overflowed, Postgres refused the
+  UPDATE, and the execution could not even be marked `failed` (#126's CI found it
+  through the new concurrency test, whose factory start date was random). The
+  column is a `bigint` now; the test pins `started_at` instead of trusting faker.
 - **Four pages no longer claim "nothing here" when the API failed.** `dashboard`,
   `workflows`, `queue` and the builder each rendered their empty state on a failed
   query — an empty canvas being the worst of the four, since it invites drawing
