@@ -25,6 +25,20 @@ export function RunRibbon({ steps }: { steps: ExecutionStepResult[] }) {
   const ordered = [...byStep.values()].sort((a, b) => a.id - b.id);
   const passes = Math.max(...steps.map((step) => step.pass ?? 1), 1);
 
+  // The strip draws the run to scale: a block's width is the time that step
+  // actually took. It only does so when every step has a start *and* an end —
+  // on a run still in flight, or one whose timestamps were never written, equal
+  // blocks are the honest picture, so the header says which one you are reading.
+  const measured = ordered.map((step) => {
+    if (!step.started_at || !step.completed_at) return null;
+    const ms = new Date(step.completed_at).getTime() - new Date(step.started_at).getTime();
+    return Number.isFinite(ms) && ms >= 0 ? ms : null;
+  });
+  const totalMs = measured.every((value) => value !== null)
+    ? measured.reduce<number>((sum, value) => sum + (value ?? 0), 0)
+    : 0;
+  const scaled = totalMs > 0;
+
   const broken = ordered.find((step) => step.status === "failed");
 
   return (
@@ -37,6 +51,7 @@ export function RunRibbon({ steps }: { steps: ExecutionStepResult[] }) {
           {broken
             ? ` · rupture à l'étape ${ordered.indexOf(broken) + 1}`
             : " · aucune rupture"}
+          {scaled ? " · largeur = durée" : ""}
         </p>
       </div>
 
@@ -45,7 +60,18 @@ export function RunRibbon({ steps }: { steps: ExecutionStepResult[] }) {
           const label = step.step?.label || `Étape #${step.step_id}`;
           const state = step.status;
           return (
-            <li key={step.id} className="min-w-0 flex-1">
+            <li
+              key={step.id}
+              className={"min-w-0 " + (scaled ? "min-w-[3px]" : "flex-1")}
+              style={
+                scaled
+                  ? {
+                      flexBasis: 0,
+                      flexGrow: Math.max((measured[index] ?? 0) / totalMs, 0.004),
+                    }
+                  : undefined
+              }
+            >
               <a
                 href={`#step-${step.id}`}
                 title={`${String(index + 1).padStart(2, "0")} · ${label} — ${state}`}
