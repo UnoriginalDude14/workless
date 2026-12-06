@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Models\ApprovalRequest;
+use App\Models\Execution;
 use App\Models\Step;
 use App\Models\Team;
 use App\Models\TeamMember;
@@ -113,6 +115,47 @@ class RoleAccessTest extends TestCase
 
         Sanctum::actingAs($this->admin);
         $this->getJson('/api/auth/me')->assertOk()->assertJsonPath('data.role', 'admin');
+    }
+
+    public function test_a_member_cannot_answer_an_approval_gate(): void
+    {
+        $step = Step::factory()->create([
+            'workflow_id' => $this->workflow->id,
+            'step_type' => 'approval',
+            'label' => 'Ship the invoice',
+            'config' => ['message' => 'Ship invoice #42?'],
+        ]);
+
+        $execution = Execution::factory()->create([
+            'workflow_id' => $this->workflow->id,
+            'status' => 'paused',
+        ]);
+
+        $approval = ApprovalRequest::create([
+            'execution_id' => $execution->id,
+            'step_id' => $step->id,
+            'status' => 'pending',
+            'message' => 'Ship invoice #42?',
+            'input_snapshot' => ['invoice_id' => 42],
+        ]);
+
+        // The gate exists so that someone authorises an effect. A member can
+        // run a workflow; releasing a gate is an admin's call (#126).
+        Sanctum::actingAs($this->member);
+
+        $this->postJson("/api/approvals/{$approval->id}/respond", ['decision' => 'approved'])
+            ->assertStatus(403)
+            ->assertJson(['message' => 'This action requires an admin.']);
+
+        $this->assertSame('pending', $approval->fresh()->status);
+        $this->assertSame('paused', $execution->fresh()->status);
+
+        Sanctum::actingAs($this->admin);
+
+        $this->postJson("/api/approvals/{$approval->id}/respond", ['decision' => 'approved'])
+            ->assertOk();
+
+        $this->assertSame('approved', $approval->fresh()->status);
     }
 
     public function test_an_admin_can_archive_a_workflow(): void

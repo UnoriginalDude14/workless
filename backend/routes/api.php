@@ -126,5 +126,5 @@ Route::middleware([AuthenticateApiKey::class, SetCurrentWorkspace::class, 'throt
     // Approvals
     Route::get('/approvals', [ApprovalController::class, 'index']);
     Route::get('/approvals/pending', [ApprovalController::class, 'pending']);
-    Route::post('/approvals/{approvalRequest}/respond', [ApprovalController::class, 'respond']);
+    Route::post('/approvals/{approvalRequest}/respond', [ApprovalController::class, 'respond'])->middleware('role:admin');
 });
