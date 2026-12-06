@@ -99,6 +99,12 @@ class WorkflowConcurrencyTest extends TestCase
 
         $execution = $this->execution($workflow);
 
+        // A deterministic start: the factory's `started_at` is a random past
+        // date, and `completeExecution` derives `duration_ms` from it — a random
+        // 1980s start made the column overflow on Postgres (see the migration
+        // widening it to bigint).
+        $execution->update(['started_at' => now()->subSeconds(30)]);
+
         $job = new DispatcherJob($execution, DispatcherJob::MAX_CONCURRENCY_WAITS);
         $job->job = Mockery::mock(QueueJob::class);
 
