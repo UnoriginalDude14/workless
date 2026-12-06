@@ -6,6 +6,18 @@ tagged, that section is renamed to `## [x.y.z] - YYYY-MM-DD` and a fresh
 
 ## [Unreleased]
 
+### Fixed
+- **A run waiting for a concurrency slot is no longer killed for waiting.**
+  `max_concurrent` requeued with `release(15)`, and each release spent one of the
+  job's `$tries` — which carried a margin of ten, i.e. ~150 s. A workflow capped
+  at one run therefore killed every run that queued behind a long one, with
+  `MaxAttemptsExceededException` and nothing in the execution to explain it
+  (#125). Waiting now re-dispatches a **new** job that carries its own
+  `concurrencyWaits` counter (15 s apart, 240 tries = one hour), and the retry
+  budget counts retries only: `1 + Σ retries`. When the hour is up the run is
+  marked `failed` with a message that names the limit — a waiting run now ends
+  with a reason or starts, never with silence.
+
 ## [0.4.1] - 2026-12-05
 
 ### Added
