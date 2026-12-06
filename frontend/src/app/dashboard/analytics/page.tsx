@@ -82,9 +82,11 @@ export default function AnalyticsPage() {
     <div className="pb-12">
       <Masthead
         index="09 — système"
-        title="Analy"
-        accent="tics"
-        description={`Mesures réelles du workspace sur les ${days} derniers jours.`}
+        title={
+          <>
+            Analy<span className="text-signal">tics</span>
+          </>
+        }
         meta={
           <div className="flex items-center gap-1 rounded-[var(--radius)] border border-rule-strong bg-surface/90 p-0.5">
             {WINDOWS.map((value) => (

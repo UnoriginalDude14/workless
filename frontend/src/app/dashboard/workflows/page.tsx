@@ -183,9 +183,11 @@ export default function WorkflowsPage() {
     <div className="pb-12">
       <Masthead
         index="02 — atelier"
-        title="Vos"
-        accent="workflows"
-        description="Chaque tuile résume un graphe et son activité. Cliquez pour ouvrir l'atelier 3D."
+        title={
+          <>
+            Work<span className="text-signal">flows</span>
+          </>
+        }
         meta={
           <div className="flex flex-wrap items-center gap-3">
             <MetaItem label="Total" value={workflows.length} />
@@ -234,7 +236,7 @@ export default function WorkflowsPage() {
               Aucun workflow
             </h3>
             <p className="mt-1.5 text-[13px] text-muted">
-              Créez votre premier workflow ou partez d&apos;un modèle prêt à l&apos;emploi.
+              Aucun workflow dans cet espace.
             </p>
             <div className="mt-5 flex justify-center gap-3">
               <Button variant="outline" onClick={() => setShowTemplates(true)}>
@@ -403,9 +405,6 @@ export default function WorkflowsPage() {
             <h2 className="mt-1 text-[19px] font-bold uppercase text-paper">
               Nouveau workflow
             </h2>
-            <p className="mt-1 text-[12.5px] text-muted">
-              Donnez-lui un nom unique dans ce workspace.
-            </p>
             <div className="mt-5 space-y-4">
               <div>
                 <label className="eyebrow mb-2 block" htmlFor="workflow-name">

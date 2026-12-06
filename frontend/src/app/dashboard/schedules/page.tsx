@@ -268,8 +268,7 @@ export default function SchedulesPage() {
     <div className="p-6 space-y-6">
       <Masthead
         index="06 — moteur"
-        title="Schedules"
-        description="Les tâches planifiées (cron) de ce workspace, et l'état de leur dernier passage."
+        title="Planifications"
         meta={
           <Button onClick={openNew}>
             <Plus className="h-4 w-4 mr-2" />

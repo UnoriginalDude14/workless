@@ -76,10 +76,9 @@ export default function AssistantPage() {
         index="04 — assistant"
         title={
           <>
-            Un agent, <span className="text-signal">pas</span> une boîte noire
+            Assis<span className="text-signal">tant</span>
           </>
         }
-        description="Branchez Hermes en local ou n'importe quel agent compatible HTTP. Il lit les workflows et les dernières exécutions sans copier-coller."
         meta={
           messages.length > 0 && (
             <div className="flex items-center gap-2">
@@ -132,14 +131,16 @@ export default function AssistantPage() {
 
             {messages.length === 0 && !isLoading && (
               <div className="max-w-[66ch] py-4">
-                <p className="eyebrow text-signal">Prêt</p>
-                <p className="mt-2 text-[14.5px] leading-relaxed text-paper">
-                  {enabled
-                    ? "Posez une question sur ce workspace. L'agent reçoit l'état réel de vos workflows et les cinq dernières exécutions."
-                    : "L'assistant est actuellement désactivé sur le serveur. Activez-le via les variables d'environnement ou suivez le guide à droite."}
+                <p className="eyebrow text-signal">
+                  {enabled ? "Session prête" : "Hors ligne"}
                 </p>
+                {!enabled && (
+                  <p className="mt-2 font-mono text-[12.5px] text-muted">
+                    Assistant désactivé côté serveur.
+                  </p>
+                )}
                 {enabled && (
-                  <div className="mt-5 flex flex-wrap gap-2">
+                  <div className="mt-4 flex flex-wrap gap-2">
                     {suggestions.map((suggestion) => (
                       <button
                         key={suggestion}
@@ -185,8 +186,8 @@ export default function AssistantPage() {
               className="min-h-[76px] w-full resize-none border-0 border-b border-rule-strong bg-transparent px-0.5 py-2 text-[14.5px] text-paper placeholder:text-faint focus:border-signal focus:outline-none disabled:opacity-45"
               placeholder={
                 enabled
-                  ? "Demandez, ou demandez une correction…"
-                  : "Assistant désactivé sur cette instance"
+                  ? "Écrire un message…"
+                  : "Assistant désactivé"
               }
               value={draft}
               disabled={!enabled || send.isPending}
@@ -230,9 +231,6 @@ export default function AssistantPage() {
                 {enabled ? "actif" : "off"}
               </span>
             </div>
-            <p className="mt-2 text-[12.5px] leading-relaxed text-muted">
-              Rien n&apos;est caché : l&apos;agent reçoit le workspace en texte, et rien d&apos;autre.
-            </p>
 
             <div className="mt-5 space-y-3.5">
               <div>
@@ -291,10 +289,10 @@ export default function AssistantPage() {
               </Button>
             </div>
 
-            <ol className="mt-5 list-decimal space-y-2 border-t border-rule pl-4 pt-4 text-[12px] leading-relaxed text-muted">
-              <li>Installe l&apos;agent sur la machine qui fait tourner les workers.</li>
-              <li>Colle sa commande ou l&apos;URL d&apos;un endpoint compatible dans `.env`.</li>
-              <li>Teste : Workless envoie un ping et lit la réponse.</li>
+            <ol className="mt-5 list-decimal space-y-2 border-t border-rule pl-4 pt-4 font-mono text-[11px] leading-relaxed text-muted">
+              <li>Installer le binaire sur le worker.</li>
+              <li>Renseigner la commande ou l&apos;URL dans <code className="text-paper">.env</code>.</li>
+              <li>Tester la connexion.</li>
             </ol>
           </div>
         </aside>

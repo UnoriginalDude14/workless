@@ -250,11 +250,6 @@ export default function DashboardLayout({
               <LogOut className="h-3.5 w-3.5" />
             </button>
           </div>
-          {!pinned && (
-            <p className="mt-3 font-mono text-[10px] leading-relaxed text-faint">
-              Survolez le bord gauche · l&apos;écran reste libre
-            </p>
-          )}
         </div>
       </aside>
 

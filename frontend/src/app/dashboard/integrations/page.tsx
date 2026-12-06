@@ -140,9 +140,11 @@ export default function IntegrationsPage() {
     <div className="pb-12">
       <Masthead
         index="07 — système"
-        title="Intégra"
-        accent="tions"
-        description="Services externes disponibles dans vos étapes de workflow et état de chaque connexion."
+        title={
+          <>
+            Intégra<span className="text-signal">tions</span>
+          </>
+        }
         meta={
           <MetaItem
             label="Connectées"

@@ -89,7 +89,6 @@ export default function DashboardPage() {
         index="01 — moteur"
         title="Tableau de"
         accent="bord"
-        description="État temps réel de l'instance : vos workflows actifs et les dernières exécutions."
         meta={
           <div className="flex flex-wrap items-end gap-6">
             <MetaItem label="Workflows" value={workflowList.length} />
@@ -164,7 +163,7 @@ export default function DashboardPage() {
               <div>
                 <p className="kicker-gold">Atelier</p>
                 <h2 className="mt-1 text-[20px] font-bold uppercase tracking-tight text-paper">
-                  Vos <span className="text-signal">workflows</span>
+                  Work<span className="text-signal">flows</span>
                 </h2>
               </div>
               <Link href="/dashboard/workflows">
@@ -233,9 +232,9 @@ export default function DashboardPage() {
         <section>
           <div className="mb-3 flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="kicker-gold">Dernières exécutions</p>
+              <p className="kicker-gold">Historique</p>
               <h2 className="mt-1 text-[20px] font-bold uppercase tracking-tight text-paper">
-                Là où ça <span className="text-signal">coince</span>
+                Dernières <span className="text-signal">exécutions</span>
               </h2>
             </div>
             <Link href="/dashboard/executions">

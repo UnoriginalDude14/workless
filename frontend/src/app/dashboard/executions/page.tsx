@@ -143,9 +143,11 @@ export default function ExecutionsPage() {
     <div className="pb-12">
       <Masthead
         index="03 — journal"
-        title="Exécu"
-        accent="tions"
-        description="Filtrer est un geste de premier plan ; cliquez sur une ligne pour inspecter ses étapes dans le tiroir à droite."
+        title={
+          <>
+            Exécu<span className="text-signal">tions</span>
+          </>
+        }
         meta={
           <>
             <MetaItem label="Total" value={data ? data.total : "—"} />
