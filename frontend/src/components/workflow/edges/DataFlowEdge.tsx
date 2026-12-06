@@ -17,7 +17,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 export type DataFlowEdgeData = {
-  /** Routing semantics of the connection, persisted on the step_connections row. */
   edgeType?: "success" | "error" | "condition";
   sourceLabel?: string;
   targetLabel?: string;
@@ -26,7 +25,6 @@ export type DataFlowEdgeData = {
 };
 
 type DataFlowEdgeType = Edge<DataFlowEdgeData, "dataflow">;
-
 type Props = EdgeProps<DataFlowEdgeType>;
 
 function DataFlowEdge({
@@ -44,7 +42,6 @@ function DataFlowEdge({
   selected,
 }: Props) {
   const [tooltipVisible, setTooltipVisible] = useState(false);
-  const [, setTooltipPos] = useState({ x: 0, y: 0 });
   const [contextOpen, setContextOpen] = useState(false);
 
   const [edgePath, labelX, labelY] = getBezierPath({
@@ -56,36 +53,20 @@ function DataFlowEdge({
     targetPosition,
   });
 
-  // Determine color based on execution status
   const status = data?.status || "pending";
-  const strokeColor =
-    status === "success"
-      ? "#22c55e"
-      : status === "error"
-        ? "#ef4444"
-        : status === "running"
-          ? "#3b82f6"
-          : "#3b82f6";
+  const isErrorEdge = data?.edgeType === "error" || status === "error";
+  const strokeColor = isErrorEdge
+    ? "#ff2740"
+    : status === "success"
+      ? "#3ddc84"
+      : "#ffd400";
 
   const sourceLabel = data?.sourceLabel || source;
   const targetLabel = data?.targetLabel || target;
 
-  const handleMouseEnter = useCallback(
-    (event: React.MouseEvent) => {
-      const rect = (event.currentTarget as SVGElement).getBoundingClientRect();
-      setTooltipPos({
-        x: event.clientX - rect.left,
-        y: event.clientY - rect.top - 100,
-      });
-      setTooltipVisible(true);
-    },
-    []
-  );
-
+  const handleMouseEnter = useCallback(() => setTooltipVisible(true), []);
   const handleMouseLeave = useCallback(() => {
-    if (!contextOpen) {
-      setTooltipVisible(false);
-    }
+    if (!contextOpen) setTooltipVisible(false);
   }, [contextOpen]);
 
   const handleContextMenu = useCallback((event: React.MouseEvent) => {
@@ -122,12 +103,8 @@ function DataFlowEdge({
     setTooltipVisible(false);
   }, [id, data]);
 
-  // Arrow marker ID unique to this edge
-  const arrowId = `arrow-${id.replace(/[^a-zA-Z0-9]/g, "_")}`;
-
   return (
     <>
-      {/* Invisible wider path for easier hover/click detection */}
       <path
         d={edgePath}
         fill="none"
@@ -140,159 +117,80 @@ function DataFlowEdge({
         onContextMenu={handleContextMenu}
       />
 
-      {/* Dashed background line */}
       <BaseEdge
         path={edgePath}
         style={{
           stroke: strokeColor,
-          strokeWidth: 2,
-          strokeDasharray: "6 4",
-          opacity: 0.5,
+          strokeWidth: selected ? 2.4 : 1.9,
+          strokeDasharray: isErrorEdge ? "5 4" : undefined,
+          opacity: isErrorEdge || selected ? 0.95 : 0.7,
+          filter: isErrorEdge
+            ? "drop-shadow(0 0 6px rgba(255,39,64,0.75))"
+            : selected
+              ? "drop-shadow(0 0 8px rgba(255,212,0,0.65))"
+              : undefined,
           ...style,
         }}
       />
 
-      {/* Animated dots moving along the path */}
-      <g>
-        <circle r="3" fill={strokeColor} className="dataflow-dot">
-          <animateMotion
-            dur="1.5s"
-            repeatCount="indefinite"
-            path={edgePath}
-          />
-        </circle>
-        <circle
-          r="3"
-          fill={strokeColor}
-          className="dataflow-dot"
-          style={{ animationDelay: "-0.5s" }}
-        >
-          <animateMotion
-            dur="1.5s"
-            repeatCount="indefinite"
-            path={edgePath}
-            begin="-0.5s"
-          />
-        </circle>
-        <circle
-          r="3"
-          fill={strokeColor}
-          className="dataflow-dot"
-          style={{ animationDelay: "-1s" }}
-        >
-          <animateMotion
-            dur="1.5s"
-            repeatCount="indefinite"
-            path={edgePath}
-            begin="-1s"
-          />
-        </circle>
-      </g>
+      {/* Luminous energy pulse travelling along the conduit */}
+      <circle r="2.6" fill={strokeColor}>
+        <animateMotion dur="2.1s" repeatCount="indefinite" path={edgePath} />
+      </circle>
 
-      {/* Invisible arrow head — we use BaseEdge for rendering the marker */}
-      <defs>
-        <marker
-          id={arrowId}
-          viewBox="0 0 10 10"
-          refX="8"
-          refY="5"
-          markerWidth="6"
-          markerHeight="6"
-          orient="auto-start-reverse"
-        >
-          <path d="M 0 0 L 10 5 L 0 10 z" fill={strokeColor} />
-        </marker>
-      </defs>
-
-      {/* Transparent edge just for the arrow marker */}
-      <BaseEdge
-        path={edgePath}
-        style={{
-          stroke: strokeColor,
-          strokeWidth: 2,
-          fill: "none",
-          markerEnd: `url(#${arrowId})`,
-          opacity: 0,
-          pointerEvents: "none",
-        }}
-      />
-
-      {/* Hover Tooltip */}
       {tooltipVisible && (
         <foreignObject
-          x={labelX - 100}
-          y={labelY - 80}
-          width={200}
-          height={70}
+          x={labelX - 105}
+          y={labelY - 78}
+          width={210}
+          height={72}
           className="overflow-visible"
           style={{ pointerEvents: "none" }}
         >
-          <div className="bg-surface rounded-none border border-rule p-3 text-xs">
-            <div className="font-semibold text-paper mb-1 truncate">
+          <div className="panel px-3 py-2 text-[11px]">
+            <div className="mb-1 truncate font-semibold text-paper">
               {sourceLabel} → {targetLabel}
             </div>
-            <div className="text-muted space-y-0.5">
-              <span>Status: </span>
-              <span
-                className={
-                  status === "success"
-                    ? "text-ok font-medium"
-                    : status === "error"
-                      ? "text-brick font-medium"
-                      : "text-ochre font-medium"
-                }
-              >
-                {status === "running"
-                  ? "Running..."
-                  : status === "success"
-                    ? "Success"
-                    : status === "error"
-                      ? "Error"
-                      : "Pending"}
-              </span>
+            <div className="font-mono text-[10px] uppercase tracking-wider text-muted">
+              {isErrorEdge
+                ? "branche erreur"
+                : status === "success"
+                  ? "succès"
+                  : status === "running"
+                    ? "en cours"
+                    : "flux"}
             </div>
-            {data?.lastOutput && (
-              <div className="mt-1 text-faint truncate">
-                Data: {JSON.stringify(data.lastOutput).slice(0, 40)}...
-              </div>
-            )}
           </div>
         </foreignObject>
       )}
 
-      {/* Edge Context Menu — rendered via DropdownMenu */}
       <DropdownMenu open={contextOpen} onOpenChange={setContextOpen}>
         <DropdownMenuTrigger asChild>
-          {/* A handle appears on the edge once it is selected: the click the
-              canvas already accepted now opens something instead of nothing. */}
           <g
             role="button"
             aria-label="Options de la connexion"
-            // .react-flow__edges sets pointer-events: none and only the edge
-            // paths switch it back on — without this the handle is under the
-            // line's own hit area and never receives the click.
             style={{ cursor: "pointer", pointerEvents: "all" }}
             onClick={() => setContextOpen(true)}
             onContextMenu={handleContextMenu}
           >
             <rect
-              x={labelX - 40}
+              x={labelX - 36}
               y={labelY - 12}
-              width={80}
+              width={72}
               height={24}
               fill="transparent"
             />
             <circle
               cx={labelX}
               cy={labelY}
-              r={11}
-              fill="#18181b"
-              stroke={selected || contextOpen ? strokeColor : "#3f3f46"}
+              r={10}
+              fill="#0d0d11"
+              stroke={selected || contextOpen ? strokeColor : "rgba(255,255,255,0.28)"}
               strokeWidth={1.5}
-              className={selected || contextOpen ? "opacity-100" : "opacity-40"}
+              className={selected || contextOpen ? "opacity-100" : "opacity-55"}
             />
-            {[-4, 0, 4].map((dx) => (
-              <circle key={dx} cx={labelX + dx} cy={labelY} r={1.4} fill="#a1a1aa" />
+            {[-3.5, 0, 3.5].map((dx) => (
+              <circle key={dx} cx={labelX + dx} cy={labelY} r={1.2} fill={strokeColor} />
             ))}
           </g>
         </DropdownMenuTrigger>
@@ -300,11 +198,11 @@ function DataFlowEdge({
           align="start"
           side="top"
           sideOffset={4}
-          className="bg-surface border-rule min-w-[160px]"
+          className="min-w-[165px] border-rule-strong bg-raised text-paper"
           onCloseAutoFocus={(e) => e.preventDefault()}
         >
           <DropdownMenuItem
-            className="text-paper focus:bg-raised cursor-pointer"
+            className="cursor-pointer text-brick focus:bg-brick/15"
             onClick={handleDelete}
           >
             Supprimer la connexion
@@ -319,16 +217,18 @@ function DataFlowEdge({
           ).map(([value, label]) => (
             <DropdownMenuItem
               key={value}
-              className="text-paper focus:bg-raised cursor-pointer"
+              className="cursor-pointer text-paper focus:bg-surface"
               onClick={() => handleRetype(value)}
             >
-              <span className="w-3 text-ok">{data?.edgeType === value ? "✓" : ""}</span>
+              <span className="w-3 text-signal">
+                {data?.edgeType === value ? "✓" : ""}
+              </span>
               {label}
             </DropdownMenuItem>
           ))}
           <DropdownMenuSeparator className="bg-rule" />
           <DropdownMenuItem
-            className="text-paper focus:bg-raised cursor-pointer"
+            className="cursor-pointer text-paper focus:bg-surface"
             onClick={handleViewData}
           >
             Voir les données

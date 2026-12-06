@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Loader2, GitBranch, AlertTriangle, RotateCcw } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ApiError, authApi } from "@/lib/api";
@@ -35,77 +35,67 @@ export default function LoginPage() {
     }
   };
 
-  const pillars = [
-    {
-      icon: GitBranch,
-      title: "Version épinglée",
-      note: "Chaque run conserve la topologie exacte qui l'a produit.",
-    },
-    {
-      icon: AlertTriangle,
-      title: "Première divergence",
-      note: "Identifiez immédiatement l'étape et la cause d'un échec.",
-    },
-    {
-      icon: RotateCcw,
-      title: "Rejeu ciblé",
-      note: "Relancez une exécution depuis l'étape qui a interrompu le flux.",
-    },
+  const pillars: [string, string, string][] = [
+    ["01", "Version épinglée", "Chaque run conserve la topologie exacte qui l'a produit."],
+    ["02", "Première divergence", "Identifiez immédiatement l'étape et l'erreur brute qui casse le flux."],
+    ["03", "Rejeu ciblé", "Reprenez une exécution interrompue sans la réécrire."],
   ];
 
   return (
-    <div className="grid min-h-screen bg-ground text-paper md:grid-cols-[1.1fr_460px]">
-      <div className="hidden flex-col justify-between border-r border-rule px-14 py-12 md:flex">
-        <div className="flex items-center gap-2.5">
-          <span className="flex h-7 w-7 items-center justify-center rounded-[var(--radius)] bg-paper font-mono text-[13px] font-semibold text-ground">
-            W
-          </span>
-          <span className="text-[15px] font-semibold tracking-tight text-paper">
-            Workless
+    <div className="grid min-h-screen bg-transparent text-paper md:grid-cols-[1.15fr_460px]">
+      <div className="relative hidden flex-col justify-between border-r border-rule-strong bg-ground/60 px-14 py-12 md:flex">
+        <div className="flex items-center gap-3">
+          <span className="h-5 w-[4px] bg-signal shadow-[0_0_12px_rgba(255,212,0,0.8)]" />
+          <span className="font-mono text-[12px] font-bold tracking-[0.32em] text-signal">
+            WORKLESS
           </span>
         </div>
 
-        <div className="max-w-[32rem]">
-          <p className="eyebrow mb-3 text-signal-text">Auto-hébergé</p>
-          <h1 className="text-[40px] font-semibold leading-[1.1] tracking-[-0.03em] text-paper">
-            Le moteur qui sait exactement ce qu&apos;il a exécuté.
+        <div className="max-w-[34rem]">
+          <p className="kicker-gold mb-3">Auto-hébergé · Votre infrastructure</p>
+          <h1 className="text-[42px] font-bold uppercase leading-[1.03] tracking-[-0.03em] text-paper">
+            Le moteur qui sait ce qu&apos;il a{" "}
+            <span className="text-signal">exécuté.</span>
           </h1>
-          <p className="mt-4 max-w-[28rem] text-[15px] leading-relaxed text-muted">
-            Orchestrez vos workflows, inspectez chaque étape et reprenez les runs
-            interrompus sans perdre le contexte.
+          <p className="mt-5 max-w-[29rem] text-[14.5px] leading-relaxed text-muted">
+            Orchestrez vos workflows, tracez chaque étape et rejouez les runs
+            interrompus depuis le point exact de divergence.
           </p>
 
-          <div className="mt-10 divide-y divide-rule border-y border-rule">
-            {pillars.map((item) => (
-              <div key={item.title} className="flex items-start gap-3.5 py-4">
-                <item.icon className="mt-0.5 h-4 w-4 shrink-0 text-signal-text" />
+          <ol className="mt-10 space-y-2">
+            {pillars.map(([num, title, note]) => (
+              <li
+                key={num}
+                className="flex items-start gap-4 rounded-[var(--radius)] border border-rule-strong bg-surface/85 px-4 py-3.5"
+              >
+                <span className="num-glow-gold mt-0.5 text-[12px]">{num}</span>
                 <div>
-                  <p className="text-[14px] font-medium text-paper">{item.title}</p>
-                  <p className="mt-0.5 text-[13px] text-muted">{item.note}</p>
+                  <p className="text-[13.5px] font-semibold text-paper">{title}</p>
+                  <p className="mt-0.5 text-[12.5px] text-muted">{note}</p>
                 </div>
-              </div>
+              </li>
             ))}
-          </div>
+          </ol>
         </div>
 
-        <p className="font-mono text-[11px] text-faint">
+        <p className="font-mono text-[10.5px] uppercase tracking-[0.2em] text-faint">
           Workless · Moteur d&apos;exécution de workflows
         </p>
       </div>
 
       <div className="flex items-center justify-center px-6 py-12 sm:px-10">
-        <div className="panel w-full max-w-[360px] p-7">
-          <p className="eyebrow">Session</p>
-          <h2 className="mt-2 text-[22px] font-semibold tracking-tight text-paper">
-            Connexion
+        <div className="panel w-full max-w-[370px] border-t-2 border-t-signal p-7 shadow-[0_24px_60px_rgba(0,0,0,0.85)]">
+          <p className="kicker-gold">Session</p>
+          <h2 className="mt-2 text-[22px] font-bold uppercase tracking-tight text-paper">
+            Ouvrir l&apos;accès
           </h2>
           <p className="mt-1 text-[13px] text-muted">
-            Accédez à votre espace de travail.
+            Connectez-vous à votre espace Workless.
           </p>
 
           <form onSubmit={handleSubmit} className="mt-7 space-y-4">
             <div>
-              <label className="mb-1.5 block text-[12px] font-medium text-muted" htmlFor="email">
+              <label className="eyebrow mb-2 block" htmlFor="email">
                 Adresse email
               </label>
               <Input
@@ -113,14 +103,13 @@ export default function LoginPage() {
                 type="email"
                 autoComplete="email"
                 placeholder="vous@exemple.com"
-                className="bg-inset border-rule-strong"
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
                 required
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-[12px] font-medium text-muted" htmlFor="password">
+              <label className="eyebrow mb-2 block" htmlFor="password">
                 Mot de passe
               </label>
               <Input
@@ -128,7 +117,6 @@ export default function LoginPage() {
                 type="password"
                 autoComplete="current-password"
                 placeholder="••••••••"
-                className="bg-inset border-rule-strong"
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
                 required
@@ -138,14 +126,18 @@ export default function LoginPage() {
             {error && (
               <p
                 role="alert"
-                className="rounded-[var(--radius)] border border-brick/30 bg-brick/10 px-3 py-2 text-[13px] text-brick"
+                className="rounded-[var(--radius)] border border-brick/50 bg-brick/10 px-3 py-2 font-mono text-[12px] text-brick"
               >
                 {error}
               </p>
             )}
 
             <Button type="submit" size="lg" disabled={pending} className="mt-2 w-full">
-              {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Se connecter"}
+              {pending ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                "Se connecter"
+              )}
             </Button>
           </form>
 

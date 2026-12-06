@@ -1,12 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { Mail, Globe, MessageCircle, ExternalLink, X, Check } from "lucide-react";
+import { Mail, Globe, MessageCircle, ExternalLink, X } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Masthead, MetaItem } from "@/components/shell/masthead";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { integrationsApi } from "@/lib/api";
 import { useIsAdmin } from "@/lib/use-current-user";
@@ -138,10 +137,12 @@ export default function IntegrationsPage() {
   const connectedTypes = integrations.map((i) => i.type);
 
   return (
-    <div>
+    <div className="pb-12">
       <Masthead
-        title="Intégrations"
-        description="Connectez les services externes appelés par vos étapes de workflow."
+        index="07 — système"
+        title="Intégra"
+        accent="tions"
+        description="Services externes disponibles dans vos étapes de workflow et état de chaque connexion."
         meta={
           <MetaItem
             label="Connectées"
@@ -150,9 +151,9 @@ export default function IntegrationsPage() {
         }
       />
 
-      <div className="p-6 md:p-8">
+      <div className="px-6 md:px-9">
         {isLoading ? (
-          <div className="py-12 text-[13px] text-faint">Chargement…</div>
+          <div className="py-12 font-mono text-[12px] text-faint">Chargement…</div>
         ) : (
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
             {integrationDefs.map((def) => {
@@ -161,30 +162,24 @@ export default function IntegrationsPage() {
               return (
                 <div
                   key={def.type}
-                  className={`panel flex flex-col justify-between p-5 transition-colors hover:border-rule-strong ${
-                    isConnected ? "border-good/30" : ""
+                  className={`wf-tile flex flex-col justify-between p-5 ${
+                    isConnected ? "border-good/40" : ""
                   }`}
                 >
                   <div>
                     <div className="mb-4 flex items-start justify-between">
-                      <div className="flex h-9 w-9 items-center justify-center rounded-[var(--radius)] border border-rule-strong bg-inset text-signal-text">
+                      <div className="flex h-9 w-9 items-center justify-center rounded-[var(--radius)] border border-signal/35 bg-signal/10 text-signal">
                         <Icon className="h-4 w-4" />
                       </div>
                       {isConnected ? (
-                        <Badge
-                          variant="outline"
-                          className="gap-1 border-good/30 bg-good/10 font-mono text-[11px] text-good"
-                        >
-                          <Check className="h-3 w-3" />
-                          Connecté
-                        </Badge>
+                        <span className="stamp text-good">connecté</span>
                       ) : (
-                        <span className="font-mono text-[11px] text-faint">
-                          Non configuré
+                        <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-faint">
+                          non configuré
                         </span>
                       )}
                     </div>
-                    <h3 className="text-[15px] font-semibold text-paper">
+                    <h3 className="text-[16px] font-bold text-paper">
                       {def.label}
                     </h3>
                     <p className="mt-1 text-[13px] text-muted">
@@ -222,12 +217,12 @@ export default function IntegrationsPage() {
       </div>
 
       {connectModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-          <div className="panel w-full max-w-md p-6">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
+          <div className="panel w-full max-w-md border-t-2 border-t-signal p-6">
             <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-[17px] font-semibold text-paper">
+              <h2 className="text-[17px] font-bold uppercase text-paper">
                 {connectModal.isConnected ? "Reconfigurer" : "Connecter"}{" "}
-                {connectModal.label}
+                <span className="text-signal">{connectModal.label}</span>
               </h2>
               <button
                 onClick={() => setConnectModal(null)}
@@ -240,7 +235,7 @@ export default function IntegrationsPage() {
               {connectModal.fields.map((field) => (
                 <div key={field.key}>
                   <label
-                    className="mb-1.5 block text-[12px] font-medium text-muted"
+                    className="eyebrow mb-2 block"
                     htmlFor={`integration-${field.key}`}
                   >
                     {field.label}
@@ -248,7 +243,6 @@ export default function IntegrationsPage() {
                   <Input
                     id={`integration-${field.key}`}
                     type={field.type || "text"}
-                    className="bg-inset border-rule-strong text-paper placeholder:text-faint"
                     placeholder={field.placeholder}
                     value={config[field.key] || ""}
                     onChange={(e) =>
@@ -261,10 +255,7 @@ export default function IntegrationsPage() {
                 </div>
               ))}
               <div className="flex justify-end gap-2 pt-2">
-                <Button
-                  variant="ghost"
-                  onClick={() => setConnectModal(null)}
-                >
+                <Button variant="ghost" onClick={() => setConnectModal(null)}>
                   Annuler
                 </Button>
                 <Button

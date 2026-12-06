@@ -4,7 +4,6 @@ import { useState } from "react";
 import { Masthead } from "@/components/shell/masthead";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { Activity, CheckCircle2, Clock, XCircle } from "lucide-react";
 import {
   Bar,
   BarChart,
@@ -35,12 +34,18 @@ function ChartTooltip({ active, payload, label }: CustomTooltipProps) {
   if (!active || !payload?.length) return null;
 
   return (
-    <div className="panel px-3.5 py-2.5 text-[13px] shadow-none">
-      <p className="mb-1.5 font-mono text-[11px] text-muted">{label}</p>
+    <div className="panel border-signal/40 px-3.5 py-2.5 text-[12.5px]">
+      <p className="mb-1.5 font-mono text-[10.5px] uppercase tracking-wider text-muted">
+        {label}
+      </p>
       {payload.map((entry, index) => (
-        <p key={index} className="numeral flex items-center gap-2 text-[12px]" style={{ color: entry.color }}>
+        <p
+          key={index}
+          className="numeral flex items-center gap-2 text-[12px]"
+          style={{ color: entry.color }}
+        >
           <span>{entry.name} :</span>
-          <span className="font-semibold">{entry.value}</span>
+          <span className="font-bold">{entry.value}</span>
         </p>
       ))}
     </div>
@@ -73,53 +78,22 @@ export default function AnalyticsPage() {
     ...(summary?.workflows ?? []).map((w) => w.executions)
   );
 
-  const stats = totals
-    ? [
-        {
-          label: "Exécutions",
-          value: String(totals.executions),
-          detail: `${totals.running} en cours`,
-          icon: Activity,
-          tone: "text-signal-text",
-        },
-        {
-          label: "Taux de succès",
-          value: totals.success_rate === null ? "—" : `${totals.success_rate} %`,
-          detail: `${totals.succeeded} réussies`,
-          icon: CheckCircle2,
-          tone: "text-good",
-        },
-        {
-          label: "Durée moyenne",
-          value: formatDuration(totals.avg_duration_ms),
-          detail: `médiane ${formatDuration(totals.median_duration_ms)}`,
-          icon: Clock,
-          tone: "text-[#a78bfa]",
-        },
-        {
-          label: "Échecs",
-          value: String(totals.failed),
-          detail: `${totals.active_workflows} / ${totals.workflows} workflows actifs`,
-          icon: XCircle,
-          tone: "text-brick",
-        },
-      ]
-    : [];
-
   return (
-    <div>
+    <div className="pb-12">
       <Masthead
-        title="Analytics"
-        description={`Exécutions réelles du workspace sur les ${days} derniers jours.`}
+        index="09 — système"
+        title="Analy"
+        accent="tics"
+        description={`Mesures réelles du workspace sur les ${days} derniers jours.`}
         meta={
-          <div className="flex items-center gap-1 rounded-[var(--radius)] border border-rule bg-surface p-0.5">
+          <div className="flex items-center gap-1 rounded-[var(--radius)] border border-rule-strong bg-surface/90 p-0.5">
             {WINDOWS.map((value) => (
               <button
                 key={value}
                 onClick={() => setDays(value)}
-                className={`rounded-[4px] px-2.5 py-1 font-mono text-[12px] transition-colors ${
+                className={`rounded-[2px] px-3 py-1 font-mono text-[11px] uppercase tracking-wider transition-colors ${
                   days === value
-                    ? "bg-raised text-paper"
+                    ? "bg-signal font-bold text-signal-ink"
                     : "text-muted hover:text-paper"
                 }`}
               >
@@ -130,44 +104,70 @@ export default function AnalyticsPage() {
         }
       />
 
-      {isError ? (
-        <div className="p-6 md:p-8">
-          <div className="rounded-[var(--radius)] border border-brick/40 bg-brick/10 p-4 text-[13px] text-brick">
+      <div className="space-y-6 px-6 md:px-9">
+        {isError ? (
+          <div className="panel border-brick/50 bg-brick/10 p-4 text-[13px] text-brick">
             Impossible de charger les statistiques.
           </div>
-        </div>
-      ) : isLoading || !summary || !totals ? (
-        <div className="px-6 py-12 text-[13px] text-faint">Chargement…</div>
-      ) : (
-        <>
-          <section className="grid grid-cols-1 gap-px border-b border-rule bg-rule sm:grid-cols-2 lg:grid-cols-4">
-            {stats.map((stat) => (
-              <div key={stat.label} className="bg-ground px-6 py-5">
-                <div className="flex items-center gap-2">
-                  <stat.icon className={`h-4 w-4 ${stat.tone}`} />
-                  <p className="eyebrow">{stat.label}</p>
-                </div>
-                <p className="numeral mt-2.5 text-[30px] font-semibold leading-none text-paper">
-                  {stat.value}
+        ) : isLoading || !summary || !totals ? (
+          <div className="py-12 font-mono text-[12px] text-faint">Chargement…</div>
+        ) : (
+          <>
+            <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="panel border-t-2 border-t-signal px-5 py-4">
+                <p className="eyebrow">Exécutions</p>
+                <p className="num-glow-gold mt-2 text-[28px] leading-none">
+                  {totals.executions}
                 </p>
-                <p className="mt-2 text-[12px] text-faint">{stat.detail}</p>
+                <p className="mt-2 font-mono text-[11px] text-faint">
+                  {totals.running} en cours
+                </p>
               </div>
-            ))}
-          </section>
+              <div className="panel px-5 py-4">
+                <p className="eyebrow">Taux de succès</p>
+                <p className="num-glow-good mt-2 text-[28px] leading-none">
+                  {totals.success_rate === null ? "—" : `${totals.success_rate} %`}
+                </p>
+                <p className="mt-2 font-mono text-[11px] text-faint">
+                  {totals.succeeded} réussies
+                </p>
+              </div>
+              <div className="panel px-5 py-4">
+                <p className="eyebrow">Durée moyenne</p>
+                <p className="num-glow-gold mt-2 text-[28px] leading-none">
+                  {formatDuration(totals.avg_duration_ms)}
+                </p>
+                <p className="mt-2 font-mono text-[11px] text-faint">
+                  médiane {formatDuration(totals.median_duration_ms)}
+                </p>
+              </div>
+              <div className="panel px-5 py-4">
+                <p className="eyebrow">Échecs</p>
+                <p
+                  className={`mt-2 text-[28px] leading-none ${
+                    totals.failed > 0 ? "num-glow-red" : "numeral font-bold text-paper"
+                  }`}
+                >
+                  {totals.failed}
+                </p>
+                <p className="mt-2 font-mono text-[11px] text-faint">
+                  {totals.active_workflows} / {totals.workflows} workflows actifs
+                </p>
+              </div>
+            </section>
 
-          <div className="space-y-6 p-6 md:p-8">
             <div className="panel p-5">
               <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
-                <h2 className="text-[15px] font-semibold text-paper">
+                <h2 className="font-mono text-[12px] font-bold uppercase tracking-[0.16em] text-paper">
                   Exécutions par jour
                 </h2>
-                <div className="flex items-center gap-4 font-mono text-[12px] text-muted">
+                <div className="flex items-center gap-4 font-mono text-[11px] uppercase tracking-wider text-muted">
                   <span className="flex items-center gap-1.5">
-                    <span className="h-2.5 w-2.5 rounded-[2px] bg-good" />
+                    <span className="h-2.5 w-2.5 bg-signal" />
                     Réussies
                   </span>
                   <span className="flex items-center gap-1.5">
-                    <span className="h-2.5 w-2.5 rounded-[2px] bg-brick" />
+                    <span className="h-2.5 w-2.5 bg-brick" />
                     Échouées
                   </span>
                 </div>
@@ -178,29 +178,29 @@ export default function AnalyticsPage() {
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={chartData} barCategoryGap="24%">
                       <CartesianGrid stroke="rgba(255,255,255,0.06)" vertical={false} />
-                      <XAxis dataKey="day" stroke="#71717a" fontSize={11} tickLine={false} axisLine={false} />
-                      <YAxis stroke="#71717a" fontSize={11} tickLine={false} axisLine={false} allowDecimals={false} />
-                      <Tooltip content={<ChartTooltip />} cursor={{ fill: "rgba(255,255,255,0.04)" }} />
-                      <Bar dataKey="Réussies" stackId="runs" fill="#34d399" radius={[0, 0, 0, 0]} />
-                      <Bar dataKey="Échouées" stackId="runs" fill="#f43f5e" radius={[3, 3, 0, 0]} />
+                      <XAxis dataKey="day" stroke="#6f6f7e" fontSize={11} tickLine={false} axisLine={false} />
+                      <YAxis stroke="#6f6f7e" fontSize={11} tickLine={false} axisLine={false} allowDecimals={false} />
+                      <Tooltip content={<ChartTooltip />} cursor={{ fill: "rgba(255,212,0,0.06)" }} />
+                      <Bar dataKey="Réussies" stackId="runs" fill="#ffd400" radius={[0, 0, 0, 0]} />
+                      <Bar dataKey="Échouées" stackId="runs" fill="#ff2740" radius={[2, 2, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
               ) : (
-                <p className="py-16 text-center text-[13px] text-faint">
+                <p className="py-16 text-center font-mono text-[12px] text-faint">
                   Aucune exécution sur les {days} derniers jours.
                 </p>
               )}
             </div>
 
-            <div className="panel overflow-hidden">
-              <div className="border-b border-rule px-5 py-3.5">
-                <h2 className="text-[15px] font-semibold text-paper">
-                  Workflows les plus exécutés
-                </h2>
-              </div>
+            <div>
+              <h2 className="mb-3 font-mono text-[12px] font-bold uppercase tracking-[0.16em] text-paper">
+                Workflows les plus exécutés
+              </h2>
               {summary.workflows.length === 0 ? (
-                <p className="p-6 text-[13px] text-faint">Pas encore de données.</p>
+                <div className="panel p-6 font-mono text-[12px] text-faint">
+                  Pas encore de données.
+                </div>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="ledger">
@@ -224,20 +224,20 @@ export default function AnalyticsPage() {
                             <td className="font-medium text-paper">
                               <Link
                                 href={`/dashboard/workflows/${workflow.id}`}
-                                className="hover:text-signal-text"
+                                className="hover:text-signal"
                               >
                                 {workflow.name}
                               </Link>
                             </td>
                             <td>
-                              <div className="h-1.5 w-full overflow-hidden rounded-full bg-raised">
+                              <div className="h-1.5 w-full overflow-hidden rounded-[2px] bg-raised">
                                 <div
-                                  className="h-full rounded-full bg-signal-text"
+                                  className="h-full bg-signal shadow-[0_0_10px_rgba(255,212,0,0.65)]"
                                   style={{ width: `${pct}%` }}
                                 />
                               </div>
                             </td>
-                            <td className="numeral text-right text-[12px] text-muted">
+                            <td className="num-glow-gold text-right text-[13px]">
                               {workflow.executions}
                             </td>
                             <td className="numeral text-right text-[12px] text-muted">
@@ -256,9 +256,9 @@ export default function AnalyticsPage() {
                 </div>
               )}
             </div>
-          </div>
-        </>
-      )}
+          </>
+        )}
+      </div>
     </div>
   );
 }

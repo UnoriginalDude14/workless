@@ -9,29 +9,30 @@ import {
   Cable,
   BarChart3,
   Home,
-  ChevronLeft,
   Clock,
   Activity,
   UserCheck,
   LogOut,
   Loader2,
   Bot,
+  Pin,
+  PinOff,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { authApi } from "@/lib/api";
 import { clearToken } from "@/lib/auth";
 import { useCurrentUser } from "@/lib/use-current-user";
 
 const navItems = [
-  { href: "/dashboard", label: "Dashboard", icon: Home, section: "général" },
-  { href: "/dashboard/assistant", label: "Assistant", icon: Bot, section: "général" },
-  { href: "/dashboard/workflows", label: "Workflows", icon: Workflow, section: "moteur" },
-  { href: "/dashboard/executions", label: "Exécutions", icon: PlayCircle, section: "moteur" },
-  { href: "/dashboard/approvals", label: "Validations", icon: UserCheck, section: "moteur" },
-  { href: "/dashboard/schedules", label: "Planifications", icon: Clock, section: "moteur" },
-  { href: "/dashboard/integrations", label: "Intégrations", icon: Cable, section: "système" },
-  { href: "/dashboard/queue", label: "File d'attente", icon: Activity, section: "système" },
-  { href: "/dashboard/analytics", label: "Analytics", icon: BarChart3, section: "système" },
+  { href: "/dashboard", label: "Dashboard", icon: Home, section: "général", num: "01" },
+  { href: "/dashboard/workflows", label: "Workflows", icon: Workflow, section: "moteur", num: "02" },
+  { href: "/dashboard/executions", label: "Exécutions", icon: PlayCircle, section: "moteur", num: "03" },
+  { href: "/dashboard/assistant", label: "Assistant", icon: Bot, section: "général", num: "04" },
+  { href: "/dashboard/approvals", label: "Validations", icon: UserCheck, section: "moteur", num: "05" },
+  { href: "/dashboard/schedules", label: "Planifications", icon: Clock, section: "moteur", num: "06" },
+  { href: "/dashboard/integrations", label: "Intégrations", icon: Cable, section: "système", num: "07" },
+  { href: "/dashboard/queue", label: "File d'attente", icon: Activity, section: "système", num: "08" },
+  { href: "/dashboard/analytics", label: "Analytics", icon: BarChart3, section: "système", num: "09" },
 ];
 
 export default function DashboardLayout({
@@ -41,7 +42,9 @@ export default function DashboardLayout({
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const [collapsed, setCollapsed] = useState(false);
+  const [railOpen, setRailOpen] = useState(false);
+  const [pinned, setPinned] = useState(false);
+  const railRef = useRef<HTMLElement | null>(null);
 
   const { data: me, isLoading, isError } = useCurrentUser();
   const user = me?.data;
@@ -53,6 +56,30 @@ export default function DashboardLayout({
       router.replace("/login");
     }
   }, [isError, router]);
+
+  useEffect(() => {
+    if (!railOpen || pinned) return;
+
+    const onMove = (event: PointerEvent) => {
+      const rail = railRef.current;
+      if (!rail) return;
+      const box = rail.getBoundingClientRect();
+      if (event.clientX - box.right > box.width / 3) {
+        setRailOpen(false);
+      }
+    };
+
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setRailOpen(false);
+    };
+
+    window.addEventListener("pointermove", onMove, { passive: true });
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [railOpen, pinned]);
 
   const handleLogout = async () => {
     try {
@@ -67,138 +94,178 @@ export default function DashboardLayout({
 
   if (!ready) {
     return (
-      <div className="flex h-screen items-center justify-center bg-ground text-muted">
+      <div className="flex h-screen items-center justify-center bg-transparent text-signal">
         <Loader2 className="h-5 w-5 animate-spin" />
       </div>
     );
   }
 
+  const drawerVisible = railOpen || pinned;
+
   return (
-    <div className="flex h-screen flex-col bg-ground text-paper md:flex-row">
+    <div className="flex h-screen flex-col bg-transparent text-paper md:flex-row">
+      {/* Mobile horizontal navigation bar */}
+      <nav
+        aria-label="Navigation mobile"
+        className="flex items-center gap-1 overflow-x-auto border-b border-rule-strong bg-surface/95 px-3 py-2 md:hidden"
+      >
+        <Link
+          href="/dashboard"
+          className="mr-2 font-mono text-[11px] font-bold tracking-[0.28em] text-signal"
+        >
+          WORKLESS
+        </Link>
+        {navItems.map((item) => {
+          const isActive =
+            item.href === "/dashboard"
+              ? pathname === "/dashboard"
+              : pathname === item.href || pathname.startsWith(item.href + "/");
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={cn(
+                "shrink-0 rounded-[var(--radius)] px-2.5 py-1.5 font-mono text-[11px] uppercase tracking-wider transition-colors",
+                isActive
+                  ? "bg-signal/12 text-signal"
+                  : "text-muted hover:text-paper"
+              )}
+            >
+              {item.label}
+            </Link>
+          );
+        })}
+      </nav>
+
+      {/* Desktop niri-style gold thread trigger zone */}
+      {!pinned && (
+        <div
+          className="fixed inset-y-0 left-0 z-40 hidden w-7 cursor-pointer md:block"
+          onPointerEnter={() => setRailOpen(true)}
+          onClick={() => setRailOpen(true)}
+          aria-hidden
+        >
+          <div
+            className={cn(
+              "niri-thread absolute inset-y-0 left-0 w-[6px] transition-opacity duration-200",
+              drawerVisible ? "opacity-100" : "opacity-65 hover:opacity-100"
+            )}
+          />
+        </div>
+      )}
+
+      {/* Floating obsidian drawer (or docked when pinned) */}
       <aside
+        ref={railRef}
         aria-label="Navigation principale"
+        onFocusCapture={() => setRailOpen(true)}
         className={cn(
-          "flex shrink-0 overflow-x-auto border-b border-rule bg-ground transition-[width] duration-150 md:flex-col md:overflow-x-visible md:overflow-y-auto md:border-b-0 md:border-r",
-          "w-full md:w-auto",
-          collapsed ? "md:w-[64px]" : "md:w-[228px]"
+          "hidden md:flex md:flex-col md:w-[244px] border-r border-signal/25 bg-[#08080b]/96 transition-transform duration-200 ease-out",
+          pinned
+            ? "relative z-30 shrink-0 translate-x-0"
+            : cn(
+                "fixed inset-y-0 left-0 z-50 shadow-[28px_0_64px_rgba(0,0,0,0.9)]",
+                drawerVisible ? "translate-x-0" : "-translate-x-full"
+              )
         )}
       >
-        <div className="hidden shrink-0 items-center justify-between border-b border-rule px-4 py-4 md:flex">
-          <Link href="/dashboard" className="flex items-center gap-2.5 min-w-0">
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--radius)] bg-paper font-mono text-[13px] font-semibold text-ground">
-              W
-            </span>
-            {!collapsed && (
-              <span className="truncate text-[15px] font-semibold tracking-tight text-paper">
-                Workless
-              </span>
-            )}
+        <div className="flex items-center justify-between border-b border-rule-strong px-5 py-4">
+          <Link
+            href="/dashboard"
+            className="font-mono text-[12px] font-bold tracking-[0.3em] text-signal"
+          >
+            WORKLESS
           </Link>
-          {!collapsed && (
-            <button
-              onClick={() => setCollapsed(true)}
-              aria-label="Replier la barre latérale"
-              className="rounded-[var(--radius)] p-1 text-faint transition-colors hover:bg-raised hover:text-paper"
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => setPinned((p) => !p)}
+            title={pinned ? "Détacher (mode fil d'or)" : "Épingler le panneau"}
+            aria-label={pinned ? "Détacher la navigation" : "Épingler la navigation"}
+            className="rounded-[var(--radius)] p-1.5 text-faint transition-colors hover:bg-raised hover:text-signal"
+          >
+            {pinned ? <PinOff className="h-3.5 w-3.5" /> : <Pin className="h-3.5 w-3.5" />}
+          </button>
         </div>
 
-        <nav className="flex flex-1 items-center gap-1 px-2 py-2 md:block md:space-y-0.5 md:overflow-y-auto md:px-2.5 md:py-3">
-          {navItems.map((item, index) => {
+        <nav className="flex-1 space-y-0.5 overflow-y-auto px-3 py-4">
+          {navItems.map((item) => {
             const isActive =
               item.href === "/dashboard"
                 ? pathname === "/dashboard"
                 : pathname === item.href || pathname.startsWith(item.href + "/");
-            const startsSection =
-              index === 0 || navItems[index - 1].section !== item.section;
 
             return (
-              <div key={item.href}>
-                {startsSection && !collapsed && (
-                  <p
-                    className={cn(
-                      "eyebrow hidden px-2.5 pb-1.5 md:block",
-                      index === 0 ? "pt-1" : "pt-4"
-                    )}
-                  >
-                    {item.section}
-                  </p>
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={() => {
+                  if (!pinned) setRailOpen(false);
+                }}
+                className={cn(
+                  "group flex items-center gap-3 border-l-2 px-3 py-2.5 text-[13px] font-medium transition-colors",
+                  isActive
+                    ? "border-signal bg-signal/8 text-paper"
+                    : "border-transparent text-muted hover:bg-white/[0.04] hover:text-paper"
                 )}
-                {startsSection && collapsed && index > 0 && (
-                  <div className="mx-2 my-2 hidden h-px bg-rule md:block" />
-                )}
-                <Link
-                  href={item.href}
-                  title={collapsed ? item.label : undefined}
+              >
+                <span
                   className={cn(
-                    "relative flex shrink-0 items-center gap-2.5 rounded-[var(--radius)] px-2.5 py-2 text-[13px] font-medium transition-colors md:shrink",
-                    collapsed && "justify-center px-0",
-                    isActive
-                      ? "bg-raised text-paper"
-                      : "text-muted hover:bg-raised/60 hover:text-paper"
+                    "font-mono text-[10px] tabular-nums",
+                    isActive ? "text-signal" : "text-faint group-hover:text-muted"
                   )}
                 >
-                  {isActive && (
-                    <span
-                      aria-hidden
-                      className="absolute left-0 top-1.5 bottom-1.5 w-[2px] rounded-full bg-signal-text hidden md:block"
-                    />
+                  {item.num}
+                </span>
+                <item.icon
+                  className={cn(
+                    "h-3.5 w-3.5 shrink-0",
+                    isActive ? "text-signal" : "text-faint group-hover:text-paper"
                   )}
-                  <item.icon
-                    className={cn(
-                      "h-4 w-4 shrink-0",
-                      isActive ? "text-signal-text" : "text-faint"
-                    )}
-                  />
-                  {!collapsed && <span className="truncate">{item.label}</span>}
-                </Link>
-              </div>
+                />
+                <span className="truncate">{item.label}</span>
+              </Link>
             );
           })}
         </nav>
 
-        {collapsed && (
-          <button
-            onClick={() => setCollapsed(false)}
-            aria-label="Déplier la barre latérale"
-            className="hidden items-center justify-center border-t border-rule py-2.5 text-faint hover:bg-raised hover:text-paper md:flex"
-          >
-            <ChevronLeft className="h-4 w-4 rotate-180" />
-          </button>
-        )}
-
-        <div className="hidden border-t border-rule px-3 py-3 md:block">
-          <div className={cn("flex items-center gap-2.5", collapsed && "justify-center")}>
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--radius)] border border-rule-strong bg-surface font-mono text-[11px] font-medium text-paper">
+        <div className="border-t border-rule px-4 py-3.5">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--radius)] border border-signal/40 bg-signal/10 font-mono text-[11px] font-bold text-signal">
               {user?.name?.charAt(0)?.toUpperCase() ?? "?"}
             </span>
-            {!collapsed && (
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-[13px] font-medium leading-tight text-paper">
-                  {user?.name ?? "Compte"}
-                </p>
-                <p className="truncate font-mono text-[11px] text-faint">
-                  {user?.email ?? ""}
-                </p>
-              </div>
-            )}
-            {!collapsed && (
-              <button
-                onClick={handleLogout}
-                title="Se déconnecter"
-                aria-label="Se déconnecter"
-                className="rounded-[var(--radius)] p-1.5 text-faint transition-colors hover:bg-raised hover:text-brick"
-              >
-                <LogOut className="h-3.5 w-3.5" />
-              </button>
-            )}
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[12.5px] font-semibold leading-tight text-paper">
+                {user?.name ?? "Compte"}
+              </p>
+              <p className="truncate font-mono text-[10.5px] text-faint">
+                {user?.email ?? ""}
+              </p>
+            </div>
+            <button
+              onClick={handleLogout}
+              title="Se déconnecter"
+              aria-label="Se déconnecter"
+              className="rounded-[var(--radius)] p-1.5 text-faint transition-colors hover:bg-brick/15 hover:text-brick"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+            </button>
           </div>
+          {!pinned && (
+            <p className="mt-3 font-mono text-[10px] leading-relaxed text-faint">
+              Survolez le bord gauche · l&apos;écran reste libre
+            </p>
+          )}
         </div>
       </aside>
 
-      <main className="flex-1 overflow-auto bg-ground">{children}</main>
+      <main
+        className={cn(
+          "flex-1 overflow-auto bg-transparent",
+          !pinned && "md:pl-2"
+        )}
+      >
+        {children}
+      </main>
     </div>
   );
 }

@@ -155,6 +155,7 @@ export default function WorkflowBuilderPage() {
   const workflowId = Number(params.id);
   const queryClient = useQueryClient();
   const [reactFlowInstance, setReactFlowInstance] = useState<ReactFlowInstance | null>(null);
+  const [canvasMode, setCanvasMode] = useState<"3d" | "flat">("3d");
   // The last run this tab started, kept after the poll ends so the toolbar can
   // still offer a way into it (#115) — the toast is gone by then.
   const [lastExecutionId, setLastExecutionId] = useState<number | null>(null);
@@ -1117,28 +1118,36 @@ export default function WorkflowBuilderPage() {
             </div>
           )}
 
+          {/* 3D / Flat perspective toggle */}
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setCanvasMode((m) => (m === "3d" ? "flat" : "3d"))}
+            title="Basculer l'affichage 3D / à plat"
+          >
+            {canvasMode === "3d" ? "3D" : "À plat"}
+          </Button>
+
           {/* Save button */}
           <Button
             variant="outline"
             size="sm"
-            className="border-rule-strong text-paper hover:bg-raised"
             onClick={handleSave}
             disabled={isSaving || !isDirty}
             title="Enregistrer (Ctrl+S)"
           >
-            <Save className="h-4 w-4 mr-1" />
-            {isSaving ? "Sauvegarde..." : "Sauvegarder"}
+            <Save className="h-3.5 w-3.5" />
+            {isSaving ? "Sauvegarde…" : "Sauvegarder"}
           </Button>
 
           {/* Execute button */}
           <Button
             size="sm"
-            className="bg-ok hover:bg-ok text-ground"
             onClick={handleExecute}
             disabled={executeMutation.isPending || isExecuting}
           >
-            <Play className="h-4 w-4 mr-1" />
-            {executeMutation.isPending || isExecuting ? "Exécution..." : "Exécuter"}
+            <Play className="h-3.5 w-3.5" />
+            {executeMutation.isPending || isExecuting ? "Exécution…" : "Exécuter"}
           </Button>
 
           {/* A way back into the last run once the toast is gone (#115). */}
@@ -1261,7 +1270,12 @@ export default function WorkflowBuilderPage() {
         {/* overscroll-x-none: Chrome and Edge turn a two-finger horizontal swipe
             into history navigation unless an element claims that axis, which is
             why vertical panning worked and horizontal did not (#111). */}
-        <div className="flex-1 bg-ground overscroll-x-none" ref={canvasRef}>
+        <div
+          className="builder-stage flex-1 overflow-hidden overscroll-x-none"
+          data-canvas-mode={canvasMode}
+          ref={canvasRef}
+        >
+          {canvasMode === "3d" && <div className="builder-floor" aria-hidden />}
           <ReactFlowProvider>
             <ReactFlow
               nodes={nodes}
@@ -1312,20 +1326,12 @@ export default function WorkflowBuilderPage() {
                   className="bg-surface border-rule"
                   nodeColor={(n) => {
                     const type = n.type;
-                    if (type === "trigger") return "#22c55e";
-                    if (type === "webhook") return "#8b5cf6";
-                    if (type === "condition") return "#f59e0b";
-                    if (type === "delay") return "#3b82f6";
-                    if (type === "http_request") return "#0ea5e9";
-                    if (type === "email") return "#ec4899";
-                    if (type === "transform") return "#06b6d4";
-                    if (type === "code") return "#14b8a6";
-                    if (type === "error_handler") return "#f97316";
-                    if (type === "approval") return "#ec4899";
-                    if (type === "ai") return "#8b5cf6";
-                    return "#8b5cf6";
+                    if (type === "trigger" || type === "webhook" || type === "schedule") return "#ffd400";
+                    if (type === "error_handler") return "#ff2740";
+                    if (type === "condition" || type === "approval") return "#e5b82e";
+                    return "rgba(255, 212, 0, 0.45)";
                   }}
-                  maskColor="rgba(9,9,11,0.7)"
+                  maskColor="rgba(5,5,6,0.78)"
                 />
               )}
             </ReactFlow>

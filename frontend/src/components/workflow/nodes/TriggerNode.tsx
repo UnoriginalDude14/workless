@@ -2,7 +2,6 @@
 
 import { memo } from "react";
 import { Handle, Position, type NodeProps, type Node } from "@xyflow/react";
-import { nodeAccent, nodeBorder, nodeInk, nodeTint } from "@/lib/node-ink";
 import { Zap, XCircle } from "lucide-react";
 
 type TriggerNodeData = {
@@ -15,44 +14,52 @@ type TriggerNodeType = Node<TriggerNodeData, "trigger">;
 
 function TriggerNode({ data, selected }: NodeProps<TriggerNodeType>) {
   const execStatus = data.executionStatus;
-  const iconColor = execStatus ? nodeInk(execStatus) : nodeAccent("trigger");
-  const pulseClass =
-    execStatus === "pending" || execStatus === "running" ? "animate-pulse" : "";
-  const selectedClass = selected
-    ? "ring-2 ring-signal-text ring-offset-2 ring-offset-ground"
-    : "";
+
+  const stateClass = [
+    selected ? "is-selected" : "",
+    execStatus === "failed" ? "is-failed" : "",
+    execStatus === "completed" ? "is-completed" : "",
+    execStatus === "running" || execStatus === "pending" ? "animate-pulse" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
 
   return (
-    <div
-      className={`relative min-w-[180px] rounded-[var(--radius)] border bg-surface px-3.5 py-2.5 text-paper transition-colors ${pulseClass} ${selectedClass}`}
-      style={{ borderColor: nodeBorder(execStatus, "trigger") }}
-    >
-      <Handle type="target" position={Position.Top} />
-      <div className="flex items-center gap-2.5">
-        <div
-          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[4px]"
-          style={{ backgroundColor: nodeTint(execStatus, "trigger") }}
-        >
+    <div className="node3d-wrap">
+      <div className={`node3d-slab min-w-[204px] px-4 py-3 text-paper ${stateClass}`}>
+        <Handle type="target" position={Position.Top} />
+        <div className="flex items-start justify-between gap-2">
+          <p className="font-mono text-[9.5px] uppercase tracking-[0.2em] text-signal">
+            déclencheur
+          </p>
           {execStatus === "failed" ? (
-            <XCircle className="h-4 w-4" style={{ color: nodeInk("failed") }} />
+            <XCircle className="h-3.5 w-3.5 text-brick" />
           ) : (
-            <Zap className="h-4 w-4" style={{ color: iconColor }} />
+            <Zap className="h-3.5 w-3.5 text-signal" />
           )}
         </div>
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-[13px] font-medium text-paper">
-            {data.label || "Déclencheur"}
-          </p>
-          <p className="font-mono text-[10px] text-faint">déclencheur</p>
+        <p className="mt-1.5 truncate text-[14px] font-bold tracking-tight text-paper">
+          {data.label || "Déclencheur"}
+        </p>
+        <div className="mt-2.5 flex items-center justify-between border-t border-rule pt-2">
+          <span
+            className={`stamp ${
+              execStatus === "failed"
+                ? "text-brick"
+                : execStatus === "completed"
+                  ? "text-good"
+                  : "text-signal"
+            }`}
+          >
+            {execStatus === "failed"
+              ? "échoué"
+              : execStatus === "completed"
+                ? "terminé"
+                : "entrée"}
+          </span>
         </div>
-        {execStatus === "running" && (
-          <span className="h-2 w-2 rounded-full bg-ochre animate-ping" />
-        )}
-        {execStatus === "completed" && (
-          <span className="font-mono text-[12px] text-ok">✓</span>
-        )}
+        <Handle type="source" position={Position.Bottom} />
       </div>
-      <Handle type="source" position={Position.Bottom} />
     </div>
   );
 }

@@ -1,9 +1,9 @@
 "use client";
 
 import { memo } from "react";
-import { Handle, Position, type NodeProps, type Node } from "@xyflow/react";
-import { nodeInk, nodeTint } from "@/lib/node-ink";
-import { Code, XCircle } from "lucide-react";
+import type { NodeProps, Node } from "@xyflow/react";
+import { Code } from "lucide-react";
+import { SlabNode } from "./SlabNode";
 
 type TransformNodeData = {
   label?: string;
@@ -14,60 +14,14 @@ type TransformNodeData = {
 type TransformNodeType = Node<TransformNodeData, "transform">;
 
 function TransformNode({ data, selected }: NodeProps<TransformNodeType>) {
-  const execStatus = data.executionStatus;
-
-  const getBorderColor = () => nodeInk(execStatus);
-
-  const getPulseClass = () => {
-    if (execStatus === "pending") return "animate-pulse";
-    if (execStatus === "running") return "animate-pulse";
-    return "";
-  };
-
-  const getSelectedShadow = () => {
-    if (selected) {
-      return "outline outline-1 outline-signal outline-offset-2";
-    }
-    return "";
-  };
-
   return (
-    <div
-      className={`relative px-5 py-3 rounded-none bg-raised text-paper border-2 transition-shadow ${getPulseClass()} ${getSelectedShadow()}`}
-      style={{ borderColor: getBorderColor() }}
-    >
-      <Handle
-        type="target"
-        position={Position.Top}
-        className="!bg-rule-strong !border-rule-strong !w-3 !h-3"
-      />
-      <div className="flex items-center gap-2">
-        <div
-          className="flex items-center justify-center w-7 h-7 rounded-none"
-          style={{ backgroundColor: execStatus === "failed" ? nodeTint("failed") : nodeTint(execStatus) }}
-        >
-          {execStatus === "failed" ? (
-            <XCircle className="h-4 w-4" style={{ color: nodeInk("failed") }} />
-          ) : (
-            <Code className="h-4 w-4" style={{ color: getBorderColor() }} />
-          )}
-        </div>
-        <span className="text-sm font-medium text-paper">
-          {data.label || "Transform"}
-        </span>
-        {execStatus === "running" && (
-          <span className="w-2 h-2 rounded-none bg-current animate-ping" />
-        )}
-        {execStatus === "completed" && (
-          <span className="text-ok text-xs">✓</span>
-        )}
-      </div>
-      <Handle
-        type="source"
-        position={Position.Bottom}
-        className="!bg-rule-strong !border-rule-strong !w-3 !h-3"
-      />
-    </div>
+    <SlabNode
+      typeLabel="transformation"
+      label={data.label || "Transform"}
+      icon={Code}
+      selected={selected}
+      execStatus={data.executionStatus}
+    />
   );
 }
 

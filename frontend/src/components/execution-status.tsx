@@ -1,8 +1,8 @@
 import { STATUS_INK, STATUS_LABELS } from "@/lib/status-styles";
 
 /**
- * A status as a clean dot + French label. Colour strictly denotes run outcome
- * (emerald = succeeded, crimson = failed, amber = active/partial, zinc = idle).
+ * Sharp square status stamp: a 7px square + uppercase mono French label.
+ * Emerald = réussi, crimson = échoué, gold/ochre = en cours / en pause.
  */
 export function ExecutionStatus({
   status,
