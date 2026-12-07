@@ -43,6 +43,7 @@ class StepRunnerService
             'discord_message' => new DiscordRunner,
             'slack_message' => new SlackRunner,
             'telegram_message' => new TelegramRunner,
+            'whatsapp_message' => new WhatsAppRunner,
             'transform' => new TransformRunner,
             'error_handler' => new ErrorHandlerRunner,
             'code' => new CodeRunner,
@@ -51,6 +52,7 @@ class StepRunnerService
             'database_query' => new DatabaseQueryRunner,
             'sub_workflow' => new SubWorkflowRunner,
             'file_upload' => new FileUploadRunner,
+            'image' => new ImageRunner,
             'loop' => new LoopRunner,
 
             // An agent, not a completion: off by default (WORKLESS_AGENT_ENABLED).

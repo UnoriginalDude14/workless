@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Log;
  * Credentials are never hard-coded: the step config may carry an api_key,
  * otherwise the provider's environment variable is used.
  */
-class AiRunner implements StepRunnerInterface
+class AiRunner implements DescribesConfig, StepRunnerInterface
 {
     use InterpolatesInput;
 
@@ -34,6 +34,15 @@ class AiRunner implements StepRunnerInterface
         'ollama' => [
             'endpoint' => 'http://localhost:11434/v1',
             'model' => 'llama3.2',
+            'env_key' => null,
+        ],
+        // Anything that speaks the OpenAI chat-completions dialect: LM Studio,
+        // vLLM, OpenRouter, a gateway in front of your own weights. No default
+        // endpoint on purpose — a silent fallback would post your prompt to
+        // api.openai.com when you meant your own machine.
+        'custom' => [
+            'endpoint' => null,
+            'model' => null,
             'env_key' => null,
         ],
     ];
@@ -61,6 +70,14 @@ class AiRunner implements StepRunnerInterface
         }
 
         $model = trim((string) ($config['model'] ?? '')) ?: $settings['model'];
+
+        if ($provider === 'custom' && ($model === null || $model === '')) {
+            return [
+                'success' => false,
+                'error' => 'A custom provider needs a model name: it is whatever your server exposes (llama3.2, qwen2.5:14b, …).',
+            ];
+        }
+
         $prompt = $this->interpolate($promptTemplate, $input);
 
         $system = trim((string) ($config['system'] ?? ''));
@@ -78,7 +95,17 @@ class AiRunner implements StepRunnerInterface
             ];
         }
 
-        $baseUrl = rtrim(trim((string) ($config['base_url'] ?? '')) ?: $settings['endpoint'], '/');
+        $configuredBaseUrl = rtrim(trim((string) ($config['base_url'] ?? '')), '/');
+
+        if ($provider === 'custom' && $configuredBaseUrl === '') {
+            return [
+                'success' => false,
+                'error' => 'A custom provider needs a base_url, e.g. http://host.docker.internal:1234/v1 (LM Studio) or https://openrouter.ai/api/v1.',
+            ];
+        }
+
+        $baseUrl = $configuredBaseUrl !== '' ? $configuredBaseUrl : rtrim((string) $settings['endpoint'], '/');
+
         if ($provider === 'ollama' && ! str_ends_with($baseUrl, '/v1')) {
             $baseUrl .= '/v1';
         }
@@ -256,6 +283,60 @@ class AiRunner implements StepRunnerInterface
                 ],
             ],
             'message' => "AI step completed with anthropic ({$model}).",
+        ];
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function describe(): array
+    {
+        return [
+            [
+                'key' => 'provider',
+                'label' => 'Provider',
+                'type' => 'select',
+                'default' => 'openai',
+                'options' => [
+                    ['value' => 'openai', 'label' => 'OpenAI — api.openai.com'],
+                    ['value' => 'anthropic', 'label' => 'Anthropic — api.anthropic.com'],
+                    ['value' => 'ollama', 'label' => 'Ollama — local, no key'],
+                    ['value' => 'custom', 'label' => 'Custom — any OpenAI-compatible endpoint'],
+                ],
+                'help' => '`custom` is the one to pick for a model you host: LM Studio, vLLM, llama.cpp server, Ollama on another machine, or a gateway. It speaks /chat/completions.',
+            ],
+            [
+                'key' => 'base_url',
+                'label' => 'Base URL',
+                'type' => 'text',
+                'placeholder' => 'http://127.0.0.1:1234/v1',
+                'help' => 'Required for `custom`. Ollama defaults to http://localhost:11434/v1; leave empty elsewhere to use the provider default.',
+            ],
+            [
+                'key' => 'model',
+                'label' => 'Model',
+                'type' => 'text',
+                'placeholder' => '(provider default)',
+                'help' => 'The exact name the endpoint expects, for example `qwen3:8b` or `deepseek-v4.1`.',
+            ],
+            [
+                'key' => 'api_key',
+                'label' => 'API key',
+                'type' => 'password',
+                'help' => 'Optional for `custom` and `ollama`. Otherwise set OPENAI_API_KEY / ANTHROPIC_API_KEY in the backend environment.',
+            ],
+            [
+                'key' => 'prompt',
+                'label' => 'Prompt',
+                'type' => 'textarea',
+                'required' => true,
+                'placeholder' => "Résume ce texte en 5 puces :\n{{input}}",
+                'help' => '`{{input}}` inserts everything the previous step produced; `{{response}}` the previous AI reply.',
+            ],
+            ['key' => 'system', 'label' => 'System prompt', 'type' => 'textarea'],
+            ['key' => 'temperature', 'label' => 'Temperature', 'type' => 'number', 'default' => 0.7],
+            ['key' => 'max_tokens', 'label' => 'Max tokens', 'type' => 'number', 'default' => 1024],
+            ['key' => 'timeout', 'label' => 'Timeout (s)', 'type' => 'number', 'default' => 60],
         ];
     }
 

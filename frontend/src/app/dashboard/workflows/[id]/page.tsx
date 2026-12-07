@@ -45,7 +45,9 @@ import {
   RotateCcw,
   UserCheck,
   Sparkles,
+  Image as ImageIcon,
   MessageSquare,
+  MessageCircle,
   Database,
   Layers,
   Upload,
@@ -130,9 +132,11 @@ const paletteItems: PaletteItem[] = [
   { type: "loop", label: "Loop", category: "action", icon: <RotateCcw className="h-3.5 w-3.5" /> },
   { type: "approval", label: "Approval", category: "action", icon: <UserCheck className="h-3.5 w-3.5" /> },
   { type: "ai", label: "AI", category: "action", icon: <Sparkles className="h-3.5 w-3.5" /> },
+  { type: "image", label: "Image", category: "action", icon: <ImageIcon className="h-3.5 w-3.5" /> },
   { type: "slack_message", label: "Slack", category: "action", icon: <MessageSquare className="h-3.5 w-3.5" /> },
   { type: "discord_message", label: "Discord", category: "action", icon: <MessageSquare className="h-3.5 w-3.5" /> },
   { type: "telegram_message", label: "Telegram", category: "action", icon: <MessageSquare className="h-3.5 w-3.5" /> },
+  { type: "whatsapp_message", label: "WhatsApp", category: "action", icon: <MessageCircle className="h-3.5 w-3.5" /> },
   { type: "database_query", label: "SQL (lecture)", category: "action", icon: <Database className="h-3.5 w-3.5" /> },
   { type: "sub_workflow", label: "Sous-workflow", category: "action", icon: <Layers className="h-3.5 w-3.5" /> },
   { type: "file_upload", label: "Écrire un fichier", category: "action", icon: <Upload className="h-3.5 w-3.5" /> },
@@ -1363,7 +1367,7 @@ export default function WorkflowBuilderPage() {
               <div className="space-y-1">
                 <div className="flex items-center justify-between text-xs">
                   <span className="text-faint">Steps complétés</span>
-                  <span className="text-green-400">{completedSteps.length}</span>
+                  <span className="text-ok">{completedSteps.length}</span>
                 </div>
                 <div className="flex items-center justify-between text-xs">
                   <span className="text-faint">En cours</span>

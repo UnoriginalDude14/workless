@@ -64,26 +64,13 @@ const HTTP_PRESETS: { label: string; config: Record<string, unknown> }[] = [
  * silently.
  */
 export const KNOWN_STEP_TYPES = new Set([
+  // Triggers are not runners: the schedule field is a cron widget and a webhook
+  // gets its URL from the engine. `database_query` lists datasets that only the
+  // server knows. Everything else describes itself through `GET /api/steps/types`.
+  "schedule",
   "trigger",
   "webhook",
-  "http_request",
-  "condition",
-  "delay",
-  "email",
-  "email_send",
-  "discord_message",
-  "slack_message",
-  "telegram_message",
-  "schedule",
   "database_query",
-  "sub_workflow",
-  "file_upload",
-  "transform",
-  "code",
-  "error_handler",
-  "approval",
-  "loop",
-  "ai",
 ]);
 
 /**
@@ -101,117 +88,10 @@ export function getFieldsForStepType(stepType: string, datasets: string[] = []):
       return [{ key: "label", label: "Label", type: "text", placeholder: "Chaque matin" }];
     case "trigger":
     case "webhook":
-      return [
-        { key: "label", label: "Label", type: "text", placeholder: "Nom du déclencheur" },
-        { key: "webhook_url", label: "Webhook URL", type: "text", placeholder: "https://..." },
-      ];
-    case "http_request":
-      return [
-        { key: "label", label: "Label", type: "text", placeholder: "HTTP Request" },
-        {
-          key: "method",
-          label: "Method",
-          type: "select",
-          help: "GET reads, POST creates, PUT/PATCH updates, DELETE removes. The server sends the request, not your browser.",
-          options: [
-            { label: "GET", value: "GET" },
-            { label: "POST", value: "POST" },
-            { label: "PUT", value: "PUT" },
-            { label: "DELETE", value: "DELETE" },
-          ],
-        },
-        {
-          key: "url",
-          label: "URL",
-          type: "text",
-          placeholder: "https://api.example.com/endpoint",
-          help: "The full address, called by the Workless server (not by your browser). It must be reachable from the backend container; private and loopback addresses are refused.",
-        },
-        {
-          key: "headers",
-          label: "Headers (JSON)",
-          type: "textarea",
-          placeholder: '{"Authorization": "Bearer {{token}}"}',
-          help: 'A JSON object, one header per line. {{field}} is replaced by the value the previous step produced.',
-        },
-        {
-          key: "body",
-          label: "Body",
-          type: "textarea",
-          placeholder: '{"key": "{{value}}"}',
-          help: "Sent as-is with POST, PUT, PATCH and DELETE. {{field}} is interpolated here too.",
-        },
-        {
-          key: "timeout",
-          label: "Timeout (seconds)",
-          type: "number",
-          placeholder: "30",
-          help: "Past this, the step fails with the cURL error instead of hanging the run.",
-        },
-      ];
-    case "condition":
-      return [
-        { key: "label", label: "Label", type: "text", placeholder: "Condition" },
-        { key: "field", label: "Field", type: "text", placeholder: "data.status" },
-        {
-          key: "operator",
-          label: "Operator",
-          type: "select",
-          options: [
-            { label: "==", value: "==" },
-            { label: "!=", value: "!=" },
-            { label: ">", value: ">" },
-            { label: "<", value: "<" },
-            { label: "contains", value: "contains" },
-          ],
-        },
-        { key: "value", label: "Value", type: "text", placeholder: "active" },
-      ];
-    case "delay":
-      return [
-        { key: "label", label: "Label", type: "text", placeholder: "Delay" },
-        { key: "delay_seconds", label: "Delay (seconds)", type: "number", placeholder: "60" },
-      ];
-    case "email":
-    case "email_send":
-      return [
-        { key: "label", label: "Label", type: "text", placeholder: "Send Email" },
-        { key: "to", label: "To", type: "text", placeholder: "user@example.com" },
-        { key: "subject", label: "Subject", type: "text", placeholder: "Hello!" },
-        { key: "body", label: "Body", type: "textarea", placeholder: "Email content..." },
-      ];
-    case "discord_message":
-      return [
-        { key: "label", label: "Label", type: "text", placeholder: "Discord message" },
-        { key: "webhook_url", label: "Webhook URL", type: "text", placeholder: "https://discord.com/api/webhooks/…" },
-        { key: "content", label: "Message", type: "textarea", placeholder: "Deploy {{status}} terminé." },
-        { key: "username", label: "Bot name", type: "text", placeholder: "(optional) Workless" },
-      ];
-    case "slack_message":
-      return [
-        { key: "label", label: "Label", type: "text", placeholder: "Slack message" },
-        { key: "webhook_url", label: "Webhook URL", type: "text", placeholder: "https://hooks.slack.com/services/…" },
-        { key: "text", label: "Message", type: "textarea", placeholder: "Deploy {{status}} terminé." },
-        { key: "channel", label: "Channel override", type: "text", placeholder: "(optional) #alerts" },
-      ];
-    case "telegram_message":
-      return [
-        { key: "label", label: "Label", type: "text", placeholder: "Telegram message" },
-        { key: "bot_token", label: "Bot token", type: "password", placeholder: "123456:ABC… (or TELEGRAM_BOT_TOKEN)" },
-        { key: "chat_id", label: "Chat ID", type: "text", placeholder: "-1001234567890" },
-        { key: "text", label: "Message", type: "textarea", placeholder: "Deploy {{status}} terminé." },
-        {
-          key: "parse_mode",
-          label: "Parse mode",
-          type: "select",
-          options: [
-            { label: "Plain text", value: "" },
-            { label: "HTML", value: "HTML" },
-            { label: "Markdown", value: "Markdown" },
-            { label: "MarkdownV2", value: "MarkdownV2" },
-          ],
-        },
-      ];
+      // The URL is not a field: the engine mints it when the trigger is created,
+      // and the block below this form shows it with a copy button. A text input
+      // here only invited people to type the wrong thing into it.
+      return [{ key: "label", label: "Label", type: "text", placeholder: "Nom du déclencheur" }];
     case "database_query":
       return [
         { key: "label", label: "Label", type: "text", placeholder: "Database query" },
@@ -219,133 +99,16 @@ export function getFieldsForStepType(stepType: string, datasets: string[] = []):
           key: "dataset",
           label: "Dataset",
           type: "select",
-          help: "Your workspace's rows of that table. Free SQL is not offered here: the engine writes the query so it cannot read another workspace.",
+          help: "Les lignes de cette table dans votre workspace. Le SQL libre n'est pas proposé ici : le moteur écrit la requête, donc il ne peut pas lire un autre workspace.",
           options: (datasets.length > 0 ? datasets : ["executions", "workflows", "steps"]).map((name) => ({
             label: name,
             value: name,
           })),
         },
-        { key: "limit", label: "Row limit", type: "number", placeholder: "100", help: "Capped at 1000 by the runner." },
-      ];
-    case "sub_workflow":
-      return [
-        { key: "label", label: "Label", type: "text", placeholder: "Run sub-workflow" },
-        { key: "workflow_id", label: "Workflow ID", type: "number", placeholder: "12" },
-        { key: "workflow", label: "…or workflow name", type: "text", placeholder: "Send invoice" },
-        { key: "max_depth", label: "Max nesting depth", type: "number", placeholder: "3" },
-      ];
-    case "file_upload":
-      return [
-        { key: "label", label: "Label", type: "text", placeholder: "Write file" },
-        { key: "disk", label: "Disk", type: "text", placeholder: "local" },
-        { key: "path", label: "Path", type: "text", placeholder: "exports/report.csv" },
-        { key: "filename", label: "Filename (if path ends with /)", type: "text", placeholder: "report.csv" },
-        { key: "content", label: "Content", type: "textarea", placeholder: "{{response}}" },
-        {
-          key: "base64",
-          label: "Content is base64",
-          type: "select",
-          options: [
-            { label: "No", value: "" },
-            { label: "Yes", value: "1" },
-          ],
-        },
-      ];
-    case "transform":
-      return [
-        { key: "label", label: "Label", type: "text", placeholder: "Transform" },
-        {
-          key: "operation",
-          label: "Operation",
-          type: "select",
-          help: "What to do with the value. The next step reads the result under `result`.",
-          options: [
-            { label: "Read a field", value: "json_path" },
-            { label: "Concatenate fields", value: "concat" },
-            { label: "Format a template", value: "format" },
-            { label: "Uppercase", value: "upper" },
-            { label: "Lowercase", value: "lower" },
-            { label: "Trim", value: "trim" },
-            { label: "Prefix and suffix", value: "prefix_suffix" },
-          ],
-        },
-        { key: "source_field", label: "Source field", type: "text", placeholder: "data.name" },
-        { key: "fields", label: "Fields to join (concat only)", type: "text", placeholder: "first_name, last_name" },
-        { key: "separator", label: "Separator (concat only)", type: "text", placeholder: ", " },
-        { key: "template", label: "Template (format only)", type: "text", placeholder: "Hello {{name}}" },
-        { key: "prefix", label: "Prefix (prefix_suffix only)", type: "text", placeholder: "Invoice " },
-        { key: "suffix", label: "Suffix (prefix_suffix only)", type: "text", placeholder: " €" },
-      ];
-    case "code":
-      return [
-        { key: "label", label: "Label", type: "text", placeholder: "Code" },
-        { key: "code", label: "Code", type: "textarea", placeholder: "// Write your JavaScript code here" },
-        { key: "timeout", label: "Timeout (seconds)", type: "number", placeholder: "5" },
-      ];
-    case "error_handler":
-      // The runner reads no config: it reports the failure it was routed. The
-      // old selects wrote keys nothing ever read.
-      return [{ key: "label", label: "Label", type: "text", placeholder: "Error Handler" }];
-    case "approval":
-      return [
-        { key: "label", label: "Label", type: "text", placeholder: "Approval step" },
-        { key: "message", label: "Message", type: "textarea", placeholder: "Message to reviewer..." },
-        {
-          key: "approval_options",
-          label: "Approval Options",
-          type: "select",
-          options: [
-            { label: "Single approver", value: "single" },
-            { label: "Any approver", value: "any" },
-            { label: "All approvers", value: "all" },
-          ],
-        },
-      ];
-    case "loop":
-      return [
-        { key: "label", label: "Label", type: "text", placeholder: "Loop" },
-        { key: "max_iterations", label: "Max Iterations", type: "number", placeholder: "3" },
-        { key: "condition_field", label: "Exit Condition Field", type: "text", placeholder: "(optional) e.g. data.status" },
-        {
-          key: "condition_operator",
-          label: "Exit Condition Operator",
-          type: "select",
-          options: [
-            { label: "None", value: "" },
-            { label: "==", value: "==" },
-            { label: "!=", value: "!=" },
-            { label: ">", value: ">" },
-            { label: "<", value: "<" },
-          ],
-        },
-        { key: "condition_value", label: "Exit Condition Value", type: "text", placeholder: "(optional) e.g. done" },
-      ];
-    case "ai":
-      return [
-        { key: "label", label: "Label", type: "text", placeholder: "AI step" },
-        {
-          key: "provider",
-          label: "Provider",
-          type: "select",
-          options: [
-            { label: "OpenAI", value: "openai" },
-            { label: "Anthropic", value: "anthropic" },
-            { label: "Ollama (Local)", value: "ollama" },
-          ],
-        },
-        { key: "model", label: "Model", type: "text", placeholder: "gpt-4o-mini" },
-        { key: "system", label: "System Prompt", type: "textarea", placeholder: "(optional) You are a helpful assistant..." },
-        { key: "prompt", label: "Prompt", type: "textarea", placeholder: "Use {{field}} or {{input}} to inject data from previous steps" },
-        { key: "api_key", label: "API Key", type: "password", placeholder: "sk-... (or set OPENAI_API_KEY in .env)" },
-        { key: "base_url", label: "Base URL", type: "text", placeholder: "(optional) https://api.openai.com/v1" },
-        { key: "temperature", label: "Temperature", type: "number", placeholder: "0.7" },
-        { key: "max_tokens", label: "Max Tokens", type: "number", placeholder: "1024" },
-        { key: "timeout", label: "Timeout (seconds)", type: "number", placeholder: "60" },
+        { key: "limit", label: "Row limit", type: "number", placeholder: "100", help: "Plafonné à 1000 par le runner." },
       ];
     default:
-      return [
-        { key: "label", label: "Label", type: "text", placeholder: "Step label" },
-      ];
+      return [{ key: "label", label: "Label", type: "text", placeholder: "Step label" }];
   }
 }
 
@@ -394,6 +157,7 @@ export default function StepConfigPanel({
     type: field.type,
     placeholder: field.placeholder,
     options: field.options,
+    help: field.help,
   }));
   const fields =
     hasHandWrittenForm || describedFields.length === 0
@@ -437,6 +201,25 @@ export default function StepConfigPanel({
     onSuccess: () => {
       toast.success("Token regénéré");
       setRegenerateConfirm(false);
+    },
+    onError: (err: Error) => {
+      toast.error("Erreur: " + err.message);
+    },
+  });
+
+  // The secret is returned once, when it is set. Keep it in local state so the
+  // panel can show it immediately, and remember which mode we are in without
+  // refetching (the query does not invalidate itself).
+  const [revealedSecret, setRevealedSecret] = useState<string | null>(null);
+  const [signatureEnabled, setSignatureEnabled] = useState<boolean | null>(null);
+  const signatureOn = signatureEnabled ?? webhook?.signature_enabled ?? false;
+
+  const secretMutation = useMutation({
+    mutationFn: (secret: string | null) => webhooksApi.setSecret(webhook!.id, secret),
+    onSuccess: (res, secret) => {
+      setSignatureEnabled(secret !== null);
+      setRevealedSecret(secret === null ? null : res.data?.secret ?? secret);
+      toast.success(secret === null ? "Signature retirée" : "Secret généré");
     },
     onError: (err: Error) => {
       toast.error("Erreur: " + err.message);
@@ -682,16 +465,16 @@ export default function StepConfigPanel({
           </div>
         )}
         {stepType === "code" && (
-          <div className="rounded-none border border-cyan-900/50 bg-cyan-950/20 p-3">
-            <p className="text-xs text-cyan-400 leading-relaxed">
-              The code runs in a sandboxed Node.js VM. Use <code className="text-cyan-300 font-mono text-[11px] bg-cyan-950/50 px-1 rounded">return</code> to output data. Input is available in <code className="text-cyan-300 font-mono text-[11px] bg-cyan-950/50 px-1 rounded">input</code> object.
+          <div className="rounded-none border border-rule bg-ground/40 p-3">
+            <p className="text-xs text-muted leading-relaxed">
+              The code runs in a sandboxed Node.js VM. Use <code className="text-paper font-mono text-[11px] bg-raised px-1">return</code> to output data. Input is available in <code className="text-paper font-mono text-[11px] bg-raised px-1">input</code> object.
             </p>
           </div>
         )}
         {stepType === "ai" && (
-          <div className="rounded-none border border-purple-900/50 bg-purple-950/20 p-3">
-            <p className="text-xs text-purple-300 leading-relaxed">
-              The reply is stored as <code className="text-purple-200 font-mono text-[11px] bg-purple-950/50 px-1 rounded">response</code> for the next steps. Interpolate upstream data with <code className="text-purple-200 font-mono text-[11px] bg-purple-950/50 px-1 rounded">{"{{field}}"}</code> or the whole payload with <code className="text-purple-200 font-mono text-[11px] bg-purple-950/50 px-1 rounded">{"{{input}}"}</code>. Ollama runs locally, no key required.
+          <div className="rounded-none border border-rule bg-ground/40 p-3">
+            <p className="text-xs text-muted leading-relaxed">
+              The reply is stored as <code className="text-paper font-mono text-[11px] bg-raised px-1">response</code> for the next steps. Interpolate upstream data with <code className="text-paper font-mono text-[11px] bg-raised px-1">{"{{field}}"}</code> or the whole payload with <code className="text-paper font-mono text-[11px] bg-raised px-1">{"{{input}}"}</code>. Ollama runs locally, no key required.
             </p>
           </div>
         )}
@@ -704,7 +487,7 @@ export default function StepConfigPanel({
             <label className="flex items-center gap-2 text-xs text-muted">
               <input
                 type="checkbox"
-                className="accent-violet-500"
+                className="accent-signal"
                 checked={config.retry_on_fail === true || config.retry_on_fail === "true"}
                 onChange={(e) => updateConfig("retry_on_fail", e.target.checked)}
               />
@@ -786,17 +569,110 @@ export default function StepConfigPanel({
                       </div>
                     </div>
 
+                    <div className="space-y-1.5">
+                      <p className="text-[11px] leading-snug text-faint">
+                        Envoyez-y un JSON : le trigger le passe tel quel à la première étape
+                        (donc <code className="font-mono text-paper">{"{{text}}"}</code> lit le
+                        champ <code className="font-mono text-paper">text</code>).
+                      </p>
+                      <pre className="overflow-x-auto border border-rule bg-raised px-2 py-1.5 font-mono text-[10px] leading-relaxed text-muted">
+                        {`curl -X POST ${webhookUrl} \\\n  -H "Content-Type: application/json" \\\n  -d '{"text": "votre texte"}'`}
+                      </pre>
+                      {/* Signature: opt-in, because an unguessable token in the URL
+                          is already enough to start testing. */}
+                      <div className="space-y-1.5 border-t border-rule pt-3">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-medium text-muted">Signature</span>
+                          <span
+                            className={`font-mono text-[10px] uppercase tracking-wider ${
+                              signatureOn ? "text-signal-text" : "text-faint"
+                            }`}
+                          >
+                            {signatureOn ? "requise" : "non"}
+                          </span>
+                        </div>
+
+                        {signatureOn ? (
+                          <>
+                            <p className="text-[11px] leading-snug text-faint">
+                              Chaque appel doit porter{" "}
+                              <code className="font-mono text-paper">
+                                X-Workless-Signature: sha256=HMAC_SHA256(corps brut, secret)
+                              </code>
+                              . Sans elle, 401.
+                            </p>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="px-0 h-auto text-[11px] text-faint hover:text-brick"
+                              disabled={secretMutation.isPending}
+                              onClick={() => secretMutation.mutate(null)}
+                            >
+                              Retirer la signature
+                            </Button>
+                          </>
+                        ) : (
+                          <>
+                            <p className="text-[11px] leading-snug text-faint">
+                              Ouvert par URL : le jeton fait 32 caractères, donc c&apos;est
+                              déjà difficile à deviner. Générez un secret si cette URL circule.
+                            </p>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="text-[11px]"
+                              disabled={secretMutation.isPending}
+                              onClick={() => {
+                                const bytes = new Uint8Array(24);
+                                crypto.getRandomValues(bytes);
+                                const secret = Array.from(bytes)
+                                  .map((b) => b.toString(16).padStart(2, "0"))
+                                  .join("");
+                                secretMutation.mutate(secret);
+                              }}
+                            >
+                              Générer un secret
+                            </Button>
+                          </>
+                        )}
+
+                        {revealedSecret && (
+                          <div className="space-y-1 border border-signal/40 bg-signal/5 px-2 py-1.5">
+                            <p className="text-[11px] leading-snug text-signal-text">
+                              Copiez-le maintenant : il n&apos;est plus affiché ensuite.
+                            </p>
+                            <div className="flex items-center gap-1">
+                              <code className="min-w-0 flex-1 truncate font-mono text-[10px] text-paper">
+                                {revealedSecret}
+                              </code>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-6 w-6 shrink-0"
+                                onClick={() => {
+                                  navigator.clipboard.writeText(revealedSecret);
+                                  toast.success("Secret copié");
+                                }}
+                              >
+                                <Copy className="h-3 w-3" />
+                              </Button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
                     {/* Status */}
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-medium text-muted">Statut</span>
                       <span
                         className={`text-xs font-semibold flex items-center gap-1 ${
-                          webhook.is_active ? "text-green-400" : "text-brick"
+                          webhook.is_active ? "text-ok" : "text-brick"
                         }`}
                       >
                         <span
                           className={`w-2 h-2 rounded-none ${
-                            webhook.is_active ? "bg-green-400" : "bg-red-400"
+                            webhook.is_active ? "bg-ok" : "bg-brick"
                           }`}
                         />
                         {webhook.is_active ? "Actif" : "Inactif"}
@@ -809,8 +685,8 @@ export default function StepConfigPanel({
                       size="sm"
                       className={`w-full text-xs ${
                         webhook.is_active
-                          ? "border-red-800/50 text-brick hover:bg-red-950/30"
-                          : "border-green-800/50 text-green-400 hover:bg-green-950/30"
+                          ? "border-brick/40 text-brick hover:bg-brick/10"
+                          : "border-ok/40 text-ok hover:bg-ok/10"
                       }`}
                       onClick={() => toggleMutation.mutate()}
                       disabled={toggleMutation.isPending}
@@ -863,11 +739,11 @@ export default function StepConfigPanel({
                   </>
                 ) : (
                   <div className="rounded-none border border-rule bg-surface p-3">
-                    <p className="text-xs text-faint text-center">
+                    <p className="text-xs text-faint">
                       {webhooksData ? (
                         <>
-                          Aucun webhook configuré pour ce step.
-                          <br />
+                          Aucune URL pour l&apos;instant : elle est créée par le
+                          moteur, pas saisie ici. Enregistrez le workflow, puis{" "}
                           <Button
                             variant="link"
                             size="sm"
@@ -884,8 +760,9 @@ export default function StepConfigPanel({
                               }
                             }}
                           >
-                            Créer un webhook
+                            créez le webhook
                           </Button>
+                          .
                         </>
                       ) : (
                         "Chargement..."
@@ -908,7 +785,7 @@ export default function StepConfigPanel({
         </Button>
         <Button
           variant="ghost"
-          className="w-full text-brick hover:text-brick hover:bg-red-900/20"
+          className="w-full text-brick hover:text-brick hover:bg-brick/10"
           onClick={handleDelete}
         >
           <Trash2 className="h-4 w-4 mr-2" />
