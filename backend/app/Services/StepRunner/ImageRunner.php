@@ -2,6 +2,7 @@
 
 namespace App\Services\StepRunner;
 
+use App\Support\StepBudget;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -45,6 +46,14 @@ class ImageRunner implements DescribesConfig, StepRunnerInterface
 
     public function run(array $input, array $config): array
     {
+        // A stored workflow may predate the rule enforced where it was written.
+        if ($over = StepBudget::violation('image', $config)) {
+            return [
+                'success' => false,
+                'error' => $over,
+            ];
+        }
+
         $provider = strtolower(trim((string) ($config['provider'] ?? 'a1111')));
 
         if (! isset(self::PROVIDERS[$provider])) {

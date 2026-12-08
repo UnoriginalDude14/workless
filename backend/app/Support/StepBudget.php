@@ -36,6 +36,11 @@ final class StepBudget
         return match ($stepType) {
             'http_request' => ['timeout'],
             'agent' => ['timeout'],
+            // Added in 0.5.0 without the rule the other two obey: an image
+            // generation or a bridge call is as long as the server answers,
+            // and the worker kills the process mid-step just the same.
+            'image' => ['timeout'],
+            'whatsapp_message' => ['timeout'],
             default => [],
         };
     }

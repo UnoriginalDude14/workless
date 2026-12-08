@@ -9,6 +9,8 @@ use App\Models\User;
 use App\Models\Workflow;
 use App\Models\Workspace;
 use App\Services\StepRunner\HttpRequestRunner;
+use App\Services\StepRunner\ImageRunner;
+use App\Services\StepRunner\WhatsAppRunner;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Laravel\Sanctum\Sanctum;
@@ -121,6 +123,79 @@ class StepBudgetTest extends TestCase
 
         $response->assertStatus(422);
         $this->assertStringContainsString('timeout', (string) $response->json('errors.config.0'));
+    }
+
+    /**
+     * 0.5.0 added two steps that call an outside server the same way
+     * `http_request` does, and did not add them here: a `timeout` of an hour
+     * passed validation and the worker killed the run mid-step, which is the
+     * failure #133 was about. The rule belongs to the type, not to the release
+     * it arrived in.
+     */
+    public function test_an_image_timeout_over_the_budget_is_refused(): void
+    {
+        $response = $this->postJson("/api/workflows/{$this->workflow->id}/steps", [
+            'step_type' => 'image',
+            'config' => [
+                'provider' => 'custom',
+                'base_url' => 'https://images.example.com/v1',
+                'prompt' => 'a cat',
+                'timeout' => 900,
+            ],
+        ]);
+
+        $response->assertStatus(422);
+        $this->assertStringContainsString('image.timeout', (string) $response->json('errors.config.0'));
+    }
+
+    public function test_a_whatsapp_timeout_over_the_budget_is_refused(): void
+    {
+        $response = $this->postJson("/api/workflows/{$this->workflow->id}/steps", [
+            'step_type' => 'whatsapp_message',
+            'config' => [
+                'transport' => 'bridge',
+                'base_url' => 'https://bridge.example.com',
+                'to' => '33600000000',
+                'mode' => 'text',
+                'text' => 'hello',
+                'timeout' => 900,
+            ],
+        ]);
+
+        $response->assertStatus(422);
+        $this->assertStringContainsString('whatsapp_message.timeout', (string) $response->json('errors.config.0'));
+    }
+
+    public function test_the_image_runner_refuses_before_calling_any_server(): void
+    {
+        Http::preventStrayRequests();
+
+        $result = (new ImageRunner)->run([], [
+            'provider' => 'custom',
+            'base_url' => 'https://images.example.com/v1',
+            'prompt' => 'a cat',
+            'timeout' => 3600,
+        ]);
+
+        $this->assertFalse($result['success']);
+        $this->assertStringContainsString('image.timeout', $result['error']);
+    }
+
+    public function test_the_whatsapp_runner_refuses_before_calling_any_server(): void
+    {
+        Http::preventStrayRequests();
+
+        $result = (new WhatsAppRunner)->run([], [
+            'transport' => 'bridge',
+            'base_url' => 'https://bridge.example.com',
+            'to' => '33600000000',
+            'mode' => 'text',
+            'text' => 'hello',
+            'timeout' => 3600,
+        ]);
+
+        $this->assertFalse($result['success']);
+        $this->assertStringContainsString('whatsapp_message.timeout', $result['error']);
     }
 
     public function test_updating_a_step_to_an_over_maximum_delay_is_refused(): void
