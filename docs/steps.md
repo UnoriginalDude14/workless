@@ -148,6 +148,7 @@ through the application mailer. Both exist so old workflows keep working.
 | `text` (or `message`) | **yes** | — |
 | `blocks` | no | — Slack Block Kit array |
 | `mrkdwn` | no | — |
+| `timeout` | no | `15` | seconds, at most `WORKLESS_STEP_BUDGET` (540) — above that the worker is killed mid-call |
 
 **Returns:** `status`, `text`, `response`.
 
@@ -163,6 +164,7 @@ through the application mailer. Both exist so old workflows keep working.
 | `webhook_url` (or `url`) | **yes** | — |
 | `content` (or `message`) | **yes** | — |
 | `embeds` | no | — |
+| `timeout` | no | `15` | seconds, at most `WORKLESS_STEP_BUDGET` (540) — above that the worker is killed mid-call |
 
 **Returns:** `status`, `message_id`, `channel_id`, `content`.
 
@@ -177,6 +179,7 @@ through the application mailer. Both exist so old workflows keep working.
 | `text` (or `message`) | **yes** | — |
 | `parse_mode` | no | — `Markdown` / `HTML` |
 | `disable_web_page_preview` | no | — |
+| `timeout` | no | `15` | seconds, at most `WORKLESS_STEP_BUDGET` (540) — above that the worker is killed mid-call |
 
 **Returns:** `message_id`, `chat_id`, `text`, `description` on failure.
 
@@ -290,6 +293,9 @@ One model completion. A key stored on the workspace's Integrations page wins ove
 | `model` | no | provider default |
 | `system` | no | — |
 | `api_key`, `base_url`, `max_tokens`, `temperature`, `timeout` | no | — |
+
+`timeout` defaults to `60` s and is capped by the step budget (`WORKLESS_STEP_BUDGET`, 540 s):
+above that the worker is killed mid-call.
 
 **Returns:** `response`, `provider`, `model`, `usage` (`prompt_tokens` / `completion_tokens`
 / `total_tokens`).
